@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Narration – Runbook Recorder</title>
+  <link rel="stylesheet" href="narrate.css">
+</head>
+<body>
+  <h1><span id="dot"></span> Narration</h1>
+  <div id="guide" class="hint"></div>
+  <div id="meter"><div id="bar"></div></div>
+  <div id="msg">Starting microphone…</div>
+  <div id="live" hidden>
+    <div class="hint">Live transcript (audio goes to Microsoft's speech service)</div>
+    <div id="txt"></div>
+  </div>
+  <button id="stop">Stop narration</button>
+  <p class="hint">Speak as you click; your words are attached to the step you are on. Keep this window open. It saves and closes itself when you stop recording.</p>
+  <script type="module" src="narrate.js"></script>
+</body>
+</html>

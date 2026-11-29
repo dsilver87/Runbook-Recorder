@@ -1,0 +1,6 @@
+/* Colour themes. Light is the default look; dark follows the system unless the Theme setting says otherwise.
+   theme.js sets data-theme on <html> ("light" or "dark") before the page paints. */
+@import url("shared.css");
+input, textarea, select { background: var(--surface); color: var(--text); }
+a { color: var(--accent-text); }
+button { color: var(--text); }

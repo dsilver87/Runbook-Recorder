@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Runbook Recorder – User guide</title>
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+  <nav>
+    <div class="brand"><img src="icons/icon48.png" alt="" width="32" height="32"> Runbook Recorder</div>
+    <a href="#what">What it is</a>
+    <a href="#quick">Quick start</a>
+    <a href="#features">Features</a>
+    <a href="#shortcuts">Keyboard shortcuts</a>
+    <a href="#privacy">Privacy and permissions</a>
+    <a href="#tips">Tips for good guides</a>
+    <a href="#limits">Known limits</a>
+    <div class="foot">
+      <div class="ver" id="ver"></div>
+      <div class="by">Created by Daniel Silver</div>
+    </div>
+  </nav>
+  <main>
+    <h1>Runbook Recorder User Guide</h1>
+
+    <h2 id="what">What it is</h2>
+    <p>Runbook Recorder is a browser extension for Edge (and Chrome) that turns a process you click through into a step-by-step guide with screenshots. You edit the guide inside the extension, then export it as Markdown (Obsidian, Confluence), PDF, video, a shareable web page or ServiceNow-ready HTML, or hand it to Copilot to draft a knowledge article. Recordings stay in your browser and nothing is uploaded, unless you turn on dictation or transcription (see Privacy and permissions).</p>
+
+    <h2 id="quick">Quick start</h2>
+    <ol>
+      <li>Click the toolbar icon, type a guide title and press <b>Start recording</b>. The badge shows the step count. Tick <b>Narrate while recording</b> first if you want to talk through the steps.</li>
+      <li>Do the process as normal. Each click, dropdown choice, Enter press and typed entry becomes a step. The screenshot is taken the instant you click, before the page reacts.</li>
+      <li>Press <b>Alt+Shift+S</b> for an extra screenshot (for example after a page finishes loading), <b>Pause</b> to skip something, or <b>Undo last step</b> to drop a mistake.</li>
+      <li>Press <b>Stop &amp; edit</b>. The editor opens, and if a save folder is set a copy is saved automatically.</li>
+      <li>In the editor: reword the text, add step titles, annotate, blur anything sensitive and reorder steps.</li>
+      <li>Click <b>Export / Save</b> in the top right, then <b>Save to folder</b>; the first time it asks you to pick a folder (for example your Obsidian vault). You can change the folder later in <b>Settings</b> (bottom of the sidebar). You get <code>&lt;guide&gt;/&lt;guide&gt;.md</code> plus the screenshots. The same menu has the downloads (zip, PDF, Word, web page, video) and the Microsoft Loop / ServiceNow and Copilot exports.</li>
+    </ol>
+    <p class="note">You can open the editor at any time, with or without a recording: click the toolbar icon, then <b>Open editor</b>.</p>
+
+    <h2 id="features">Features</h2>
+    <h3>Recording</h3>
+    <ul>
+      <li>Captures clicks, dropdown changes, Enter presses and text entry in any tab, including inside iframes.</li>
+      <li>Pause and resume, undo the last step, add a manual screenshot at any time.</li>
+      <li><b>Capture whole page</b> scrolls the page and stitches one tall screenshot, including pages that scroll inside a panel.</li>
+      <li>Optional 3, 5 or 10 second delay on the popup capture buttons, with a countdown on the toolbar badge, for menus and tooltips.</li>
+      <li>Open the editor mid-recording: new steps appear live and your edits are kept.</li>
+      <li><b>Narrate while recording</b> (optional): tick it in the popup before you start. A small Narration window records your microphone, and your words are attached to the step you are on. Keep that window open until you stop recording. The audio stays on your computer.</li>
+      <li><b>Record more into an existing guide.</b> In the editor, click <b>Record step ▾ (Above or Below)</b> on a step (or <b>Record more steps</b> at the bottom). New steps are inserted right after that step instead of starting a new guide. A bar at the top of the editor reminds you; click the toolbar icon, then <b>Stop &amp; edit</b>, when you are done. Undo removes only the steps you just added.</li>
+    </ul>
+
+    <h3>Editing</h3>
+    <ul>
+      <li>A title and Markdown text for every step; add empty steps; paste screenshots with Cmd+V; delete steps.</li>
+      <li>Reorder by dragging or with the arrow buttons; <b>Merge</b> joins several recordings into one guide.</li>
+      <li><b>Sidebar.</b> The left sidebar lists your recordings (<b>Find a recording</b>, Ctrl/Cmd+K, filters by name, system or tags; the bin icon on the open recording deletes it) and the steps of the open one, with a thumbnail, number and title for each and section headings as groups. Click a step to jump to it. Drag a step to reorder it, drop it on a section heading to move it into that section, or drag a section heading to move the whole section; Alt+Up and Alt+Down do the same from the keyboard. The button at the bottom collapses the sidebar to numbers and thumbnails. <b>Settings</b> (with User guide, What's new and About) is at the bottom of the sidebar.</li>
+      <li>The guide title is at the top of the page with a line under it showing the step count, system and last reviewed date. <b>Guide details</b> is a panel on the right that is open by default, stays open as you switch recordings and saves as you type. <b>Hide</b> or the Guide details button closes it (remembered); it starts hidden in narrow windows.</li>
+      <li>Per step: crop, show or hide the click highlight, and choose whether to include the page URL (off by default).</li>
+      <li><b>Formatting.</b> The edit bar (under the header, with the draw tools) has <b>B</b>, <b>I</b>, <b>S</b> (strikethrough), <b>&lt;/&gt;</b> (code), <b>Link</b> and <b>Clear</b> buttons, while <b>Undo</b> and <b>Redo</b> are in the header. The formatting buttons work on the step text or callout box you last clicked in (or use Ctrl/Cmd+B and Ctrl/Cmd+I). Select some text and click a button to make it bold, italic, struck through or code, or <b>Link</b> to turn it into a link (a small dialog asks for the address); click it again inside a link to change the address or remove the link. Clear removes it from the selection, or from the whole box if nothing is selected. To strip it from every step at once, use <b>Guide details &gt; Remove bold, italic, strikethrough and code from all steps</b> (links are kept). Undo reverses it.</li>
+      <li><b>Callouts.</b> Choose Info, Note, Success, Warning or Error on a step (the same five types as Confluence panels) and type the message (for example "Do not run this in production"). It shows as a highlighted box in the Markdown, PDF, video, web page and ServiceNow exports, and is included in the Copilot text. In Markdown you can pick Obsidian callouts or a plain quote (better for Confluence and GitHub) in Settings.</li>
+      <li><b>Re-capture</b> on a step takes a fresh screenshot for it and keeps its title, text and callout, and Undo restores the old one. Click it, switch to the page, then press Alt+Shift+S (or use the toolbar icon with a delay). The step's crop, redactions and annotations belong to the old picture, so they are cleared: redact the new screenshot again before you share.</li>
+      <li><b>Undo / Redo</b> (top of the editor) reverse and repeat changes to the whole guide: text and title edits, callouts, adding, deleting or moving a step, merging steps, new or re-captured screenshots, annotations and redactions. It remembers the last 40 changes while the recording is open. It does not cover Guide details, renaming the recording, merging in other recordings or deleting the recording (use Backup for those). While you are working on a screenshot, Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z undo and redo just that screenshot's annotations, redactions and crop.</li>
+      <li><b>Merge steps</b>: tick the checkbox on two or more adjacent steps (for example three clicks through a menu) and a bar appears at the bottom. Choose the text format (a bulleted list, or a menu path such as <code>Click <b>Home</b> &gt; <b>User Management</b></code>, which needs each step to have a bold name) and which screenshot to keep (last or first). The first title is kept, callouts and narration text are combined and audio clips are joined. Tick <b>Keep click boxes from all steps</b> to copy each step's click highlight onto the kept screenshot as normal boxes you can move or delete (it is off by default, and the positions may be off if the page moved between steps); <b>Number them</b> then adds round labels 1, 2, 3 at each box. The other screenshots are deleted and use Undo at the top of the editor to reverse it.</li>
+      <li><b>Add step ▾</b> adds an empty step above or below the current one. <b>Add section</b> puts a heading above a step in every export; the steps under it become a level lower.</li>
+      <li><b>Before you export.</b> Every export button first checks the guide. If something looks unfinished (a step with no title or text, no screenshot, an empty section heading or callout, or a label that still says "Text") a short list appears with a <b>Go to step</b> link for each item. Choose <b>Export anyway</b> or <b>Cancel</b>. If nothing is wrong you won't see it.</li>
+      <li><b>Hide from exports</b> (tick at the bottom of a step) keeps the step in the editor but leaves it out of every export. The other steps are renumbered, and the count at the top shows how many are hidden.</li>
+      <li>Each narrated step shows an audio player and an editable transcript; <b>Use as step text</b> copies it into the step. <b>Dictation</b> (off by default, in Settings) adds a microphone button to step titles, step text and guide details.</li>
+    </ul>
+
+    <h3>Annotating</h3>
+    <ul>
+      <li><b>One draw bar.</b> The drawing tools sit in a bar under the header that stays in view as you scroll. They act on the <b>active step</b>, named at the left of the bar (click the name to scroll to it): the last step you clicked or drew on. Pick a tool once and it stays selected as you move between steps. <b>Escape</b> or the Select tool goes back to selecting.</li>
+      <li>The tools are grouped: <b>Select</b> | <b>Rectangle, Filled rectangle, Ellipse, Arrow, Line, Marker</b> (marker is a freehand highlighter; hold Shift for a straight line) and <b>Label</b> | <b>Highlight, Spotlight</b> (dims everything outside an area) and <b>Zoom</b> (magnified inset) | <b>Black box, Blur, Crop</b> (these change the picture itself; <b>Reset crop</b> appears once a crop exists). Select is on by default, so you can click any annotation to select, move or resize it; pick another tool to draw. The row underneath holds the settings for what is selected: colours, <b>Size</b> (small, medium, large), <b>Fill</b>, <b>Label text</b> (only when a label is selected) and <b>Delete selected</b>. <b>Replace image</b> is in the step header next to Re-capture. <b>Copy</b> and <b>Paste</b> for annotations are in the top bar, between the formatting buttons and Undo / Redo; they act on the step you last worked on. Label has a small arrow for two shapes: <b>Square label</b> (a rectangle with your words) and <b>Round label</b> (a circle that numbers itself 1, 2, 3 and stretches into a pill for longer words); the button remembers the shape you used last. After you draw, the tool goes back to Select. The Label text box edits the selected label (select it first); both take letters and numbers.</li>
+      <li>Colour picker with HEX, RGB and HSL boxes, a saved palette, three sizes (S, M, L: line thickness, text size or number size; 2x, 3x, 4x for zoom), and copy and paste of annotations between steps.</li>
+      <li>Optional step-number badge stamped on every exported screenshot.</li>
+      <li><b>Update dot.</b> A small cyan dot on <b>Settings</b> (bottom of the sidebar) means this version is new to you. Open <b>What's new</b> from the Settings menu and the dot goes away.</li>
+      <li>The tools show as icons with a name on hover. Open <b>Settings</b> at the bottom of the sidebar and set <i>Show tools as</i> to Text to get text buttons. The cog also holds this User guide link and About.</li>
+    </ul>
+
+    <h3>Redaction</h3>
+    <ul>
+      <li>Black box and blur, drawn on top of everything else and baked into the exported images.</li>
+      <li>Nothing is redacted automatically: you decide what to hide. A zoom inset can't reveal a redacted area.</li>
+    </ul>
+
+    <h3>Export and saving</h3>
+    <p>Everything lives under the <b>Export / Save</b> menu in the top right of the editor: <b>Save</b> (Save to folder, Save as), <b>Download</b> (Markdown + images zip, PDF, Word document, web page, Video) and <b>Export</b> (ServiceNow, Copilot).</p>
+    <ul>
+      <li>Markdown plus PNG images, saved to a folder you choose (change it in <b>Settings</b> under Saving). <b>Save as</b> uses a one-off folder, <b>Auto-save</b> (also in Settings) keeps a safety copy each time you stop recording, and the <b>zip</b> download is the fallback.</li>
+      <li><b>Settings</b> (bottom of the sidebar) holds the options for every guide: the colour theme (System, Light or Dark; System is the default and follows your computer), save folder, auto-save, export options, narration timing, dictation and the annotation tool style. <b>Guide details</b> (the button in the editor header) holds this guide's description, system, owner, last reviewed date (yyyy-mm-dd), prerequisites, tags and closing notes, plus a default template (system, prerequisites, tags and owner) for new recordings. Exports start with <b>Document information</b> (system, owner, tags, last reviewed), then the <b>Description</b> and <b>Prerequisites</b>. <b>Today</b> sets the review date.</li>
+      <li>Export options (grouped in Settings as <b>Markdown</b>, <b>Screenshots (all exports)</b> and <b>When saving to a folder</b>): standard Markdown image links for Confluence or Obsidian <code>![[file.png]]</code> embeds, YAML front matter, image folder and file-name prefix, maximum image width, thin border and soft shadow.</li>
+      <li><b>Word document (.docx)</b> makes a Word file with real headings, bullet and numbered lists, callout boxes and your screenshots. Use it for <b>Confluence</b>: in Confluence choose Create, open the Import tab and pick Word document; each file becomes a page with the screenshots as attachments (pasting HTML into Confluence drops the screenshots). It also opens in Loop, SharePoint and Google Docs. Very image-heavy guides can occasionally lose an image on Confluence import: check the page and re-add any from the zip export. A dialog lets you pick the image quality and shows the estimated size, because Confluence only imports Word files up to 5 MB.</li>
+      <li><b>Web page (.html)</b> makes one web page with the styling and screenshots inside it. Colleagues can open it in any browser with nothing installed, or you can put it on a share. It prints cleanly.</li>
+      <li><b>PDF</b> makes an A4 guide with the header details, each step's title, text and screenshot, and page numbers. It can also be written next to the Markdown whenever you save to a folder (tick the option in Settings).</li>
+      <li><b>Video</b> makes a slideshow video: a title card, each screenshot with a caption, and your narration where you recorded it. MP4 where Edge supports it, otherwise WebM. It records in real time, so a 3 minute video takes about 3 minutes; keep the editor tab in front.</li>
+      <li><b>ServiceNow / Microsoft Loop</b> builds the guide as HTML (steps, text and screenshots) to paste into the body of a ServiceNow Knowledge article or a Microsoft Loop page. Choose whether to include screenshots, step URLs and a title heading, and the screenshot width, then click <b>Copy for ServiceNow</b> and paste into the article body (the article title goes in the title field). <b>Download HTML file</b> gives you a file instead. Nothing is sent anywhere. Depending on your instance's editor, pasted screenshots are kept as they are or uploaded as attachments; check them after pasting, and read the text for names or IDs.</li>
+      <li><b>Copilot</b> builds a block of text (editable instructions plus each step's title, text and narration) to paste or attach in Microsoft 365 Copilot Chat, so it can draft a knowledge article. Screenshots are not part of the text; use <b>Download screenshots (.zip)</b> in the same dialog to get them as step-01.png, step-02.png and so on (with your redactions and annotations), then attach them in Copilot Chat or add them to the finished article.</li>
+      <li><b>Back up or restore</b> (in <b>Settings</b>, under Backup) exports every recording to one file and restores it later without overwriting anything.</li>
+    </ul>
+
+    <h2 id="shortcuts">Keyboard shortcuts</h2>
+    <p>On a Mac, Alt is the Option key. Change the recording shortcuts at <code>edge://extensions/shortcuts</code>.</p>
+    <table>
+      <tr><th>Shortcut</th><th>What it does</th></tr>
+      <tr><td>Alt+Shift+R</td><td>Start or stop recording</td></tr>
+      <tr><td>Alt+Shift+S</td><td>Capture a manual screenshot step</td></tr>
+      <tr><td>Alt+Shift+F</td><td>Capture the whole page (scrolling)</td></tr>
+      <tr><td>Alt+Shift+Z</td><td>Delete the last captured step</td></tr>
+      <tr><td>Cmd+Z / Cmd+Shift+Z (Ctrl on Windows)</td><td>Undo / redo edits on a screenshot</td></tr>
+      <tr><td>Cmd+C / Cmd+V</td><td>Copy an annotation, paste it into another step; Cmd+V also pastes a screenshot</td></tr>
+      <tr><td>Delete</td><td>Remove the selected annotation</td></tr>
+    </table>
+
+    <h2 id="privacy">Privacy and permissions</h2>
+    <ul>
+      <li><b>Local only.</b> Recordings are stored in your browser on your machine. There is no account, and nothing is sent anywhere unless you turn on dictation or transcription (see Microphone and speech below).</li>
+      <li><b>Typed values are never recorded.</b> A text entry becomes "Enter text in <b>Field</b>" with no content, and password fields are treated the same way.</li>
+      <li><b>Screenshots show everything on screen.</b> Names, emails and IDs in the picture are captured, so check every image and redact before you share a guide.</li>
+      <li><b>It only watches while recording.</b> Clicks and typing are observed only between Start and Stop, and not while paused.</li>
+      <li><b>Why it asks for access to all sites.</b> It must see your clicks and take screenshots on whichever site you document (Saviynt, Entra and so on), so the extension requests all-sites access. It also uses <b>storage</b> (your settings), <b>unlimited storage</b> (screenshots are large, so a long recording needs more than the default quota) and <b>scripting</b> (to start watching a page you already had open). It makes no network requests, and the only things that leave your machine are files you export and, if you turn them on, dictation or transcription audio.</li>
+      <li><b>Microphone and speech.</b> Narration audio is recorded and stored on your machine; the extension asks for microphone access only when you start a narrated recording. Dictation and <b>Transcribe narration</b> are different (transcription is the <b>Transcribe narration</b> setting under Narration in Settings, off unless you turn it on; the popup only has the Narrate tick box and tells you whether it is transcribed): the browser sends that audio to its speech service (Microsoft in Edge), which is not covered by ACU's Copilot data protection. Leave them off for anything sensitive.</li>
+      <li><b>Copilot.</b> The Copilot export only prepares text on your machine. Paste it into Microsoft 365 Copilot Chat signed in with your ACU work account, never a personal or public AI tool, and read it first: step text and narration can contain names or IDs. Check ACU policy on what may go into Copilot.</li>
+    </ul>
+
+    <h2 id="tips">Tips for good guides</h2>
+    <ul>
+      <li>One process per guide, with a step title that starts with a verb ("Open the Provisioning tab").</li>
+      <li>Pause before anything off-script, then resume.</li>
+      <li>Use Spotlight or Zoom when the thing to click is small; use Crop to remove empty space.</li>
+      <li>Redact anything sensitive in the screenshots before you export. Page URLs are left out of the Markdown by default; turn on "Include URL" for a step only when the address helps, and check it first for tenant IDs, user IDs or tokens.</li>
+      <li>Fill in <b>Guide details</b> once and save it as the default template so every guide has the same header. Set the Owner and press Today on Last reviewed each time you check a guide is still right.</li>
+      <li>Take a backup now and then (Settings, Back up or restore), especially before updating or reinstalling.</li>
+      <li>When narrating, speak in short phrases as you click ("now click Users"). Words up to 2 seconds before a click stay with that click.</li>
+      <li>Read the narration transcripts before you share a guide or send it to Copilot, and fix any misheard words.</li>
+    </ul>
+
+    <h2 id="limits">Known limits</h2>
+    <ul>
+      <li>Only browser content is captured: not desktop apps, and not browser-internal pages such as <code>edge://</code>.</li>
+      <li>The browser allows about two screenshots per second, so very fast clicks may share one screenshot.</li>
+      <li>Whole-page capture stops at about 16,000 pixels tall, and content inside nested iframes may not stitch cleanly.</li>
+      <li>Recordings belong to one browser profile on one machine; use Back up or restore in Settings to move them.</li>
+      <li>Output is Markdown, PDF, Word, video, a single HTML page or ServiceNow / Microsoft Loop HTML.</li>
+      <li>The video is a slideshow of your steps, not a screen recording. It records in real time and needs the editor tab kept in front.</li>
+      <li>Narration depends on the small Narration window staying open while you record. If you close it early, steps captured after that have no audio.</li>
+    </ul>
+
+  </main>
+  <script type="module" src="guide.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+body { width: 260px; margin: 0; padding: 12px; color: var(--text); }
+h1 { display: flex; align-items: center; gap: 8px; font-size: 15px; margin: 0 0 10px; }
+.logo { width: 24px; height: 24px; }
+input[type=text] { width: 100%; margin-bottom: 8px; }
+button { box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 100%; height: var(--btn-h); padding: 0 12px; margin-bottom: 6px; border: 1px solid var(--border2); border-radius: var(--btn-radius); background: var(--surface2); font: inherit; font-size: var(--fs-ui); line-height: 1; cursor: pointer; }
+button:hover { background: var(--hover); }
+button.primary { background: #d93025; border-color: #d93025; color: #fff; font-weight: 600; }
+button.primary:hover { background: #b9271d; }
+button.link { background: none; border: none; color: var(--accent-text); text-align: left; justify-content: flex-start; height: auto; padding: 4px 0; }
+#status { margin-bottom: 8px; font-weight: 600; }
+.hint { line-height: 1.4; margin: 6px 0 0; }
+.dl { display: block; margin: 4px 0; } .dl span { font-size: 10px; }
+
+.sub { margin-left: 18px; }
+.dl { display: block; margin: 6px 0; }
+.links { display: flex; justify-content: center; margin-top: 2px; }
+.links button.link { width: auto; margin: 0; position: relative; }
+.keys { display: grid; justify-content: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; line-height: 1.9; }
+kbd { display: inline-block; min-width: 82px; margin-right: 6px; padding: 0 5px; border: 1px solid var(--border2); border-bottom-width: 2px; border-radius: 4px; background: var(--surface2); color: var(--text); font: 11px ui-monospace, Menlo, monospace; text-align: center; line-height: 1.6; }
+.keys button.link { width: auto; justify-self: center; margin: 6px 0 0; padding: 2px 0; font-size: 11px; }
+.narrnote { margin: 0 0 8px 22px; }
+button.link.inline { display: block; width: auto; margin: 3px 0 0; padding: 0; font-size: 11px; text-decoration: underline; }

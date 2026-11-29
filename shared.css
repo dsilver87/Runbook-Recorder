@@ -1,0 +1,108 @@
+/* ==== shared.css — one copy lives in every extension (IAM Toolkit, Runbook Recorder). Edit the canonical copy, then re-copy. ====
+   Colour tokens for light and dark, plus the layout sizes the two apps share.
+   Each app's own CSS maps or extends these; it must not redefine them. */
+:root {
+  color-scheme: light;
+  --bg: #f0f2f7; --surface: #fff; --surface2: #f5f6fa; --hover: #e9ecf4; --tint: #eef1f8;
+  --border: #d6dae5; --border2: #c5cad6;
+  --text: #1d2433; --text2: #4a5266; --muted: #6b7387; --faint: #9aa1b4;
+  --accent: #00d5ff; --on-accent: #00181f; --accent-text: #0e7490; --accent-line: #0891b2;
+  --accent-soft: rgba(0, 213, 255, .16); --accent-tint: #e6f9fd;
+  --danger-text: #b00020; --danger-bg: #fdecee;
+  --warn-bg: #fff6e0; --warn-line: #f0d28a;
+  --co-info: #deebff; --co-note: #eae6ff; --co-success: #e3fcef; --co-warning: #fffae6; --co-error: #ffebe6;
+  --code-bg: #e9ecf4; --rule: #dde1ec; --field: #fff;
+  --ok: #15803d; --err: #dc2626; --warn: #b45309; --ok-bg: #dcfce7; --ok-bd: #86efac; --bad-bg: #fee2e2; --bad-bd: #fca5a5; --warn-bd: #fcd34d; --dot: #00e5ff;
+  /* layout */
+  --fs-base: 13px; --side-w: 240px; --side-w-collapsed: 64px; --hdr-h: 56px; --bar-h: 44px;
+  /* controls: standard buttons are 31px / 13px; compact (.sm, and anything inside dense rows or lists) is 26px / 12px */
+  --btn-h: 31px; --btn-h-sm: 26px; --btn-radius: 6px; --fs-ui: 13px; --fs-sm: 12px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #14171c; --surface: #1c2027; --surface2: #262b34; --hover: #2f3541; --tint: #232831;
+  --border: #323946; --border2: #434b5a;
+  --text: #e6e9ef; --text2: #b6bdcc; --muted: #8f98aa; --faint: #6f788b;
+  --accent-text: #46cafd; --accent-line: #00d5ff;
+  --accent-soft: rgba(0, 213, 255, .20); --accent-tint: #12303a;
+  --danger-text: #ff8a8a; --danger-bg: #3a1c22;
+  --warn-bg: #3a3118; --warn-line: #6b5a22;
+  --co-info: #1b2a44; --co-note: #2a2545; --co-success: #14352a; --co-warning: #3a3318; --co-error: #3d1f1b;
+  --code-bg: #2f3541; --rule: #323946; --field: #232831;
+  --ok: #4ade80; --err: #f87171; --warn: #fbbf24; --ok-bg: #052e16; --ok-bd: #166534; --bad-bg: #450a0a; --bad-bd: #991b1b; --warn-bd: #92400e; --dot: #00e5ff;
+}
+/* an app that leaves data-theme unset follows the operating system */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #14171c; --surface: #1c2027; --surface2: #262b34; --hover: #2f3541; --tint: #232831;
+    --border: #323946; --border2: #434b5a;
+    --text: #e6e9ef; --text2: #b6bdcc; --muted: #8f98aa; --faint: #6f788b;
+    --accent-text: #46cafd; --accent-line: #00d5ff;
+    --accent-soft: rgba(0, 213, 255, .20); --accent-tint: #12303a;
+    --danger-text: #ff8a8a; --danger-bg: #3a1c22;
+    --warn-bg: #3a3118; --warn-line: #6b5a22;
+    --co-info: #1b2a44; --co-note: #2a2545; --co-success: #14352a; --co-warning: #3a3318; --co-error: #3d1f1b;
+    --code-bg: #2f3541; --rule: #323946; --field: #232831;
+  --ok: #4ade80; --err: #f87171; --warn: #fbbf24; --ok-bg: #052e16; --ok-bd: #166534; --bad-bg: #450a0a; --bad-bd: #991b1b; --warn-bd: #92400e; --dot: #00e5ff;
+  }
+}
+
+/* ---- buttons ---- */
+button, input, select, textarea { font-family: inherit; }
+button.btn {
+  box-sizing: border-box; height: var(--btn-h); padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font: var(--fs-ui)/1 system-ui, sans-serif; color: var(--text); background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--btn-radius); cursor: pointer; white-space: nowrap;
+}
+button.btn:hover:not(:disabled) { background: var(--hover); }
+button.btn:disabled { color: var(--faint); cursor: default; }
+button.btn.pri, button.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.btn.pri:hover:not(:disabled), button.btn.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
+button.btn.sm { height: var(--btn-h-sm); padding: 0 8px; font-size: var(--fs-sm); }
+button.btn.ic { width: var(--btn-h); padding: 0; font-size: 15px; }
+button.btn.ic.sm { width: var(--btn-h-sm); }
+
+/* ---- text fields and dropdowns: 31px standard, 26px compact (same sizes as buttons) ---- */
+input:not([type]), input[type=text], input[type=search], input[type=number], input[type=password], input[type=url], input[type=email], input[type=date], select {
+  box-sizing: border-box; height: var(--btn-h); padding: 0 10px; font-size: var(--fs-ui); color: var(--text); background: var(--field);
+  border: 1px solid var(--border2); border-radius: var(--btn-radius); min-width: 0;
+}
+textarea { box-sizing: border-box; padding: 6px 10px; font-size: var(--fs-ui); color: var(--text); background: var(--field); border: 1px solid var(--border2); border-radius: var(--btn-radius); min-width: 0; }
+input::placeholder, textarea::placeholder { color: var(--faint); }
+.compact input:not([type=checkbox]):not([type=radio]), .compact select { height: var(--btn-h-sm); padding: 0 8px; font-size: var(--fs-sm); }
+.compact textarea { font-size: var(--fs-sm); padding: 4px 8px; }
+
+/* ---- base text, hints, section labels, keyboard badge, form accent, focus ring ---- */
+body { font-family: system-ui, sans-serif; font-size: var(--fs-base); }
+.hint { color: var(--muted); font-size: var(--fs-sm); }
+.sec, .shead, .sform .grp h4, #settingsDlg .grp h4, #appDlg .grp h4 { font-size: 10px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--accent-text); }
+.sfind kbd, .jumpbtn kbd { font: 11px system-ui, sans-serif; color: var(--faint); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+input[type=checkbox], input[type=radio], input[type=range], progress, audio { accent-color: var(--accent); }
+button:focus-visible, summary:focus-visible, [role=button]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+
+/* ---- update dot. Add class update-dot to the element; add at-icon when it sits on an icon button ---- */
+.update-dot { position: relative; }
+.update-dot::after { content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 2px var(--surface); }
+.update-dot.at-icon::after { left: 20px; right: auto; }
+.menu .update-dot::after, .ddmenu .update-dot::after { top: 50%; right: 10px; margin-top: -4px; box-shadow: none; }
+
+/* ---- dropdown menu (Settings, User guide, What's new, About). Position it in the app's own CSS ---- */
+.menu, .ddmenu { position: absolute; z-index: 30; min-width: 220px; padding: 6px; background: var(--surface); border: 1px solid var(--border2); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .28); }
+.menu[hidden], .ddmenu[hidden] { display: none; }
+.menu button, .ddmenu button, .ddmenu .ddlink { display: block; width: 100%; box-sizing: border-box; text-align: left; padding: 7px 10px; border: 0; border-radius: 6px; background: none; color: var(--text); font: var(--fs-ui) system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+.menu button:hover:not(:disabled), .ddmenu button:hover:not(:disabled), .ddmenu .ddlink:hover { background: var(--hover); }
+.menu button:disabled, .ddmenu button:disabled { color: var(--faint); cursor: default; }
+.menu .sep, .ddmenu .ddsep { height: 1px; margin: 6px 4px; background: var(--border); }
+
+/* ---- dialogs and Settings cards ---- */
+dialog { background: var(--surface); color: var(--text); border: 1px solid var(--border2); border-radius: 10px; }
+dialog::backdrop { background: #000a; }
+.sform .grp, #settingsDlg .grp, #appDlg .grp { background: transparent; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin: 0 0 12px; }
+.sform .grp h4, #settingsDlg .grp h4, #appDlg .grp h4 { margin: 0 0 8px; }
+.sform .grp > :last-child, #settingsDlg .grp > :last-child, #appDlg .grp > :last-child { margin-bottom: 0; }
+.srow2 { display: flex; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--border); font-size: var(--fs-ui); color: var(--text2); }
+.srow2:first-child { border-top: 0; }
+.srow2:last-child { padding-bottom: 0; }
+.srow2 .n { margin-left: auto; color: var(--muted); }
+.dlg-actions, .sform .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; padding-top: 4px; }

@@ -1,0 +1,358 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Runbook Recorder – Editor</title>
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="editor.css">
+</head>
+<body>
+  <div id="shell">
+  <nav id="side" class="compact" aria-label="Recordings and steps">
+    <div class="brand"><img src="icons/icon48.png" alt=""><span>Runbook Recorder</span>
+    </div>
+    <div class="sfind"><input id="sideFind" type="text" placeholder="Find a recording" autocomplete="off" aria-label="Find a recording"><kbd id="sideKbd">Ctrl K</kbd></div>
+    <div class="shead">Recordings</div>
+    <div id="recList"></div>
+    <div class="shead">Steps</div>
+    <div id="outline"></div>
+    <div class="sfoot">
+      <div class="dd" id="prefDd">
+        <button id="prefBtn" type="button" class="prefbtn at-icon" title="Settings, user guide, what's new and about" aria-label="Settings" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span class="plabel">Settings</span></button>
+        <div class="ddmenu" id="prefMenu" hidden>
+          <button id="prefSettings" type="button">Settings</button>
+          <div class="ddsep" role="separator"></div>
+          <a id="helpLink" class="ddlink" href="guide.html" target="_blank" title="Open the user guide">User guide</a>
+          <a id="changelogLink" class="ddlink" href="changelog.html" target="_blank">What's new</a>
+          <button id="aboutBtn" type="button">About</button>
+        </div>
+      </div>
+      <span id="sideVer"></span>
+      <button id="sideToggle" type="button" class="sidebtn" title="Collapse the sidebar" aria-label="Collapse the sidebar" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+    </div>
+    <div hidden><select id="sessionSel"></select><button id="deleteSession" type="button">Delete recording</button></div>
+  </nav>
+  <div id="col">
+  <header>
+    <div class="hrow">
+      <div class="ttl">
+        <input id="sessionName" type="text" placeholder="Guide title" aria-label="Guide title">
+        <p id="subtitle"><span id="count"></span><span id="subRest"></span></p>
+      </div>
+      <span class="spacer"></span>
+      <button id="settingsBtn" title="Description, system, owner, prerequisites, notes and the default template for this guide">Guide details</button>
+      <div class="dd" id="exportDd">
+      <button id="exportBtn" class="primary" type="button" aria-haspopup="true" aria-expanded="false">Export / Save ▾</button>
+      <div class="ddmenu" id="exportMenu" hidden>
+        <div class="ddh">Save</div>
+        <button id="saveBtn" type="button">Save to folder</button>
+        <button id="saveAsBtn" type="button">Save as</button>
+        <div class="ddh">Download</div>
+        <button id="zipBtn" type="button">Markdown + images (.zip)</button>
+        <button id="pdfBtn" type="button" title="Download the guide as a PDF">PDF</button>
+        <button id="docxBtn" type="button" title="Word document with headings, lists and screenshots. Confluence can import it (Create > Import > Word)">Word document (.docx)</button>
+        <button id="htmlBtn" type="button" title="Download one self-contained web page you can share (screenshots embedded)">Web page (.html)</button>
+        <button id="videoBtn" type="button" title="Export the guide as a video, with your narration if you recorded any">Video</button>
+        <div class="ddh">Export</div>
+        <button id="snowBtn" type="button" title="Copy this guide as HTML to paste into a ServiceNow Knowledge article or a Microsoft Loop page">ServiceNow / Microsoft Loop</button>
+        <button id="copBtn" type="button" title="Prepare this guide as input for Copilot to write a knowledge article">Copilot</button>
+      </div>
+    </div>
+    </div>
+    <div class="hrow tools">
+      <label class="hint" title="Show the step number on each exported screenshot"><input type="checkbox" id="numBadges"> Step badges</label>
+      <button id="mergeBtn" title="Append other recordings to this guide">Merge</button>
+      <button id="toggleMd">Markdown preview</button>
+      <span class="spacer"></span>
+      <span id="status" class="hint"></span>
+    </div>
+  </header>
+  <div id="annHost" class="annhost">
+  <div class="annrow">
+    <button id="undoBtn" type="button" title="Undo the last change to this guide (edits, delete, move, merge steps, new screenshot).. Ctrl/Cmd+Z undoes annotation edits on the active step." disabled>↶ Undo</button>
+    <button id="redoBtn" type="button" title="Redo" disabled>↷ Redo</button>
+    <span class="tsep" aria-hidden="true"></span>
+    <span id="annTail" class="fmtbar">
+      <button id="annCopy" type="button" title="Copy the selected annotation (Cmd/Ctrl+C)" disabled>Copy</button>
+      <button id="annPaste" type="button" title="Paste the copied annotation into the step you are working on" disabled>Paste</button>
+    </span>
+    <span class="tsep" aria-hidden="true"></span>
+    <button id="annWho" class="annwho" type="button" title="The step the tools act on. Click to scroll to it."></button>
+  <span id="fmtGroup" class="fmtbar">
+      <button id="fmtB" type="button" class="fmt fb" title="Bold (Ctrl/Cmd+B)" disabled>B</button>
+      <button id="fmtI" type="button" class="fmt fi" title="Italic (Ctrl/Cmd+I)" disabled>I</button>
+      <button id="fmtS" type="button" class="fmt fs" title="Strikethrough" disabled>S</button>
+      <button id="fmtC" type="button" class="fmt fc" title="Code" disabled>&lt;/&gt;</button>
+      <button id="fmtL" type="button" class="fmt fl" title="Turn the selected text into a link (you will be asked for the web address)" disabled>Link</button>
+      <button id="fmtX" type="button" class="fmt fx" title="Remove bold, italic, strikethrough and code from the selected text, or from the whole box if nothing is selected" disabled>Clear</button>
+    </span>
+  </div>
+  <div class="annrow">
+    <span id="annDyn" class="anndyn"></span>
+  </div>
+  </div>
+  <div id="mergeBar" class="compact" hidden>
+    <b id="mbCount"></b>
+    <label>Text <select id="mbFormat"><option value="list">Bulleted list</option><option value="path">Menu path (A &gt; B &gt; C)</option></select></label>
+    <label>Keep screenshot from <select id="mbShot"><option value="last">last step</option><option value="first">first step</option></select></label>
+    <label title="Copy the click highlight from each merged step onto the kept screenshot as editable boxes. Positions may be off if the page moved between steps."><input type="checkbox" id="mbBoxes"> Keep click boxes from all steps</label>
+    <label title="Add a round label 1, 2, 3 at each click box"><input type="checkbox" id="mbNums" disabled> Number them</label>
+    <button id="mbGo" type="button" class="primary">Merge steps</button>
+    <button id="mbClear" type="button">Clear</button>
+    <span id="mbMsg" class="hint"></span>
+  </div>
+  <div id="bar" hidden><span id="barText"></span> <button id="barBtn" type="button"></button></div>
+  <main>
+    <div id="steps"></div>
+    <aside id="mdPane" hidden><pre id="md"></pre></aside>
+  </main>
+  </div>
+  </div>
+  <dialog id="mergeDlg">
+    <form method="dialog">
+      <h3>Merge recordings into this guide</h3>
+      <p class="hint">Steps from the ticked recordings are added to the end of this guide, in the order listed. Those recordings are then removed.</p>
+      <div id="mergeList"></div>
+      <menu>
+        <button value="cancel">Cancel</button>
+        <button id="mergeGo" class="primary" value="go">Merge</button>
+      </menu>
+    </form>
+  </dialog>
+  <dialog id="backupDlg">
+    <form method="dialog">
+      <h3>Backup and restore</h3>
+      <p class="hint">Recordings are stored only in this browser, so a backup protects them if the extension is removed or reinstalled. A backup holds every recording (steps, screenshots, edits) and your templates and export options.</p>
+      <div class="row2">
+        <button type="button" id="backupExport" class="primary">Export all recordings</button>
+        <button type="button" id="backupImport">Restore from backup</button>
+        <input type="file" id="backupFile" accept=".zip" hidden>
+      </div>
+      <p id="backupMsg" class="hint"></p>
+      <p class="hint">Restoring adds recordings next to your existing ones. Anything already here is skipped, so nothing is overwritten.</p>
+      <menu><button type="button" id="backupClose">Close</button></menu>
+    </form>
+  </dialog>
+  <dialog id="copDlg">
+    <form method="dialog">
+      <h3>Write a knowledge article with Copilot</h3>
+      <p class="hint">Builds one block of text: your instructions (below) followed by this guide's steps, so Copilot can draft the article. Screenshots are not included in the text. It marks where each one belongs as [Screenshot: Step N]; use Download screenshots to get them as step-01.png, step-02.png and so on, to attach to the chat or add afterwards.</p>
+      <div class="warn">
+        <b>Before you paste or upload:</b>
+        <ul>
+          <li>Use Microsoft 365 Copilot Chat signed in with your ACU work account, so enterprise data protection applies. Don't use a personal or public AI tool.</li>
+          <li>Typed values are never recorded, but step text and narration can still contain names, emails or IDs. Read through it first.</li>
+        </ul>
+      </div>
+      <label class="fld">Instructions for Copilot (saved; <code>{title}</code>, <code>{system}</code>, <code>{description}</code> and <code>{tags}</code> are filled in)
+        <textarea id="copPrompt" rows="12"></textarea>
+      </label>
+      <label class="chk"><input type="checkbox" id="copNarr"> Include the narration transcript for each step</label>
+      <p id="copInfo" class="hint"></p>
+      <div class="row2">
+        <button type="button" id="copCopy" class="primary">Copy to clipboard</button>
+        <button type="button" id="copFile">Download text file</button>
+        <button type="button" id="copImgs">Download screenshots (.zip)</button>
+        <button type="button" id="copReset">Reset instructions</button>
+      </div>
+      <p id="copMsg" class="hint"></p>
+      <menu><button type="button" id="copClose">Close</button></menu>
+    </form>
+  </dialog>
+  <dialog id="aboutDlg">
+    <div class="aboutHead">
+      <img src="icons/icon128.png" alt="" width="56" height="56">
+      <div><h3>Runbook Recorder</h3><p id="aboutVer" class="hint"></p></div>
+    </div>
+    <p>Built by Daniel Silver.</p>
+    <p>This extension hasn't been published externally, so updates arrive as a new package from him.</p>
+    <p>Your recordings stay in this browser on this computer. Nothing is uploaded unless you switch on dictation or transcription.</p>
+    <div class="dlgbtns"><button id="aboutClose" type="button" class="primary">Close</button></div>
+  </dialog>
+  <dialog id="checkDlg">
+    <h3>Before you export</h3>
+    <p class="hint">These might need a look. You can still export.</p>
+    <ul id="checkList"></ul>
+    <div class="dlgbtns"><button id="checkGo" type="button" class="primary">Export anyway</button><button id="checkCancel" type="button">Cancel</button></div>
+  </dialog>
+  <dialog id="linkDlg">
+    <form id="linkForm" method="dialog">
+      <h3 id="linkTitle">Add link</h3>
+      <label class="fld">Web address <input id="linkUrl" type="text" autocomplete="off" spellcheck="false" placeholder="https://"></label>
+      <div class="dlgbtns"><button type="submit" class="primary">Insert</button><button type="button" id="linkRemove" hidden>Remove link</button><button type="button" id="linkCancel">Cancel</button></div>
+    </form>
+  </dialog>
+  <dialog id="delDlg">
+    <h3>Delete this recording?</h3>
+    <p>"<b id="delName"></b>" and all its steps will be deleted. This can't be undone. Use <b>Back up or restore</b> in Settings first if you want a copy.</p>
+    <div class="dlgbtns"><button type="button" id="delGo" class="danger">Delete recording</button><button type="button" id="delCancel">Cancel</button></div>
+  </dialog>
+  <dialog id="docxDlg">
+    <h3>Export to Word</h3>
+    <p class="hint">Confluence limits a Word import to 5 MB, so smaller images help when you plan to import there.</p>
+    <label>Image quality <select id="docxQ"><option value="full">Full quality (PNG)</option><option value="medium">Smaller (JPEG, good quality)</option><option value="small">Smallest (JPEG, reduced size)</option></select></label>
+    <p id="docxInfo"></p>
+    <p id="docxWarn" hidden style="color:var(--danger-text)">This is over 5 MB, so Confluence will refuse it. Choose a smaller option.</p>
+    <div class="dlgbtns"><button id="docxGo" class="primary">Download Word file</button><button id="docxClose">Cancel</button></div>
+  </dialog>
+  <dialog id="snowDlg">
+    <form method="dialog">
+      <h3>Export for ServiceNow / Microsoft Loop</h3>
+      <p class="hint">Builds the article body as HTML with your screenshots embedded. Copy it, then paste into the body of a Knowledge article (the article title goes in the Short description / Title field). Nothing is sent anywhere.</p>
+      <label class="chk"><input type="checkbox" id="snowShots" checked> Include screenshots</label>
+      <label class="chk"><input type="checkbox" id="snowTitle"> Repeat the title as a heading at the top of the body</label>
+      <label class="chk"><input type="checkbox" id="snowUrl"> Include step page URLs (only on steps where the URL is turned on)</label>
+      <label class="fld">Screenshot width
+        <select id="snowWidth">
+          <option value="700">700 px (small)</option>
+          <option value="900">900 px</option>
+          <option value="1200" selected>1200 px</option>
+          <option value="1600">1600 px (large)</option>
+          <option value="0">Original size (largest, bigger file)</option>
+        </select>
+      </label>
+      <div class="warn">
+        <b>Check after pasting:</b>
+        <ul>
+          <li>Screenshots are embedded in the HTML. Some ServiceNow editors keep them as is and others upload them as attachments. If any are missing, use the .html download and open it in a browser, then copy from there, or add the images from the .zip export.</li>
+          <li>Read the text for names, emails or IDs before publishing.</li>
+        </ul>
+      </div>
+      <p id="snowInfo" class="hint"></p>
+      <div class="row2">
+        <button type="button" id="snowCopy" class="primary">Copy for ServiceNow / Microsoft Loop</button>
+        <button type="button" id="snowFile">Download HTML file</button>
+      </div>
+      <p id="snowMsg" class="hint"></p>
+      <menu><button type="button" id="snowClose">Close</button></menu>
+    </form>
+  </dialog>
+  <dialog id="videoDlg">
+    <form method="dialog">
+      <h3>Export video</h3>
+      <p class="hint">Builds a slideshow video: a title card, then each step's screenshot with a caption, and your narration where you recorded it. <b id="vidFmt"></b></p>
+      <label class="fld">Size
+        <select id="vidRes"><option value="720">1280 x 720 (HD)</option><option value="1080">1920 x 1080 (Full HD)</option></select>
+      </label>
+      <label class="fld">Captions
+        <select id="vidCap"><option value="title">Step number and title</option><option value="full">Step number, title and text</option><option value="none">None</option></select>
+      </label>
+      <label class="fld">Seconds per step without narration <input id="vidSecs" type="number" min="1" max="30" step="1"></label>
+      <label class="chk"><input type="checkbox" id="vidIntro"> Title card at the start</label>
+      <label class="chk"><input type="checkbox" id="vidAudio"> Include narration audio</label>
+      <p id="vidInfo" class="hint"></p>
+      <progress id="vidProg" max="1" value="0" hidden style="width:100%"></progress>
+      <p id="vidMsg" class="hint"></p>
+      <menu>
+        <button type="button" id="vidClose">Close</button>
+        <button type="button" id="vidGo" class="primary">Create video</button>
+      </menu>
+    </form>
+  </dialog>
+  <dialog id="appDlg">
+    <form method="dialog">
+      <h3>Settings</h3>
+      <section class="grp">
+      <h4>Appearance</h4>
+        <label class="fld">Theme <select id="theme"><option value="system">System (default)</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+      </section>
+      <section class="grp">
+      <h4>Annotation tools</h4>
+        <label class="fld">Show tools as <select id="annTools"><option value="icons">Icons</option><option value="text">Text</option></select></label>
+      </section>
+      <section class="grp">
+      <h4>Saving</h4>
+        <div class="row2">
+          <button type="button" id="chooseFolder">Choose folder</button>
+          <span id="folderName" class="hint" title="Save folder"></span>
+        </div>
+        <label class="chk"><input type="checkbox" id="autoSave" checked> Auto-save to this folder when you stop recording</label>
+      </section>
+      <section class="grp">
+      <h4>Backup</h4>
+        <div class="row2">
+          <button type="button" id="backupBtn" title="Back up or restore all recordings">Back up or restore</button>
+        </div>
+        <p class="hint">Backs up every recording to one file, or restores them from one. Recordings live only in this browser profile.</p>
+      </section>
+      <section class="grp">
+      <h4>Markdown</h4>
+        <label class="fld">Image links
+          <select id="expStyle"><option value="md">Standard Markdown (Confluence, GitHub)</option><option value="wiki">Obsidian embeds ![[file.png]]</option></select>
+        </label>
+        <label class="fld">Image folder <input id="expDir" type="text" placeholder="images"></label>
+        <p class="hint sub">Leave blank to use the guide's own folder.</p>
+        <label class="chk"><input type="checkbox" id="expPrefix"> Prefix image names with the guide name</label>
+        <p class="hint sub">Avoids clashes in a shared attachments folder.</p>
+        <label class="fld">Callouts
+          <select id="expCallout"><option value="obsidian">Obsidian callouts: &gt; [!warning]</option><option value="plain">Plain quote: &gt; **Warning:** text (Confluence, GitHub)</option></select>
+        </label>
+        <label class="chk"><input type="checkbox" id="expFront"> Add YAML front matter</label>
+        <p class="hint sub">Title, system, tags and date.</p>
+      </section>
+      <section class="grp">
+      <h4>Screenshots (all exports)</h4>
+        <label class="fld">Maximum width in pixels <input id="expMax" type="number" min="0" step="50" placeholder="Original size"></label>
+        <p class="hint sub">Leave blank to keep the original size.</p>
+        <label class="chk"><input type="checkbox" id="expBorder"> Thin border around each screenshot</label>
+        <label class="chk"><input type="checkbox" id="expShadow"> Soft drop shadow</label>
+        <p class="hint sub">Adds transparent padding around the screenshot.</p>
+      </section>
+      <section class="grp">
+      <h4>When saving to a folder</h4>
+        <label class="chk"><input type="checkbox" id="expPdf"> Also write a PDF next to the Markdown</label>
+      </section>
+      <section class="grp">
+      <h4>Narration</h4>
+        <label class="chk"><input type="checkbox" id="narrTranscribe"> Transcribe narration (the audio goes to Microsoft's speech service)</label>
+        <label class="fld">Seconds before a click that still belong to that step <input id="narrLead" type="number" min="0" max="10" step="0.5"></label>
+        <p class="hint">Used when your recording is cut into per-step clips. Narration spoken just before you click (for example "now click Users") stays with that click. Applies to recordings you make from now on.</p>
+      </section>
+      <section class="grp">
+      <h4>Dictation</h4>
+        <label class="chk"><input type="checkbox" id="dictOn"> Show a microphone button on step titles, step text and guide details</label>
+        <p class="hint">Off by default. Your browser sends the audio to its speech service (Microsoft in Edge) to transcribe it, so don't dictate anything sensitive. Screenshots and text still stay local. Say "new line" or "new paragraph" to break lines.</p>
+        <label class="fld">Language
+          <select id="dictLang"><option value="en-AU">English (Australia)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-NZ">English (New Zealand)</option></select>
+        </label>
+        <p id="dictNote" class="hint"></p>
+      </section>
+      <menu>
+        <button value="cancel">Cancel</button>
+        <button id="appGo" class="primary" value="go">Save</button>
+      </menu>
+    </form>
+  </dialog>
+  <dialog id="settingsDlg" class="compact">
+    <form method="dialog">
+      <h3>Guide details</h3>
+      <section class="grp">
+      <h4>Details (this guide)</h4>
+        <label class="fld">System <input id="docSystem" type="text" placeholder="e.g. Saviynt EIC"></label>
+        <label class="fld">Description <textarea id="docDesc" rows="3" placeholder="A short introduction shown under the title in every export (bold, italic and links work)"></textarea></label>
+        <label class="fld">Prerequisites <textarea id="docPrereq" rows="3" placeholder="- Access to the Saviynt admin console"></textarea></label>
+        <label class="fld">Tags <input id="docTags" type="text" placeholder="saviynt, entra, runbook"></label>
+        <label class="fld">Owner <input id="docOwner" type="text" placeholder="Who looks after this guide"></label>
+        <label class="fld">Last reviewed <span class="inl"><input id="docReviewed" type="text" inputmode="numeric" maxlength="10" placeholder="yyyy-mm-dd" autocomplete="off"> <button type="button" id="docReviewedToday">Today</button></span></label>
+        <label class="fld">Notes (added at the end) <textarea id="docNotes" rows="3"></textarea></label>
+        <div class="row2">
+          <button type="button" id="tplSave" title="Use this system, prerequisites, tags and owner for every new recording">Save as default template</button>
+          <button type="button" id="tplLoad">Load default template</button>
+          <span id="tplMsg" class="hint"></span>
+        </div>
+      </section>
+      <section class="grp">
+      <h4>Formatting (this guide)</h4>
+        <p class="hint">Step text and callouts can use bold, italic and code (the B / I / S / &lt;/&gt; / Link / Clear buttons in the top bar, or Ctrl/Cmd+B and Ctrl/Cmd+I). This removes the bold, italic, strikethrough and code (not links) from every step in this guide, at once. It happens straight away; Undo at the top of the editor reverses it.</p>
+        <button type="button" id="clearAllFmt">Remove bold, italic, strikethrough and code from all steps</button>
+      </section>
+      <p class="hint">Changes save as you go. This panel stays open for every recording; Hide it here or with the Guide details button.</p>
+      <menu>
+        <button id="settingsGo" value="go">Hide</button>
+      </menu>
+    </form>
+  </dialog>
+  <script type="module" src="editor.js"></script>
+</body>
+</html>

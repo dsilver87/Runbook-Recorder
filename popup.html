@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1><img class="logo" src="icons/icon48.png" alt=""> Runbook Recorder</h1>
+
+  <div id="idle">
+    <input id="name" type="text" placeholder="Guide title (optional)">
+    <label class="hint dl"><input type="checkbox" id="narrOn"> Narrate while recording</label>
+    <p class="hint narrnote"><span id="narrState"></span> <button id="narrSettings" class="link inline" type="button">Change in Settings</button></p>
+    <button id="start" class="primary">Start recording</button>
+  </div>
+
+  <div id="recap" hidden>
+    <div id="recapStatus"></div>
+    <p class="hint">Switch to the page you want to capture, then use a button below or the shortcut. (Opening this popup from the editor tab would capture the editor, so pick a delay and switch tabs.)</p>
+    <label class="hint dl">Delay <select id="recapDelay"><option value="3">3 seconds</option><option value="0">None</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></label>
+    <button id="recapShot" class="primary">Capture screenshot now</button>
+    <button id="recapFull">Capture whole page</button>
+    <button id="recapCancel">Cancel re-capture</button>
+  </div>
+
+  <div id="active" hidden>
+    <div id="status"></div>
+    <label class="hint dl">Delay <select id="delay"><option value="0">None</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select> <span>(for menus and tooltips; buttons only, not shortcuts)</span></label>
+    <button id="manual">Capture screenshot now</button>
+    <button id="fullpage" title="Scrolls the page and stitches one tall screenshot">Capture whole page</button>
+    <button id="undo">Undo last step</button>
+    <button id="pause">Pause</button>
+    <button id="stop" class="primary">Stop &amp; edit</button>
+  </div>
+
+  <button id="editor">Open editor</button>
+  <div class="links"><button id="guide" class="link">User guide</button></div>
+  <div class="keys">
+    <div><kbd>Alt+Shift+S</kbd> Capture screenshot</div>
+    <div><kbd>Alt+Shift+F</kbd> Capture whole page</div>
+    <div><kbd>Alt+Shift+Z</kbd> Undo last step</div>
+    <div><kbd>Alt+Shift+R</kbd> Start or stop</div>
+    <button id="shortcuts" class="link">Change shortcuts</button>
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,451 @@
+import * as db from './db.js';
+
+let seq = 0;
+let ins = null; // progress of a recording into an existing guide: { sid, cursor, limit }
+let last = { tabId: null, time: 0, promise: null };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const num = (v) => (Number.isFinite(v) ? v : 0);
+
+async function getRec() {
+  const { rec } = await chrome.storage.local.get('rec');
+  return rec || { active: false, paused: false, sessionId: null };
+}
+
+async function setRec(rec) {
+  await chrome.storage.local.set({ rec });
+  await updateBadge(rec);
+}
+
+async function updateBadge(rec) {
+  if (!rec.active) return chrome.action.setBadgeText({ text: '' });
+  if (rec.paused) {
+    await chrome.action.setBadgeBackgroundColor({ color: '#777777' });
+    return chrome.action.setBadgeText({ text: 'II' });
+  }
+  await chrome.action.setBadgeBackgroundColor({ color: '#d93025' });
+  const n = rec.sessionId ? await recordedCount(rec) : 0;
+  return chrome.action.setBadgeText({ text: String(n) });
+}
+
+// Steps added by this recording (all of them, or only the new ones when recording into an existing guide).
+async function recordedCount(rec) {
+  if (!rec.insert) return db.countSteps(rec.sessionId);
+  const list = await db.listSteps(rec.sessionId);
+  return list.filter((s) => s.order > rec.insert.cursor && (rec.insert.limit == null || s.order < rec.insert.limit)).length;
+}
+
+async function bump() {
+  await chrome.storage.local.set({ tick: Date.now() }); // lets open editors refresh
+}
+
+async function undoLast() {
+  const rec = await getRec();
+  if (!rec.active || !rec.sessionId) return false;
+  let ok;
+  if (rec.insert) {
+    // recording into an existing guide: remove the newest step among the ones this recording added
+    const list = (await db.listSteps(rec.sessionId)).filter((s) => s.order > rec.insert.cursor && (rec.insert.limit == null || s.order < rec.insert.limit));
+    const last = list[list.length - 1];
+    ok = !!last;
+    if (last) {
+      await db.deleteStep(last.id);
+      const prev = list.length > 1 ? list[list.length - 2].order : rec.insert.cursor;
+      ins = { sid: rec.sessionId, cursor: prev, limit: rec.insert.limit };
+      await chrome.storage.local.set({ insState: ins });
+    }
+  } else ok = await db.deleteLastStep(rec.sessionId);
+  await updateBadge(await getRec());
+  await bump();
+  return ok;
+}
+
+async function flashError() {
+  await chrome.action.setBadgeBackgroundColor({ color: '#b00020' });
+  await chrome.action.setBadgeText({ text: '!' });
+  setTimeout(async () => updateBadge(await getRec()), 2000);
+}
+
+async function capture(windowId) {
+  let lastErr;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const url = await chrome.tabs.captureVisibleTab(windowId, { format: 'png' });
+      return await (await fetch(url)).blob();
+    } catch (e) {
+      lastErr = e;
+      // captureVisibleTab is rate limited (about 2 calls/second)
+      if (/quota|MAX_CAPTURE|exceeded/i.test(String(e && e.message))) { await sleep(600); continue; }
+      throw e;
+    }
+  }
+  throw lastErr;
+}
+
+function defaultName() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `Recording ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+async function openNarration(sessionId, since) {
+  try {
+    // remember the window being recorded in, so the narration window can hand focus back after a microphone prompt
+    let prev = null;
+    try { prev = await chrome.windows.getLastFocused({ windowTypes: ['normal'] }); } catch (e) { /* none */ }
+    const w = await chrome.windows.create({ url: chrome.runtime.getURL(`narrate.html?s=${sessionId}${since ? `&since=${since}` : ''}${prev ? `&prev=${prev.id}` : ''}`), type: 'popup', width: 360, height: 330, focused: false });
+    return w && w.id;
+  } catch (e) { return null; }
+}
+
+async function start(name) {
+  ins = null;
+  await chrome.storage.local.remove(['insState', 'recap']);
+  const id = await db.addSession((name || '').trim() || defaultName());
+  await setRec({ active: true, paused: false, sessionId: id });
+  const { narr } = await chrome.storage.local.get('narr');
+  if (narr && narr.on) await openNarration(id);
+  return id;
+}
+
+// The tab to capture for manual / whole-page captures: the active tab of the last focused normal window
+// (so the small narration window never gets captured by mistake).
+async function activeTab() {
+  try {
+    const win = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
+    const [tab] = await chrome.tabs.query({ active: true, windowId: win.id });
+    if (tab) return tab;
+  } catch (e) { /* fall through */ }
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  return tab;
+}
+
+// Begin a recording that adds steps into an existing guide, after step `afterId` (or at the end).
+async function startInsert(sessionId, afterId, atStart) {
+  const cur = await getRec();
+  if (cur.active) return { error: 'A recording is already running. Stop it first.' };
+  const list = await db.listSteps(sessionId);
+  let cursor = list.length ? list[list.length - 1].order : 0;
+  if (atStart) cursor = 0; // before the first step
+  else if (afterId != null) {
+    const i = list.findIndex((s) => s.id === afterId);
+    if (i >= 0) cursor = list[i].order;
+  }
+  const next = list.find((s) => s.order > cursor);
+  const limit = next ? next.order : null;
+  ins = { sid: sessionId, cursor, limit };
+  await chrome.storage.local.remove('recap');
+  await chrome.storage.local.set({ insState: ins });
+  const since = Date.now();
+  await setRec({ active: true, paused: false, sessionId, insert: { cursor, limit, since } });
+  const { narr } = await chrome.storage.local.get('narr');
+  if (narr && narr.on) await openNarration(sessionId, since);
+  return { ok: true };
+}
+
+async function nextOrder(rec) {
+  if (!rec.insert) return Date.now() + (seq++ % 1000) / 1000;
+  if (!ins || ins.sid !== rec.sessionId) {
+    const { insState } = await chrome.storage.local.get('insState');
+    if (!ins || ins.sid !== rec.sessionId) ins = insState && insState.sid === rec.sessionId ? insState : { sid: rec.sessionId, cursor: rec.insert.cursor, limit: rec.insert.limit };
+  }
+  const gap = ins.limit == null ? 1 : Math.min(1, (ins.limit - ins.cursor) / 2);
+  ins.cursor += gap;
+  chrome.storage.local.set({ insState: ins });
+  return ins.cursor;
+}
+
+// Bring the open editor to the front (or open one).
+async function focusEditor(sessionId) {
+  const base = chrome.runtime.getURL('editor.html');
+  const tabs = (await chrome.tabs.query({})).filter((t) => t.url && t.url.startsWith(base));
+  if (tabs.length) {
+    const t = tabs[0];
+    await chrome.tabs.update(t.id, { active: true });
+    try { await chrome.windows.update(t.windowId, { focused: true }); } catch (e) { /* ignore */ }
+    await bump();
+    return;
+  }
+  await openEditor(sessionId, false);
+}
+
+async function openEditor(sessionId, auto) {
+  const url = chrome.runtime.getURL('editor.html') + (sessionId ? `#s=${sessionId}${auto ? '&auto=1' : ''}` : '');
+  await chrome.tabs.create({ url });
+}
+
+async function stop() {
+  const rec = await getRec();
+  await setRec({ active: false, paused: false, sessionId: null });
+  if (!rec.sessionId) return;
+  if (rec.insert) {
+    chrome.runtime.sendMessage({ type: 'narr-stop', sessionId: rec.sessionId }).catch(() => {});
+    ins = null;
+    await chrome.storage.local.remove('insState');
+    await focusEditor(rec.sessionId);
+    return;
+  }
+  // tell the narration window (if any) to finish and attach audio to the steps
+  const narrating = chrome.runtime.sendMessage({ type: 'narr-stop', sessionId: rec.sessionId }).catch(() => {});
+  if ((await db.countSteps(rec.sessionId)) === 0) {
+    await narrating;
+    await db.deleteSession(rec.sessionId);
+    return;
+  }
+  await openEditor(rec.sessionId, true);
+}
+
+// "Re-capture" from the editor: the next manual or whole-page capture replaces that step's screenshot.
+async function applyRecap(fields, blob) {
+  const { recap } = await chrome.storage.local.get('recap');
+  if (!recap) return false;
+  await chrome.storage.local.remove('recap');
+  if (recap.until < Date.now()) return false;
+  const ok = await db.patchStep(recap.stepId, {
+    image: blob, vw: num(fields.vw), vh: num(fields.vh), url: String(fields.url || '').slice(0, 2000),
+    point: null, rect: null, redactions: [], crop: null, annotations: [], showMarker: false, rev: Date.now(),
+  });
+  if (ok) await focusEditor(recap.sessionId);
+  await bump();
+  return true;
+}
+
+async function addStep(rec, fields, blob) {
+  if ((fields.kind === 'manual' || fields.kind === 'fullpage') && (await applyRecap(fields, blob))) return;
+  const order = await nextOrder(rec);
+  await db.addStep({
+    sessionId: rec.sessionId,
+    order,
+    text: String(fields.text || '').slice(0, 400),
+    kind: String(fields.kind || 'click').slice(0, 20),
+    image: blob || null,
+    vw: num(fields.vw),
+    vh: num(fields.vh),
+    point: fields.point ? { x: num(fields.point.x), y: num(fields.point.y) } : null,
+    rect: fields.rect ? { x: num(fields.rect.x), y: num(fields.rect.y), w: num(fields.rect.w), h: num(fields.rect.h) } : null,
+    showMarker: true,
+    url: String(fields.url || '').slice(0, 2000),
+    title: String(fields.title || '').slice(0, 300),
+    includeUrl: false,
+    redactions: [],
+    crop: null,
+    created: Date.now(),
+  });
+  await updateBadge(await getRec());
+  await bump();
+}
+
+async function handleStep(msg, sender) {
+  const rec = await getRec();
+  if (!rec.active || rec.paused || !rec.sessionId || !sender.tab) return;
+  const tab = sender.tab;
+  const s = msg.step || {};
+  const now = Date.now();
+
+  // Take the screenshot immediately (mousedown, i.e. before the page reacts to the click).
+  // A step flagged sameMoment shares the previous step's screenshot (avoids the capture rate limit).
+  let p;
+  if (s.same && last.promise && last.tabId === tab.id && now - last.time < 1500) {
+    p = last.promise;
+  } else {
+    p = capture(tab.windowId);
+    last = { tabId: tab.id, time: now, promise: p };
+  }
+  p.catch(() => {}); // avoid unhandled rejection noise
+
+  let blob = null;
+  try { blob = await p; } catch (e) { flashError(); }
+
+  await addStep(rec, { ...s, vw: msg.vw, vh: msg.vh, url: msg.url, title: msg.title }, blob);
+}
+
+// Counts down on the toolbar badge so menus and tooltips can be opened before the capture fires.
+async function countdown(seconds) {
+  const n = Math.min(30, Math.max(0, Math.round(Number(seconds) || 0)));
+  if (!n) return;
+  await chrome.action.setBadgeBackgroundColor({ color: '#f9ab00' });
+  for (let i = n; i > 0; i--) {
+    await chrome.action.setBadgeText({ text: String(i) });
+    await sleep(1000);
+  }
+  await updateBadge(await getRec());
+}
+
+const recapArmed = async () => { const { recap } = await chrome.storage.local.get('recap'); return !!(recap && recap.until > Date.now()); };
+const isOwnPage = (tab) => !!(tab && tab.url && tab.url.startsWith(chrome.runtime.getURL('')));
+
+async function manualCapture(delay) {
+  const rec = await getRec();
+  const recap = await recapArmed();
+  if (!(rec.active && rec.sessionId) && !recap) return;
+  await countdown(delay);
+  const tab = await activeTab();
+  if (!tab) return;
+  if (recap && isOwnPage(tab)) { flashError(); return; } // switch to the page you want to capture first
+  let blob = null;
+  try { blob = await capture(tab.windowId); } catch (e) { flashError(); return; }
+  await addStep(rec, { text: '', kind: 'manual', url: tab.url, title: tab.title }, blob);
+}
+
+
+// ---------- full-page (scrolling) capture ----------
+// These run inside the page, so each one is self-contained.
+function pagePrepare() {
+  const doc = document.scrollingElement || document.documentElement;
+  const vw = innerWidth, vh = innerHeight;
+  let el = null;
+  if (doc.scrollHeight > vh + 20) el = doc;
+  else {
+    let best = vw * vh * 0.2;
+    for (const e of document.querySelectorAll('*')) {
+      if (e.scrollHeight <= e.clientHeight + 20) continue;
+      if (!/(auto|scroll)/.test(getComputedStyle(e).overflowY)) continue;
+      const r = e.getBoundingClientRect();
+      const area = Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+      if (area > best) { best = area; el = e; }
+    }
+  }
+  if (!el) return { ok: false, vw, vh };
+  const isDoc = el === doc;
+  const r = isDoc ? { top: 0 } : el.getBoundingClientRect();
+  const srcY = isDoc ? 0 : Math.max(0, Math.round(r.top + el.clientTop));
+  const vis = isDoc ? vh : Math.min(el.clientHeight, vh - srcY);
+  window.__rrFP = { el, isDoc, hidden: [], startTop: el.scrollTop, behavior: el.style.scrollBehavior };
+  el.style.scrollBehavior = 'auto';
+  if (isDoc) document.documentElement.style.scrollBehavior = 'auto';
+  el.scrollTop = 0;
+  return { ok: true, vw, vh, srcY, vis, scrollHeight: el.scrollHeight };
+}
+function pageScroll(top, hideFixed) {
+  const st = window.__rrFP;
+  if (hideFixed && !st.hid) {
+    st.hid = true;
+    for (const e of document.querySelectorAll('*')) {
+      const pos = getComputedStyle(e).position;
+      if (pos === 'fixed' || pos === 'sticky') { st.hidden.push([e, e.style.visibility, e.style.getPropertyPriority('visibility')]); e.style.setProperty('visibility', 'hidden', 'important'); }
+    }
+  }
+  st.el.scrollTop = top;
+  return { top: st.el.scrollTop, scrollHeight: st.el.scrollHeight };
+}
+function pageRestore() {
+  const st = window.__rrFP;
+  if (!st) return;
+  for (const [e, v, pr] of st.hidden) { if (v) e.style.setProperty('visibility', v, pr); else e.style.removeProperty('visibility'); }
+  st.el.style.scrollBehavior = st.behavior;
+  if (st.isDoc) document.documentElement.style.scrollBehavior = '';
+  st.el.scrollTop = st.startTop;
+  delete window.__rrFP;
+}
+
+const MAX_FULLPAGE_PX = 16000;
+let busyFullPage = false;
+
+async function fullPageCapture(delay) {
+  const rec = await getRec();
+  const recap = await recapArmed();
+  if ((!(rec.active && rec.sessionId) && !recap) || busyFullPage) return;
+  busyFullPage = true;
+  await countdown(delay);
+  busyFullPage = false;
+  const tab = await activeTab();
+  if (!tab) return;
+  if (recap && isOwnPage(tab)) { flashError(); return; }
+  busyFullPage = true;
+  await chrome.action.setBadgeBackgroundColor({ color: '#2a5bd7' });
+  await chrome.action.setBadgeText({ text: '...' });
+  const run = (func, args = []) => chrome.scripting.executeScript({ target: { tabId: tab.id }, func, args }).then((r) => r[0].result);
+  let prepared = false;
+  try {
+    const info = await run(pagePrepare);
+    if (!info || !info.ok) { // nothing scrolls: take a normal screenshot
+      const blob = await capture(tab.windowId);
+      await addStep(rec, { text: '', kind: 'manual', url: tab.url, title: tab.title }, blob);
+      return;
+    }
+    prepared = true;
+    const { srcY, vis, vh } = info;
+    let frame0 = null, canvas = null, g = null, scale = 1, W = 0;
+    let total = info.scrollHeight;
+    let top = 0, prevTop = -1;
+    for (let i = 0; i < 60; i++) {
+      const pos = await run(pageScroll, [top, i > 0]);
+      if (i > 0 && pos.top <= prevTop) break; // could not scroll any further
+      prevTop = pos.top;
+      await sleep(i === 0 ? 150 : 450);
+      const bmp = await createImageBitmap(await capture(tab.windowId));
+      if (i === 0) {
+        frame0 = bmp;
+        W = bmp.width;
+        scale = bmp.width / info.vw;
+        const maxCss = Math.floor(MAX_FULLPAGE_PX / scale);
+        total = Math.min(pos.scrollHeight, maxCss - (vh - srcY - vis) - srcY);
+        const H = Math.round((srcY + total + (vh - srcY - vis)) * scale);
+        canvas = new OffscreenCanvas(W, H);
+        g = canvas.getContext('2d');
+        const topPx = Math.round(srcY * scale);
+        const botPx = bmp.height - Math.round((srcY + vis) * scale);
+        if (topPx > 0) g.drawImage(frame0, 0, 0, W, topPx, 0, 0, W, topPx);                                          // above the scroller
+        if (botPx > 0) g.drawImage(frame0, 0, bmp.height - botPx, W, botPx, 0, Math.round((srcY + total) * scale), W, botPx); // below it
+      }
+      g.drawImage(bmp, 0, Math.round(srcY * scale), W, Math.round(vis * scale),
+        0, Math.round((srcY + pos.top) * scale), W, Math.round(vis * scale));
+      if (bmp !== frame0) bmp.close();
+      if (pos.top + vis >= total - 1) break;
+      top = pos.top + vis;
+    }
+    const blob = await canvas.convertToBlob({ type: 'image/png' });
+    await addStep(rec, { text: '', kind: 'fullpage', url: tab.url, title: tab.title, vw: canvas.width, vh: canvas.height }, blob);
+    frame0.close();
+  } catch (e) {
+    flashError();
+  } finally {
+    if (prepared) { try { await run(pageRestore); } catch (e) { /* tab closed or navigated */ } }
+    busyFullPage = false;
+    await updateBadge(await getRec());
+  }
+}
+
+async function handle(msg, sender) {
+  switch (msg && msg.type) {
+    case 'step': return handleStep(msg, sender);
+    case 'start': return { id: await start(msg.name) };
+    case 'start-insert': return startInsert(msg.sessionId, msg.afterId, msg.atStart);
+    case 'narr-stop': return undefined;
+    case 'stop': return stop();
+    case 'pause': { const r = await getRec(); return setRec({ ...r, paused: true }); }
+    case 'resume': { const r = await getRec(); return setRec({ ...r, paused: false }); }
+    case 'manual': return manualCapture(msg.delay);
+    case 'fullpage': return fullPageCapture(msg.delay);
+    case 'undo': return undoLast();
+    case 'open-editor': return openEditor(msg.id);
+    case 'status': { const r = await getRec(); return { ...r, count: r.sessionId ? await recordedCount(r) : 0 }; }
+    default: return undefined;
+  }
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  handle(msg, sender).then((r) => sendResponse(r), (e) => sendResponse({ error: String(e && e.message) }));
+  return true;
+});
+
+chrome.commands.onCommand.addListener(async (cmd) => {
+  if (cmd === 'capture-step') return manualCapture();
+  if (cmd === 'capture-fullpage') return fullPageCapture();
+  if (cmd === 'undo-step') return undoLast();
+  if (cmd === 'toggle-recording') {
+    const rec = await getRec();
+    return rec.active ? stop() : start();
+  }
+});
+
+// Don't resume recording unexpectedly after a browser restart.
+chrome.runtime.onStartup.addListener(() => setRec({ active: false, paused: false, sessionId: null }));
+
+// Inject into tabs that were already open when the extension was installed or reloaded.
+chrome.runtime.onInstalled.addListener(async () => {
+  await updateBadge(await getRec());
+  const tabs = await chrome.tabs.query({ url: ['http://*/*', 'https://*/*'] });
+  for (const t of tabs) {
+    try { await chrome.scripting.executeScript({ target: { tabId: t.id, allFrames: true }, files: ['content.js'] }); } catch (e) { /* restricted page */ }
+  }
+});
