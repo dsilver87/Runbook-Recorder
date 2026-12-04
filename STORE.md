@@ -60,3 +60,4 @@ Open the extension icon, press Start recording, click around on any web page, th
 - Icon 128x128: icons/icon128.png (included)
 - Screenshots 1280x800: store/screenshot-1..5 (included)
 - Small promo tile 440x280: store/promo-small.png
+- Marquee promo tile 1400x560: store/promo-marquee.png
