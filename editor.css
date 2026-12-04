@@ -354,4 +354,3 @@ button.primary:hover:not(:disabled) { background: var(--accent); filter: brightn
 .ddmenu button { height: auto; }
 #side .ddmenu button { height: auto; padding: 7px 10px; font-size: var(--fs-ui); }
 
-#aboutDlg .aboutLinks { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--fs-sm); }
