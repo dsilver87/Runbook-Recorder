@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Runbook Recorder",
-  "version": "1.0.30",
-  "version_name": "1.0.0-alpha.31",
-  "description": "Record clicks as step-by-step guides with screenshots. Edit, redact, narrate and export to Markdown, PDF, Word, video, HTML, ServiceNow or Microsoft Loop.",
+  "version": "1.0.0",
+  "version_name": "1.0.0",
+  "description": "Record clicks as step-by-step guides with screenshots. Edit, redact and export to Markdown, PDF, Word, HTML, video or ServiceNow.",
   "permissions": [
     "storage",
     "scripting",

@@ -25,6 +25,7 @@
           <div class="ddsep" role="separator"></div>
           <a id="helpLink" class="ddlink" href="guide.html" target="_blank" title="Open the user guide">User guide</a>
           <a id="changelogLink" class="ddlink" href="changelog.html" target="_blank">What's new</a>
+          <a id="privacyLink" class="ddlink" href="privacy.html" target="_blank">Privacy policy</a>
           <button id="aboutBtn" type="button">About</button>
         </div>
       </div>
@@ -141,7 +142,7 @@
       <div class="warn">
         <b>Before you paste or upload:</b>
         <ul>
-          <li>Use Microsoft 365 Copilot Chat signed in with your ACU work account, so enterprise data protection applies. Don't use a personal or public AI tool.</li>
+          <li>Use Microsoft 365 Copilot Chat signed in with your work account, so enterprise data protection applies. Don't use a personal or public AI tool.</li>
           <li>Typed values are never recorded, but step text and narration can still contain names, emails or IDs. Read through it first.</li>
         </ul>
       </div>
@@ -305,14 +306,14 @@
       </section>
       <section class="grp">
       <h4>Narration</h4>
-        <label class="chk"><input type="checkbox" id="narrTranscribe"> Transcribe narration (the audio goes to Microsoft's speech service)</label>
+        <label class="chk"><input type="checkbox" id="narrTranscribe"> Transcribe narration (the audio goes to your browser's speech service: Google in Chrome, Microsoft in Edge)</label>
         <label class="fld">Seconds before a click that still belong to that step <input id="narrLead" type="number" min="0" max="10" step="0.5"></label>
         <p class="hint">Used when your recording is cut into per-step clips. Narration spoken just before you click (for example "now click Users") stays with that click. Applies to recordings you make from now on.</p>
       </section>
       <section class="grp">
       <h4>Dictation</h4>
         <label class="chk"><input type="checkbox" id="dictOn"> Show a microphone button on step titles, step text and guide details</label>
-        <p class="hint">Off by default. Your browser sends the audio to its speech service (Microsoft in Edge) to transcribe it, so don't dictate anything sensitive. Screenshots and text still stay local. Say "new line" or "new paragraph" to break lines.</p>
+        <p class="hint">Off by default. Your browser sends the audio to its speech service (Google in Chrome, Microsoft in Edge) to transcribe it, so don't dictate anything sensitive. Screenshots and text still stay local. Say "new line" or "new paragraph" to break lines.</p>
         <label class="fld">Language
           <select id="dictLang"><option value="en-AU">English (Australia)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-NZ">English (New Zealand)</option></select>
         </label>

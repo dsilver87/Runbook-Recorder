@@ -12,109 +12,15 @@
   <main>
     <h1>What's new</h1>
     <p>The most recent changes first. Version <b id="ver"></b>.</p>
-    <h3>1.0.0-alpha.31</h3>
-    <p><b>More of the look now comes from the shared stylesheet.</b> The Settings menu, the update dot (on the gear and on What's new), dialogs and their backdrop, the Settings and Guide details cards and labels, hint text, section labels, the Ctrl K badge, checkbox colours, focus rings, and the success, error and warning colours all come from <code>shared.css</code>, as in IAM Toolkit. Body text is now 13px everywhere in the editor and the pop-up. The setting cards are now transparent over the window colour, as the shared sheet defines them.</p>
-    <h3>1.0.0-alpha.30</h3>
-    <p><b>Text boxes and dropdowns match IAM Toolkit.</b> Fields take their sizes from the shared stylesheet: 31px tall with 13px text in Settings, dialogs and the annotation bar, and a compact 26px with 12px text in the sidebar, step cards, Guide details, the colour picker and the merge bar. Field backgrounds use the shared field colour. The pop-up text box follows the same size.</p>
-    <h3>1.0.0-alpha.29</h3>
-    <p><b>Sidebar collapse button matches IAM Toolkit.</b> It is 28px square with an 18px icon and soft hover, in both the expanded and collapsed sidebar.</p>
-    <h3>1.0.0-alpha.28</h3>
-    <p><b>Update dot on What's new.</b> When the Settings gear shows the update dot, the <b>What's new</b> item in the Settings menu shows it too, on the right. Opening What's new clears both.</p>
-    <h3>1.0.0-alpha.27</h3>
-    <p><b>Buttons match IAM Toolkit.</b> Standard buttons are 31px tall with 13px text and 6px corners; compact buttons (step cards, the sidebar, Guide details, banners) are 26px with 12px text; icon buttons are square at the same heights. Export / Save is now 13px bold. Buttons and fields use the page font. The pop-up buttons follow the same sizes. The shared stylesheet (<code>shared.css</code>) was updated to the latest IAM Toolkit copy.</p>
-    <h3>1.0.0-alpha.26</h3>
-    <p><b>Settings matches IAM Toolkit.</b> The page behind Settings (and the other pop-up windows) is now dimmed the same way. Setting cards use the page colour, selects and the Cancel / Save buttons are larger, and the window corners are rounder.</p>
-    <h3>1.0.0-alpha.25</h3>
-    <p><b>Sidebar brand matches IAM Toolkit.</b> The logo is 32px and the name is 16px. The brand row stays 56px tall, and the logo stays centred when the sidebar is collapsed.</p>
-    <h3>1.0.0-alpha.24</h3>
-    <p><b>Matches IAM Toolkit.</b> Colours, sidebar width and header heights now come from a shared stylesheet (<code>shared.css</code>) used by both extensions. The title row is 56px and the toolbar row 44px, so the divider lines line up. The dark theme is a little softer on small cyan labels.</p>
-    <h3>1.0.0-alpha.23</h3>
-    <p><b>Export options tidied.</b> Settings now groups them by what they affect: <b>Markdown</b> (image links, image folder, prefix, callouts, front matter), <b>Screenshots (all exports)</b> (maximum width, border, shadow) and <b>When saving to a folder</b> (also write a PDF). Each option has a short hint instead of a long label. The line above Cancel and Save in Settings is gone.</p>
-    <h3>1.0.0-alpha.22</h3>
-    <p>Settings and Guide details cards no longer have their own darker fill: they are the same colour as the dialog and shown by their border only, with the fields slightly lighter, as in IAM Toolkit.</p>
-    <h3>1.0.0-alpha.21</h3>
-    <p><b>Settings like IAM Toolkit.</b> Settings and the Guide details panel are laid out as grouped cards with small cyan section labels (Appearance, Annotation tools, Saving, Backup, Export options, Narration, Dictation), with Cancel and Save below a divider. The backup section is now called Backup.</p>
-    <h3>1.0.0-alpha.20</h3>
-    <p><b>Backup moved to Settings.</b> The Backup button is off the toolbar. <b>Back up or restore</b> is now in Settings under <b>Your recordings</b> and opens the same backup and restore dialog.</p>
-    <h3>1.0.0-alpha.19</h3>
-    <p>Edit bar: Copy and Paste now sit straight after Undo and Redo, and the formatting buttons (B, I, S, code, Link, Clear) are the same height as the rest of the row.</p>
-    <h3>1.0.0-alpha.18</h3>
-    <p>Settings menu: User guide and What's new now use the same text colour as Settings and About. Copy and Paste (annotations) moved onto the first row of the edit bar, after the formatting buttons, so they are never on a line by themselves; the second row appears only when there are drawing tools to show.</p>
-    <h3>1.0.0-alpha.17</h3>
-    <p><b>Layout like IAM Toolkit.</b> <b>Settings</b> moved from the top-bar cog to the bottom of the sidebar, with the version and the collapse button beside it; its menu (Settings, User guide, What's new, About) opens upward and the cyan update dot sits on it. The top bar now holds the guide title with its subtitle (step count, system, last reviewed) on the left and Guide details and Export / Save on the right. A toolbar row under it has Step badges, Merge, Backup and Markdown preview, with the save status on the right. Undo and Redo moved to the start of the edit bar. On wide screens the steps column grows (up to 1700 px) instead of stopping at 1100 px, so screenshots are bigger.</p>
-    <h3>1.0.0-alpha.16</h3>
-    <p><b>Guide details stays open.</b> The panel on the right is open by default and stays open as you switch recordings and reopen the editor. <b>Hide</b> (or the Guide details button) closes it and the editor remembers that, and the button brings it back. In windows narrower than about 1300 px it starts hidden, because it would cover the steps. Esc no longer closes it.</p>
-    <h3>1.0.0-alpha.15</h3>
-    <p>Moving a step is now consistent everywhere: dragging a step card, the up and down arrows on a card, and the sidebar all keep section headings with their section. Moving the step that holds a heading hands the heading to the next step, so the section stays together.</p>
-    <h3>1.0.0-alpha.14</h3>
-    <p><b>Sidebar.</b> The editor has a left sidebar with your recordings and the steps of the open one. <b>Find a recording</b> (Ctrl+K, or Cmd+K on a Mac) filters the list by name, system or tags. The step outline shows a thumbnail, number and title for each step, with section headings as groups; click a step to jump to it. <b>Drag a step</b> to reorder it, drag it onto a section heading to move it into that section, or drag a <b>section heading</b> to move the whole section. Alt+Up and Alt+Down move the focused step from the keyboard. The sidebar collapses to a thin strip of numbers and thumbnails (and starts collapsed in narrow windows). The recording drop-down and Delete recording button are gone from the header: delete uses the bin icon on the open recording in the sidebar. <b>Title and subtitle.</b> The guide title is now large, with a line under it showing the step count, system and last reviewed date. <b>Guide details</b> opens as a panel docked on the right (it overlays the steps in narrow windows) and saves as you type, so it has no Save button, only Close. Restyled with the same fonts, colours and sizes as IAM Toolkit.</p>
-    <h3>1.0.0-alpha.13</h3>
-    <p>The About dialog's Close button is cyan and sits on the right.</p>
-    <h3>1.0.0-alpha.12</h3>
-    <p>Transcription is now one setting instead of a popup tick box. Settings &gt; Narration has <b>Transcribe narration</b> (off unless you turn it on). The popup keeps only <b>Narrate while recording</b> and says under it whether narration is transcribed, with a <b>Change in Settings</b> link that opens the editor's Settings. This replaces the "Transcribe by default" option from alpha.11.</p>
-    <h3>1.0.0-alpha.11</h3>
-    <p>New Settings option under Narration: <b>Transcribe by default</b> (off unless you turn it on). When it is on, ticking Narrate in the popup also ticks Transcribe, and you can still untick it. The popup no longer has a What's new link; User guide, the shortcuts and Change shortcuts are centred.</p>
-    <h3>1.0.0-alpha.10</h3>
-    <p>Toolbar popup tidy-up: the icon beside the title, Open editor as a button, a User guide link, the shortcuts listed one per line with a Change shortcuts link, and the Transcribe option greyed out until Narrate is ticked.</p>
-    <h3>1.0.0-alpha.9</h3>
-    <p>Tick boxes, radio buttons and sliders use the cyan accent.</p>
-    <h3>1.0.0-alpha.8</h3>
-    <p>All icons (the draw tools and the cog) are now 20 px, so they match.</p>
-    <h3>1.0.0-alpha.7</h3>
-    <p>The cog icon is larger (22 px).</p>
-    <h3>1.0.0-alpha.6</h3>
-    <p><b>Dark mode.</b> The editor, toolbar popup, user guide and What's new page follow the system light or dark setting by default. Settings has a new Theme option (System, Light, Dark). <b>Cyan accent</b> replaces the blue throughout. <b>Update dot:</b> a small cyan dot on the cog shows there's a version you haven't looked at yet; opening What's new clears it.</p>
-    <h3>1.0.0-alpha.5</h3>
-    <p>The separator before the colours is now a straight line like the others (it was curved).</p>
-    <h3>1.0.0-alpha.4</h3>
-    <p>The draw bar has separators between the settings (colour, size, Fill), Delete selected, and Copy / Paste.</p>
-    <h3>1.0.0-alpha.3</h3>
-    <p>The top bar is now just app controls (recording, Undo and Redo, Merge, Backup, Guide details, export and Settings). The formatting buttons (B, I, S, code, Link, Clear) and annotation Copy and Paste moved into the edit bar with the draw tools, so all editing tools are in one place.</p>
-    <h3>1.0.0-alpha.2</h3>
-    <p>One draw bar for the whole editor instead of a set of tools on every step. It stays under the header as you scroll and acts on the active step (the last one you clicked or drew on, named at the left of the bar). The tool you pick stays selected as you move between steps. Highlight click now sits under each screenshot.</p>
-    <h3>1.0.0-alpha</h3>
-    <p>First alpha. Tested with a 50-step recording of full-size screenshots (editing, undo, every export and Backup/Restore all work). The extension no longer asks for the <b>tabs</b> and <b>activeTab</b> permissions, which all-sites access already covered; the install prompt is unchanged. The About dialog and What's new show the alpha label.</p>
-    <h3>0.24.0</h3>
-    <p>No more browser pop-up boxes. Link opens a small dialog in the editor (it fills in the address if the cursor is already in a link, and can remove it). Deleting a step, merging steps and re-capturing no longer ask first, because Undo reverses them. Delete recording shows a dialog naming the recording, with a red Delete recording button and a reminder that Backup can save a copy first.</p>
-    <h3>0.23.1</h3>
-    <p>Review fixes: hiding the first step of a section no longer loses the section heading (it moves to the next visible step), and the README, user guide and manifest description match the current menus and exports.</p>
-    <h3>0.23</h3>
-    <p>Before you export: an automatic check runs when you click any export and only appears if it finds something (a step with no title or text, no screenshot, an empty section heading, an empty callout, or a label that still says "Text"). Each item has a Go to step link, and you can still choose Export anyway.</p>
-    <h3>0.22</h3>
-    <p>What's new page, linked from the cog menu.</p>
-    <h3>0.21</h3>
-    <p>Exports start with a Document information section (system, owner, tags, last reviewed), then Description, then Prerequisites. The auto-stamped "Last updated" line is gone.</p>
-    <h3>0.20</h3>
-    <p>Purpose is merged into Description; existing Purpose text moves across when a guide opens. Last reviewed is a yyyy-mm-dd box and its Today button works. The top bar controls are all the same height.</p>
-    <h3>0.19</h3>
-    <p>New Settings window under the cog for options that apply to every guide (save folder, auto-save, export options, narration timing, dictation, annotation tool style). "Guide settings" is now "Guide details".</p>
-    <h3>0.18</h3>
-    <p>New Description field: an introduction shown under the title in every export.</p>
-    <h3>0.17</h3>
-    <p>About dialog with the version, build date and icon. The icon is cleaned up (white shield outline removed) and shown at the top left of the editor.</p>
-    <h3>0.16</h3>
-    <p>Cog menu next to Export / Save with Settings, User guide and About.</p>
-    <h3>0.15</h3>
-    <p>Annotation tools are icons with a name on hover, with an option for text buttons.</p>
-    <h3>0.14</h3>
-    <p>Box is now Rectangle, with a new Filled rectangle tool.</p>
-    <h3>0.13</h3>
-    <p>Sections (headings between steps), Hide from exports on any step, Word export size options with a 5 MB Confluence warning, Add step above or below, Record step above or below, and icons removed from text buttons.</p>
-    <h3>0.12</h3>
-    <p>Merge steps can keep the click boxes from every step and number them.</p>
-    <h3>0.11</h3>
-    <p>Annotation bars redesigned.</p>
-    <h3>0.10</h3>
-    <p>Label tool with a square or round choice.</p>
-    <h3>0.9</h3>
-    <p>Annotation fixes: Select is the default tool, round labels grow into pills, tools return to Select after use.</p>
-    <h3>0.8</h3>
-    <p>Text formatting buttons (bold, italic, strikethrough, code, link, clear) in the top bar, and a way to remove formatting from all steps.</p>
-    <h3>0.7</h3>
-    <p>Undo and Redo for the whole guide. Callouts use the Confluence types (Info, Note, Success, Warning, Error).</p>
-    <h3>0.6</h3>
-    <p>Merge steps. ServiceNow export renamed ServiceNow / Microsoft Loop, with Download HTML file. Copilot export can download screenshots as a zip.</p>
-    <p>Earlier versions: first recording, editing, annotating, redaction, Markdown, PDF, Word, web page and video exports, narration and Copilot.</p>
+    <h3>1.0.0</h3>
+    <p><b>First release.</b></p>
+    <ul>
+      <li><b>Record</b> clicks, typing and selections as steps with screenshots, or capture manual and whole-page steps with shortcuts; optional narration while recording.</li>
+      <li><b>Edit</b> in the extension: reorder by drag and drop, sections, annotations, black boxes and blur for redaction (always manual), crop, merge guides, Markdown text and callouts, undo and redo.</li>
+      <li><b>Export</b> to Markdown (Obsidian or standard), PDF, Word, a web page, video, ServiceNow / Microsoft Loop and Copilot text, or save straight to a folder.</li>
+      <li><b>Private by design:</b> recordings stay in your browser, nothing is uploaded and no credentials are stored. Only speech transcription, if you turn it on, uses your browser's speech service.</li>
+      <li>Sidebar with a recordings list, search (Ctrl/Cmd+K) and a step outline; Guide details panel; light and dark themes.</li>
+    </ul>
   </main>
   <script type="module" src="changelog.js"></script>
 </body>

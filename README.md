@@ -1,10 +1,11 @@
-# Runbook Recorder (Edge / Chrome extension)
+# Runbook Recorder (Chrome / Edge extension)
 
 Records clicks, typing and selections as steps with screenshots, then lets you edit and export to Markdown, PDF, Word, a web page, video, ServiceNow / Microsoft Loop or Copilot.
 
-## Install (Edge on Mac)
-1. Unzip this folder somewhere permanent (Edge loads it from disk).
-2. Open `edge://extensions`, turn on **Developer mode**, click **Load unpacked**, pick the `runbook-recorder` folder.
+## Install
+Install from the Chrome Web Store (works in Edge too), or load it from source:
+1. Download or clone this repository.
+2. Open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked**, pick the repository folder.
 3. Pin the extension. Tabs already open are injected automatically; if a page doesn't record, reload it.
 
 ## Use
@@ -28,7 +29,7 @@ Records clicks, typing and selections as steps with screenshots, then lets you e
 - Redactions are burned into the exported PNGs and are always drawn on top of annotations. Nothing is redacted automatically.
 - **Export / Save > Save to folder** asks for a folder the first time (e.g. your Obsidian vault; change it later in **Settings > Saving**). It then writes `<title>/<title>.md` plus `images/step-NN.png` there, overwriting that guide's previous export. Edge may ask you to re-allow folder access after a restart.
 - **Save as** asks for a folder for that save only, without changing your default folder.
-- **Auto-save** (Settings > Saving, on by default): when you stop recording, the guide is saved to your folder straight away as a safety copy. If Edge has forgotten the folder permission after a restart, it skips and tells you; click **Save to folder** once to re-allow.
+- **Auto-save** (Settings > Saving, on by default): when you stop recording, the guide is saved to your folder straight away as a safety copy. If your browser has forgotten the folder permission after a restart, it skips and tells you; click **Save to folder** once to re-allow.
 - **Step badges** (header checkbox, per guide): stamps the step number in the top-left corner of every exported screenshot (after cropping).
 - **Sidebar** (left): your recordings with **Find a recording** (Ctrl/Cmd+K; the bin icon on the open recording deletes it) and the open guide's step outline (thumbnail, number, title, section headings as groups). Click a step to jump to it; drag a step to reorder, onto a section heading to move it into that section, or drag a heading to move the whole section; Alt+Up/Down move the focused step. Settings (with User guide, What's new and About) is at the bottom, beside the version and the collapse button. It collapses to numbers and thumbnails and starts collapsed in narrow windows.
 - **Guide details** (per guide, a panel docked on the right, open by default, that saves as you type; Hide or the header button closes it and the choice is remembered): description, system, owner, last reviewed (yyyy-mm-dd, with a *Today* button), prerequisites, tags and closing notes. Exports start with **Document information** (system, owner, tags, last reviewed), then **Description**, then **Prerequisites**; Notes come at the end. **Save as default template** keeps the system, prerequisites, tags and owner for every new recording.
@@ -56,8 +57,8 @@ Records clicks, typing and selections as steps with screenshots, then lets you e
 
 ## Notes
 - Typed values are never recorded, only "Enter text in **Field**". Password fields are treated the same.
-- Everything is stored locally in the browser (IndexedDB). Nothing is sent anywhere, except audio if you turn on dictation or live transcription of narration: the browser sends that audio to its speech service (Microsoft in Edge), which is not covered by your organisation's Copilot data protection. Narration audio without transcription stays on your computer.
-- Captures the visible viewport only. Browser-internal pages (edge://) can't be captured.
+- Everything is stored locally in the browser (IndexedDB). Nothing is sent anywhere, except audio if you turn on dictation or live transcription of narration: the browser sends that audio to its speech service (Google in Chrome, Microsoft in Edge), so your organisation's data protection may not cover it. Narration audio without transcription stays on your computer.
+- Captures the visible viewport only. Browser-internal pages (chrome://, edge://) can't be captured.
 - Screenshots are rate-limited by the browser (about 2/second).
 
 ## Changes

@@ -26,7 +26,7 @@
     <h1>Runbook Recorder User Guide</h1>
 
     <h2 id="what">What it is</h2>
-    <p>Runbook Recorder is a browser extension for Edge (and Chrome) that turns a process you click through into a step-by-step guide with screenshots. You edit the guide inside the extension, then export it as Markdown (Obsidian, Confluence), PDF, video, a shareable web page or ServiceNow-ready HTML, or hand it to Copilot to draft a knowledge article. Recordings stay in your browser and nothing is uploaded, unless you turn on dictation or transcription (see Privacy and permissions).</p>
+    <p>Runbook Recorder is a browser extension for Chrome and Edge that turns a process you click through into a step-by-step guide with screenshots. You edit the guide inside the extension, then export it as Markdown (Obsidian, Confluence), PDF, video, a shareable web page or ServiceNow-ready HTML, or hand it to Copilot to draft a knowledge article. Recordings stay in your browser and nothing is uploaded, unless you turn on dictation or transcription (see Privacy and permissions).</p>
 
     <h2 id="quick">Quick start</h2>
     <ol>
@@ -94,14 +94,14 @@
       <li><b>Word document (.docx)</b> makes a Word file with real headings, bullet and numbered lists, callout boxes and your screenshots. Use it for <b>Confluence</b>: in Confluence choose Create, open the Import tab and pick Word document; each file becomes a page with the screenshots as attachments (pasting HTML into Confluence drops the screenshots). It also opens in Loop, SharePoint and Google Docs. Very image-heavy guides can occasionally lose an image on Confluence import: check the page and re-add any from the zip export. A dialog lets you pick the image quality and shows the estimated size, because Confluence only imports Word files up to 5 MB.</li>
       <li><b>Web page (.html)</b> makes one web page with the styling and screenshots inside it. Colleagues can open it in any browser with nothing installed, or you can put it on a share. It prints cleanly.</li>
       <li><b>PDF</b> makes an A4 guide with the header details, each step's title, text and screenshot, and page numbers. It can also be written next to the Markdown whenever you save to a folder (tick the option in Settings).</li>
-      <li><b>Video</b> makes a slideshow video: a title card, each screenshot with a caption, and your narration where you recorded it. MP4 where Edge supports it, otherwise WebM. It records in real time, so a 3 minute video takes about 3 minutes; keep the editor tab in front.</li>
+      <li><b>Video</b> makes a slideshow video: a title card, each screenshot with a caption, and your narration where you recorded it. MP4 where your browser supports it, otherwise WebM. It records in real time, so a 3 minute video takes about 3 minutes; keep the editor tab in front.</li>
       <li><b>ServiceNow / Microsoft Loop</b> builds the guide as HTML (steps, text and screenshots) to paste into the body of a ServiceNow Knowledge article or a Microsoft Loop page. Choose whether to include screenshots, step URLs and a title heading, and the screenshot width, then click <b>Copy for ServiceNow</b> and paste into the article body (the article title goes in the title field). <b>Download HTML file</b> gives you a file instead. Nothing is sent anywhere. Depending on your instance's editor, pasted screenshots are kept as they are or uploaded as attachments; check them after pasting, and read the text for names or IDs.</li>
       <li><b>Copilot</b> builds a block of text (editable instructions plus each step's title, text and narration) to paste or attach in Microsoft 365 Copilot Chat, so it can draft a knowledge article. Screenshots are not part of the text; use <b>Download screenshots (.zip)</b> in the same dialog to get them as step-01.png, step-02.png and so on (with your redactions and annotations), then attach them in Copilot Chat or add them to the finished article.</li>
       <li><b>Back up or restore</b> (in <b>Settings</b>, under Backup) exports every recording to one file and restores it later without overwriting anything.</li>
     </ul>
 
     <h2 id="shortcuts">Keyboard shortcuts</h2>
-    <p>On a Mac, Alt is the Option key. Change the recording shortcuts at <code>edge://extensions/shortcuts</code>.</p>
+    <p>On a Mac, Alt is the Option key. Change the recording shortcuts at <code>chrome://extensions/shortcuts</code> (<code>edge://extensions/shortcuts</code> in Edge).</p>
     <table>
       <tr><th>Shortcut</th><th>What it does</th></tr>
       <tr><td>Alt+Shift+R</td><td>Start or stop recording</td></tr>
@@ -114,14 +114,15 @@
     </table>
 
     <h2 id="privacy">Privacy and permissions</h2>
+    <p>The full <a href="privacy.html">privacy policy</a> is also available from the Settings menu.</p>
     <ul>
       <li><b>Local only.</b> Recordings are stored in your browser on your machine. There is no account, and nothing is sent anywhere unless you turn on dictation or transcription (see Microphone and speech below).</li>
       <li><b>Typed values are never recorded.</b> A text entry becomes "Enter text in <b>Field</b>" with no content, and password fields are treated the same way.</li>
       <li><b>Screenshots show everything on screen.</b> Names, emails and IDs in the picture are captured, so check every image and redact before you share a guide.</li>
       <li><b>It only watches while recording.</b> Clicks and typing are observed only between Start and Stop, and not while paused.</li>
       <li><b>Why it asks for access to all sites.</b> It must see your clicks and take screenshots on whichever site you document (Saviynt, Entra and so on), so the extension requests all-sites access. It also uses <b>storage</b> (your settings), <b>unlimited storage</b> (screenshots are large, so a long recording needs more than the default quota) and <b>scripting</b> (to start watching a page you already had open). It makes no network requests, and the only things that leave your machine are files you export and, if you turn them on, dictation or transcription audio.</li>
-      <li><b>Microphone and speech.</b> Narration audio is recorded and stored on your machine; the extension asks for microphone access only when you start a narrated recording. Dictation and <b>Transcribe narration</b> are different (transcription is the <b>Transcribe narration</b> setting under Narration in Settings, off unless you turn it on; the popup only has the Narrate tick box and tells you whether it is transcribed): the browser sends that audio to its speech service (Microsoft in Edge), which is not covered by ACU's Copilot data protection. Leave them off for anything sensitive.</li>
-      <li><b>Copilot.</b> The Copilot export only prepares text on your machine. Paste it into Microsoft 365 Copilot Chat signed in with your ACU work account, never a personal or public AI tool, and read it first: step text and narration can contain names or IDs. Check ACU policy on what may go into Copilot.</li>
+      <li><b>Microphone and speech.</b> Narration audio is recorded and stored on your machine; the extension asks for microphone access only when you start a narrated recording. Dictation and <b>Transcribe narration</b> are different (transcription is the <b>Transcribe narration</b> setting under Narration in Settings, off unless you turn it on; the popup only has the Narrate tick box and tells you whether it is transcribed): the browser sends that audio to its speech service (Google in Chrome, Microsoft in Edge), so your organisation's data protection may not cover it. Leave them off for anything sensitive.</li>
+      <li><b>Copilot.</b> The Copilot export only prepares text on your machine. Paste it into Microsoft 365 Copilot Chat signed in with your work account, never a personal or public AI tool, and read it first: step text and narration can contain names or IDs. Check your organisation's policy on what may go into Copilot.</li>
     </ul>
 
     <h2 id="tips">Tips for good guides</h2>
@@ -138,7 +139,7 @@
 
     <h2 id="limits">Known limits</h2>
     <ul>
-      <li>Only browser content is captured: not desktop apps, and not browser-internal pages such as <code>edge://</code>.</li>
+      <li>Only browser content is captured: not desktop apps, and not browser-internal pages such as <code>chrome://</code> or <code>edge://</code>, or the Chrome Web Store.</li>
       <li>The browser allows about two screenshots per second, so very fast clicks may share one screenshot.</li>
       <li>Whole-page capture stops at about 16,000 pixels tall, and content inside nested iframes may not stitch cleanly.</li>
       <li>Recordings belong to one browser profile on one machine; use Back up or restore in Settings to move them.</li>
