@@ -10,32 +10,36 @@ Record clicks as step-by-step guides with screenshots, then edit, redact and sha
 Productivity
 
 ## Detailed description
-Turn any process you click through into a clean step-by-step guide, in minutes.
-
-Start recording, do the task as normal, and Runbook Recorder captures a screenshot at every click with a short description of what you clicked. When you stop, edit the guide right in the extension and share it wherever it needs to go.
+Runbook Recorder turns any process you click through into a clean step-by-step guide, in one editor inside your browser. Recordings stay in your browser. Nothing is uploaded unless you turn on speech transcription.
 
 RECORD
-- Automatic steps with a screenshot at each click, plus manual screenshot and whole-page (scrolling) capture with keyboard shortcuts
-- Optional narration while you record, with an editable transcript
-- Works inside embedded frames as well as the main page
+• A screenshot at every click, with an automatic description of what you clicked, typed or selected
+• Manual screenshots and whole-page (scrolling) capture with keyboard shortcuts
+• Optional narration while you record, with an editable transcript
+• Works inside embedded frames as well as the main page
 
 EDIT
-- Reorder steps by drag and drop, group them into sections, merge guides
-- Annotate with boxes, ellipses, arrows, lines, text and a highlighter
-- Black box, blur and crop to redact sensitive details (redaction is always manual, so you stay in control)
-- Markdown step text, callouts, undo and redo
+• Reorder steps by drag and drop, group them into sections, merge guides
+• Annotate with boxes, ellipses, arrows, lines, text and a highlighter
+• Redact with black boxes, blur or crop. Redaction is always manual, so you stay in control of what is hidden
+• Markdown step text, callouts, undo and redo
 
 EXPORT
-- Several document formats, including Markdown (Obsidian-friendly), PDF and Word
-- A single web page, a slideshow video, or text ready to paste into your ticketing or wiki tools
-- Save straight to a folder on your computer
+• Markdown (Obsidian or standard), PDF, Word, a single web page, or a slideshow video
+• ServiceNow and Microsoft Loop / Copilot-ready text
+• Save straight to a folder on your computer
 
-PRIVATE BY DESIGN
-- Recordings are stored only in your browser. Nothing is uploaded, and there are no accounts, analytics or ads
-- No passwords or credentials are stored
-- The only data that leaves your browser is audio for speech transcription, and only if you turn that on (it uses your browser's own speech service)
+FEATURES
+• Recordings list with search (Ctrl+K / ⌘K) and a step outline for long guides
+• Light, dark or system theme; collapsible sidebar
+• Shortcuts, changeable at chrome://extensions/shortcuts: Alt+Shift+R start/stop, Alt+Shift+S capture a step, Alt+Shift+F capture the full page, Alt+Shift+Z delete the last step
+• No account, no analytics, no ads, no passwords or credentials stored
+• The only data that leaves your browser is audio for speech transcription, and only if you turn it on. It uses your browser's own speech service
 
-Keyboard shortcuts (changeable at chrome://extensions/shortcuts): Alt+Shift+R start/stop, Alt+Shift+S capture a step, Alt+Shift+F capture the full page, Alt+Shift+Z delete the last step.
+WHY IT NEEDS ACCESS TO ALL SITES
+Runbook Recorder has to see your clicks on whichever sites a process spans, and it only captures while a recording is running. It sends no page content anywhere.
+
+Not affiliated with or endorsed by ServiceNow, Microsoft or Obsidian. Product names are used only to describe where guides can be exported.
 
 ## Single purpose
 Record the steps of a process that the user performs in the browser, as screenshots with descriptions, so the user can edit them and export a step-by-step guide.
