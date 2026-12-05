@@ -4,7 +4,7 @@
 Runbook Recorder
 
 ## Summary (max 132 characters, same as manifest description)
-Record clicks as step-by-step guides with screenshots. Edit, redact and export to Markdown, PDF, Word, HTML, video or ServiceNow.
+Record clicks as step-by-step guides with screenshots, then edit, redact and share them.
 
 ## Category
 Productivity
@@ -12,7 +12,7 @@ Productivity
 ## Detailed description
 Turn any process you click through into a clean step-by-step guide, in minutes.
 
-Start recording, do the task as normal, and Runbook Recorder captures a screenshot at every click with a short description of what you clicked. When you stop, edit the guide right in the extension and export it wherever it needs to go.
+Start recording, do the task as normal, and Runbook Recorder captures a screenshot at every click with a short description of what you clicked. When you stop, edit the guide right in the extension and share it wherever it needs to go.
 
 RECORD
 - Automatic steps with a screenshot at each click, plus manual screenshot and whole-page (scrolling) capture with keyboard shortcuts
@@ -26,8 +26,8 @@ EDIT
 - Markdown step text, callouts, undo and redo
 
 EXPORT
-- Markdown (Obsidian or standard), PDF, Word, a single web page, or a slideshow video
-- ServiceNow / Microsoft Loop and Copilot-ready text
+- Several document formats, including Markdown (Obsidian-friendly), PDF and Word
+- A single web page, a slideshow video, or text ready to paste into your ticketing or wiki tools
 - Save straight to a folder on your computer
 
 PRIVATE BY DESIGN

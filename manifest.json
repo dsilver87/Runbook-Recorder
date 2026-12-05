@@ -3,7 +3,7 @@
   "name": "Runbook Recorder",
   "version": "1.0.0",
   "version_name": "1.0.0",
-  "description": "Record clicks as step-by-step guides with screenshots. Edit, redact and export to Markdown, PDF, Word, HTML, video or ServiceNow.",
+  "description": "Record clicks as step-by-step guides with screenshots, then edit, redact and share them.",
   "permissions": [
     "storage",
     "scripting",
