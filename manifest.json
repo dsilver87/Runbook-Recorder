@@ -3,7 +3,7 @@
   "name": "Runbook Recorder",
   "version": "1.0.0",
   "version_name": "1.0.0",
-  "description": "Record clicks as step-by-step guides with screenshots, then edit, redact and share them.",
+  "description": "Turn any process you click through into a clean step-by-step guide with screenshots, then edit, annotate, redact and share it.",
   "permissions": [
     "storage",
     "scripting",

@@ -4,7 +4,7 @@
 Runbook Recorder
 
 ## Summary (max 132 characters, same as manifest description)
-Record clicks as step-by-step guides with screenshots, then edit, redact and share them.
+Turn any process you click through into a clean step-by-step guide with screenshots, then edit, annotate, redact and share it.
 
 ## Category
 Productivity
