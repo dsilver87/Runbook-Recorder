@@ -37,7 +37,7 @@ FEATURES
 • The only data that leaves your browser is audio for speech transcription, and only if you turn it on. It uses your browser's own speech service
 
 WHY IT NEEDS ACCESS TO ALL SITES
-Runbook Recorder has to see your clicks on whichever sites a process spans, and it only captures while a recording is running. It sends no page content anywhere.
+Runbook Recorder has to see your clicks on whichever sites a process spans. It only records while you've started a recording, and does nothing on a page otherwise. It sends no page content anywhere.
 
 Not affiliated with or endorsed by ServiceNow, Microsoft or Obsidian. Product names are used only to describe where guides can be exported.
 
