@@ -78,6 +78,6 @@ Permissions:
 
 Data: no network requests, no remote code, no analytics. `data_collection_permissions` is `none`. The microphone is used only if the user starts a narration; the audio is stored locally. Speech-to-text (dictation and transcription) is not available in Firefox and is feature-detected off.
 
-`innerHTML` is used only in `editor.js` to insert fixed SVG icon constants (`ICONS`, `TRASH`), never page or user data. User-supplied text is added as DOM text nodes, not HTML.
+The add-on never assigns `innerHTML`. Its fixed SVG icons are parsed with `DOMParser` and inserted as DOM nodes, and user-supplied text is added as DOM text nodes, not HTML.
 
 Features unavailable in Firefox and hidden automatically: Save to a folder (File System Access API), dictation and transcription (Web Speech API).

@@ -299,6 +299,12 @@ const ANN_TOOLS = [['select', 'Select'], ['rect', 'Rectangle'], ['frect', 'Fille
 // Annotation tool icons (24 x 24 line drawings, drawn in the button's text colour)
 let annIcons = true;
 const ICON = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+// Put one of our fixed SVG icon strings into an element (parsed, not assigned as innerHTML)
+function setSvg(el, markup) {
+  const svg = markup && new DOMParser().parseFromString(markup, 'text/html').body.firstElementChild;
+  el.replaceChildren(...(svg ? [document.importNode(svg, true)] : []));
+}
+
 const ICONS = {
   select: ICON('<path d="M5 3l14 7-6 2-2 7z"/>'),
   rect: ICON('<rect x="4" y="6" width="16" height="12" rx="2"/>'),
@@ -910,7 +916,7 @@ function buildImageUi(card, step) {
   const toolBtn = (label, tool, title) => {
     const b = h('button', { title: annIcons && ICONS[tool] ? (TOOL_TIPS[tool] || label) : title, 'aria-label': label,
       onclick: () => setTool(ui.tool === tool && tool !== 'select' ? 'select' : tool) }, annIcons && ICONS[tool] ? '' : label);
-    if (annIcons && ICONS[tool]) { b.classList.add('icon'); b.innerHTML = ICONS[tool]; }
+    if (annIcons && ICONS[tool]) { b.classList.add('icon'); setSvg(b, ICONS[tool]); }
     toolBtns.push({ btn: b, tool });
     return b;
   };
@@ -957,7 +963,7 @@ function buildImageUi(card, step) {
   const lblMenu = h('div', { class: 'ddmenu lblmenu', hidden: true });
   const lblTitle = () => `Draw a ${LABELS[lastUsed.label][0].toLowerCase()}. ${LABELS[lastUsed.label][1]}. Use the arrow to pick the other shape.`;
   labelBtn = h('button', { class: 'lblmain', title: lblTitle(), onclick: () => setTool(ui.tool === lastUsed.label ? 'select' : lastUsed.label) }, 'Label');
-  const paintLbl = () => { if (annIcons) { labelBtn.classList.add('icon'); labelBtn.innerHTML = ICONS[lastUsed.label]; } labelBtn.title = annIcons ? LABELS[lastUsed.label][0] : lblTitle(); };
+  const paintLbl = () => { if (annIcons) { labelBtn.classList.add('icon'); setSvg(labelBtn, ICONS[lastUsed.label]); } labelBtn.title = annIcons ? LABELS[lastUsed.label][0] : lblTitle(); };
   paintLbl();
   const lblOutside = (e) => { if (!lblWrap.contains(e.target)) closeLbl(); };
   const closeLbl = () => { lblMenu.hidden = true; document.removeEventListener('pointerdown', lblOutside, true); };
@@ -2593,7 +2599,7 @@ function renderRecs() {
     if (active) {
       const del = h('button', { type: 'button', class: 'rdel', title: 'Delete recording', 'aria-label': 'Delete recording',
         onclick: (e) => { e.stopPropagation(); $('#deleteSession').click(); } });
-      del.innerHTML = TRASH;
+      setSvg(del, TRASH);
       row.append(del);
     }
     list.append(row);
