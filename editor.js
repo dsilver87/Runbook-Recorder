@@ -2845,8 +2845,19 @@ outBox.addEventListener('keydown', async (e) => {
   else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.click(); }
 });
 
+// Browsers without the folder picker (Firefox) get downloads only: hide the folder controls
+function hideFolderUi() {
+  const hide = (el) => { if (el) { el.hidden = true; el.style.display = 'none'; } };
+  hide($('#saveBtn')); hide($('#saveAsBtn'));
+  hide($('#saveBtn').previousElementSibling); // the "Save" menu heading
+  hide($('#chooseFolder').closest('.grp'));
+  hide($('#expPdf').closest('.grp'));
+}
+const folderApi = typeof window.showDirectoryPicker === 'function';
+
 (async function init() {
   setTimeout(updateBar, 600);
+  if (!folderApi) hideFolderUi();
   dirHandle = (await db.getMeta('dir')) || null;
   autoSaveOn = (await db.getMeta('autosave')) !== false;
   customColors = (await db.getMeta('colors')) || [];
@@ -2863,7 +2874,7 @@ outBox.addEventListener('keydown', async (e) => {
   const auto = /auto=1/.test(location.hash);
   const first = sessions.find((x) => x.id === wanted) || sessions[0];
   await loadSession(first ? first.id : null);
-  if (auto && session && autoSaveOn) {
+  if (auto && session && autoSaveOn && folderApi) {
     if (!dirHandle) setStatus('Tip: choose a save folder in Settings (the cog) to turn on auto-save when you stop recording.');
     else if ((await dirHandle.queryPermission({ mode: 'readwrite' })) === 'granted') await saveToFolder();
     else setStatus('Auto-save skipped: click "Save to folder" once to re-allow access to the folder.');

@@ -150,7 +150,7 @@ async function init() {
     await front();
     const blocked = e.name === 'NotAllowedError' || perm === 'denied';
     say(blocked
-      ? 'Microphone access is blocked for this extension, so nothing is being recorded. Open your browser's microphone site settings (edge://settings/content/microphone in Edge, chrome://settings/content/microphone in Chrome), remove this extension from the Block list (or set it to Allow), then start a new recording.'
+      ? 'Microphone access is blocked for this extension, so nothing is being recorded. Open your browser\'s microphone site settings (edge://settings/content/microphone in Edge, chrome://settings/content/microphone in Chrome), remove this extension from the Block list (or set it to Allow), then start a new recording.'
       : `Microphone not available, so nothing is being recorded: ${e.message}`, true);
     $('#stop').textContent = 'Close';
     $('#stop').onclick = () => window.close();
