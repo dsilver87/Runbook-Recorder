@@ -56,11 +56,11 @@ Other; Web Development
 None. This version is desktop only (no `gecko_android` entry in the manifest), so leave this blank.
 
 ## Support email and support website
-- Email: (your address, needed before submitting)
+- Email: danielsilverdev@gmail.com
 - Website: https://github.com/dsilver87/Runbook-Recorder/issues
 
 ## License
-Not set yet. The repository has no LICENSE file. Choose one (MIT is the usual pick for a small tool) and add the same file to the repo, or select "All Rights Reserved".
+MIT License (select "MIT License" in AMO). The `LICENSE` file is in the repository and in the package.
 
 ## Privacy policy
 Tick "This add-on has a privacy policy". Nothing leaves the browser in the Firefox version, but the policy is accurate and harmless to include.
