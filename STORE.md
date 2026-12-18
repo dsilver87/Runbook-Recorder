@@ -13,7 +13,7 @@ Productivity
 Runbook Recorder turns any process you click through into a clean step-by-step guide, in one editor inside your browser. Recordings stay in your browser. Nothing is uploaded unless you turn on speech transcription.
 
 RECORD
-• A screenshot at every click, with an automatic description of what you clicked, typed or selected
+• A screenshot at every click, with an automatic description of what you clicked, typed or selected. Double clicks count as one step
 • Manual screenshots and whole-page (scrolling) capture with keyboard shortcuts
 • Optional narration while you record, with an editable transcript
 • Works inside embedded frames as well as the main page
@@ -22,12 +22,14 @@ EDIT
 • Reorder steps by drag and drop, group them into sections, merge guides
 • Annotate with boxes, ellipses, arrows, lines, text and a highlighter
 • Redact with black boxes, blur or crop. Redaction is always manual, so you stay in control of what is hidden
+• Crop to the area around a click, manually or automatically for new recordings
 • Markdown step text, callouts, undo and redo
 
 EXPORT
 • Markdown (Obsidian or standard), PDF, Word, a single web page, or a slideshow video
 • ServiceNow and Microsoft Loop / Copilot-ready text
 • Save straight to a folder on your computer
+• Save one recording as an editable file that a colleague can open and keep working on
 
 FEATURES
 • Recordings list with search (Ctrl+K / ⌘K) and a step outline for long guides

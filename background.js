@@ -1,4 +1,5 @@
 import * as db from './db.js';
+import { clickCrop } from './zoom.js';
 
 let seq = 0;
 let ins = null; // progress of a recording into an existing guide: { sid, cursor, limit }
@@ -212,22 +213,26 @@ async function applyRecap(fields, blob) {
 async function addStep(rec, fields, blob) {
   if ((fields.kind === 'manual' || fields.kind === 'fullpage') && (await applyRecap(fields, blob))) return;
   const order = await nextOrder(rec);
+  const kind = String(fields.kind || 'click').slice(0, 20);
+  const point = fields.point ? { x: num(fields.point.x), y: num(fields.point.y) } : null;
+  const rect = fields.rect ? { x: num(fields.rect.x), y: num(fields.rect.y), w: num(fields.rect.w), h: num(fields.rect.h) } : null;
+  const cropOn = kind !== 'manual' && kind !== 'fullpage' && !!(await db.getMeta('clickCrop'));
   await db.addStep({
     sessionId: rec.sessionId,
     order,
     text: String(fields.text || '').slice(0, 400),
-    kind: String(fields.kind || 'click').slice(0, 20),
+    kind,
     image: blob || null,
     vw: num(fields.vw),
     vh: num(fields.vh),
-    point: fields.point ? { x: num(fields.point.x), y: num(fields.point.y) } : null,
-    rect: fields.rect ? { x: num(fields.rect.x), y: num(fields.rect.y), w: num(fields.rect.w), h: num(fields.rect.h) } : null,
+    point,
+    rect,
     showMarker: true,
     url: String(fields.url || '').slice(0, 2000),
     title: String(fields.title || '').slice(0, 300),
     includeUrl: false,
     redactions: [],
-    crop: null,
+    crop: cropOn ? clickCrop({ point, rect, vw: num(fields.vw), vh: num(fields.vh) }) : null,
     created: Date.now(),
   });
   await updateBadge(await getRec());

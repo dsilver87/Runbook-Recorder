@@ -51,6 +51,7 @@
         <div class="ddh">Download</div>
         <button id="zipBtn" type="button">Markdown + images (.zip)</button>
         <button id="pdfBtn" type="button" title="Download the guide as a PDF">PDF</button>
+        <button id="recFileBtn" type="button" title="Save this recording as one file that someone else can open and keep editing (Settings > Back up or restore > Restore)">Editable recording (.zip)</button>
         <button id="docxBtn" type="button" title="Word document with headings, lists and screenshots. Confluence can import it (Create > Import > Word)">Word document (.docx)</button>
         <button id="htmlBtn" type="button" title="Download one self-contained web page you can share (screenshots embedded)">Web page (.html)</button>
         <button id="videoBtn" type="button" title="Export the guide as a video, with your narration if you recorded any">Video</button>
@@ -267,6 +268,11 @@
           <span id="folderName" class="hint" title="Save folder"></span>
         </div>
         <label class="chk"><input type="checkbox" id="autoSave" checked> Auto-save to this folder when you stop recording</label>
+      </section>
+      <section class="grp">
+      <h4>Recording</h4>
+        <label class="chk"><input type="checkbox" id="clickCrop"> Crop each click step around the click</label>
+        <p class="hint sub">New recordings only. Use Reset crop on a step to show the whole screenshot again.</p>
       </section>
       <section class="grp">
       <h4>Backup</h4>

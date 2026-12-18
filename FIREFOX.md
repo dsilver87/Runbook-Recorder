@@ -1,6 +1,6 @@
 # Firefox Add-ons (AMO) submission: Runbook Recorder
 
-Package: `runbook-recorder-1.0.0-firefox.zip`, built with `python3 tools/build-firefox.py`.
+Package: `runbook-recorder-1.1.0-firefox.zip`, built with `python3 tools/build-firefox.py`.
 Only `manifest.json` differs from the Chrome/Edge package (event-page background, Gecko id, minimum version, `data_collection_permissions: none`).
 
 ## Name
@@ -16,7 +16,7 @@ Turn any process you click through into a clean step-by-step guide with screensh
 Runbook Recorder turns any process you click through into a clean step-by-step guide, in one editor inside your browser. Recordings stay in your browser and nothing is uploaded.
 
 RECORD
-• A screenshot at every click, with an automatic description of what you clicked, typed or selected
+• A screenshot at every click, with an automatic description of what you clicked, typed or selected. Double clicks count as one step
 • Manual screenshots and whole-page (scrolling) capture with keyboard shortcuts
 • Optional voice narration while you record, saved with the step
 • Works inside embedded frames as well as the main page
@@ -25,11 +25,13 @@ EDIT
 • Reorder steps by drag and drop, group them into sections, merge guides
 • Annotate with boxes, ellipses, arrows, lines, text and a highlighter
 • Redact with black boxes, blur or crop. Redaction is always manual, so you stay in control of what is hidden
+• Crop to the area around a click, manually or automatically for new recordings
 • Markdown step text, callouts, undo and redo
 
 EXPORT
 • Markdown with images (Obsidian or standard), PDF, Word, a single web page, or a slideshow video
 • ServiceNow and Microsoft Loop / Copilot-ready text
+• Save one recording as an editable file that a colleague can open and keep working on
 • Everything downloads through your browser's normal download flow
 
 FEATURES

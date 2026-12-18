@@ -149,6 +149,8 @@
     if (recording && e.key === 'Enter' && pending) flush(false);
   }, true);
 
+  let lastClick = { t: 0, x: 0, y: 0 };
+
   // mousedown fires before the page handles the click, so the screenshot shows the pre-click state.
   document.addEventListener('mousedown', (e) => {
     if (!recording || e.button !== 0) return;
@@ -158,6 +160,11 @@
     let same = false;
     if (pending && pending !== d.el && !pending.contains(raw)) { flush(false); same = true; }
     if (d.kind === 'field' || d.kind === 'select') return; // recorded when edited
+    // A double click, or another click a moment later right next to the last one, is one step
+    const now = Date.now();
+    const repeat = e.detail > 1 || (now - lastClick.t < 400 && Math.hypot(e.clientX - lastClick.x, e.clientY - lastClick.y) < 30);
+    lastClick = { t: now, x: e.clientX, y: e.clientY };
+    if (repeat) return;
     emit(d, { x: e.clientX, y: e.clientY }, same);
   }, true);
 

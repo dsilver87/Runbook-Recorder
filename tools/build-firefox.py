@@ -3,7 +3,7 @@
 Only manifest.json differs from the Chrome/Edge package; all other files are copied unchanged."""
 import json, os, sys, zipfile
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, '..', 'runbook-recorder-1.0.0-firefox.zip')
+out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, '..', 'runbook-recorder-1.1.0-firefox.zip')
 EXCLUDE_DIRS = {'.git', 'store', 'tools'}
 EXCLUDE_FILES = {'STORE.md', 'FIREFOX.md', 'PRIVACY.md', 'README.md', '.gitignore', '.DS_Store', 'manifest.json'}
 m = json.load(open(os.path.join(root, 'manifest.json')))

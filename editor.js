@@ -2,6 +2,7 @@ import { BUILD_DATE } from './buildinfo.js';
 import * as db from './db.js';
 import { loadBitmap, renderStep, annBounds, placeZoom, zoomInset, finishImage } from './render.js';
 import { makeZip, readZip } from './zip.js';
+import { clickCrop } from './zoom.js';
 import { buildPdf } from './pdf.js';
 import { buildSnowHtml, buildPageHtml, snowFile } from './snow.js';
 import { calloutOf, calloutKey, CALLOUTS } from './callouts.js';
@@ -982,6 +983,7 @@ function buildImageUi(card, step) {
   const draw = (t) => toolBtn(T[t], t, t === 'select' ? 'Select, move and resize annotations' : `Draw: ${T[t]}`);
   const sep = () => h('span', { class: 'tsep', 'aria-hidden': 'true' });
   resetCropBtn = h('button', { hidden: !step.crop, title: 'Remove the crop and show the whole screenshot', onclick: () => { step.crop = null; persistData(); commit(); } }, 'Reset crop');
+  const cropClickBtn = h('button', { hidden: !(step.point && step.vw && step.vh), title: 'Crop the screenshot to the area around the click', onclick: () => { const c = clickCrop(step); if (!c) return; step.crop = c; persistData(); commit(); } }, 'Crop to click');
   const bar1 = h('div', { class: 'toolbar annbar' },
     draw('select'), sep(),
     draw('rect'), draw('frect'), draw('ellipse'), draw('arrow'), draw('line'), draw('marker'), lblWrap, sep(),
@@ -989,6 +991,7 @@ function buildImageUi(card, step) {
     toolBtn('Black box', 'black', 'Drag over the screenshot to cover an area (safest)'),
     toolBtn('Blur', 'blur', 'Drag over the screenshot to pixelate an area'),
     toolBtn('Crop', 'crop', 'Drag to choose the area to keep'),
+    cropClickBtn,
     resetCropBtn,
   );
   textWrap = h('label', { class: 'fld-inline' }, 'Label text', textIn);
@@ -2206,6 +2209,7 @@ async function loadSession(id) {
   $('#sessionName').disabled = !session;
   $('#saveBtn').disabled = !session;
   $('#zipBtn').disabled = !session;
+  $('#recFileBtn').disabled = !session;
   $('#pdfBtn').disabled = !session;
   $('#htmlBtn').disabled = !session;
   $('#docxBtn').disabled = !session;
@@ -2283,6 +2287,11 @@ $('#saveAsBtn').addEventListener('click', async () => {
   }
 });
 $('#zipBtn').addEventListener('click', exportZip);
+$('#recFileBtn').addEventListener('click', async () => {
+  if (!session) return;
+  try { await exportBackup(session.id); setStatus('Saved the recording file. To open it, go to Settings > Back up or restore > Restore.'); }
+  catch (e) { setStatus(`Could not save the recording file: ${e.message}`); }
+});
 $('#pdfBtn').addEventListener('click', exportPdf);
 $('#htmlBtn').addEventListener('click', exportHtml);
 $('#docxBtn').addEventListener('click', exportDocx);
@@ -2317,11 +2326,12 @@ async function removeCustomColor(c) {
 }
 
 // ---------- backup / restore (all recordings) ----------
-const META_KEYS = ['tpl', 'exp', 'colors', 'ann', 'dict', 'vid', 'cop', 'snow'];
+const META_KEYS = ['tpl', 'exp', 'colors', 'ann', 'dict', 'vid', 'cop', 'snow', 'clickCrop'];
 
-async function exportBackup() {
+// With a session id, writes just that recording (no settings) as a file someone else can restore.
+async function exportBackup(onlyId) {
   await Promise.all([...dirty.values()].map(save));
-  const list = await db.listSessions();
+  const list = (await db.listSessions()).filter((s) => onlyId == null || s.id === onlyId);
   const files = [];
   const out = { app: 'runbook-recorder', version: 1, created: Date.now(), sessions: [], meta: {} };
   for (const sess of list) {
@@ -2345,10 +2355,10 @@ async function exportBackup() {
     }
     out.sessions.push({ session: sess, steps: rows });
   }
-  for (const k of META_KEYS) { const v = await db.getMeta(k); if (v !== undefined) out.meta[k] = v; }
+  if (onlyId == null) for (const k of META_KEYS) { const v = await db.getMeta(k); if (v !== undefined) out.meta[k] = v; }
   files.unshift({ name: 'backup.json', data: new TextEncoder().encode(JSON.stringify(out)) });
   const url = URL.createObjectURL(makeZip(files));
-  const a = h('a', { href: url, download: `runbook-recorder-backup-${new Date().toLocaleDateString('en-CA')}.zip` });
+  const a = h('a', { href: url, download: onlyId == null ? `runbook-recorder-backup-${new Date().toLocaleDateString('en-CA')}.zip` : `${slug(list[0].name) || 'guide'}.recording.zip` });
   document.body.append(a);
   a.click();
   a.remove();
@@ -2455,6 +2465,7 @@ async function fillAppSettings() {
   $('#expBorder').checked = !!exp.border;
   $('#expShadow').checked = !!exp.shadow;
   $('#expPdf').checked = !!exp.pdf;
+  $('#clickCrop').checked = !!(await db.getMeta('clickCrop'));
   const { narr } = await chrome.storage.local.get('narr');
   $('#narrLead').value = narr && narr.lead !== undefined ? narr.lead : 2;
   $('#narrTranscribe').checked = !!(narr && narr.transcribe);
@@ -2542,7 +2553,7 @@ $('#appGo').addEventListener('click', async (e) => {
   const wantIcons = $('#annTools').value === 'icons';
   const iconsChanged = wantIcons !== annIcons;
   annIcons = wantIcons;
-  await Promise.all([db.setMeta('exp', exp), db.setMeta('dict', dict), db.setMeta('annIcons', annIcons)]);
+  await Promise.all([db.setMeta('exp', exp), db.setMeta('dict', dict), db.setMeta('annIcons', annIcons), db.setMeta('clickCrop', $('#clickCrop').checked)]);
   if (iconsChanged && session) renderAll();
   updateMd();
   setStatus('Settings saved.');
