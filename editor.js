@@ -2289,7 +2289,7 @@ $('#saveAsBtn').addEventListener('click', async () => {
 $('#zipBtn').addEventListener('click', exportZip);
 $('#recFileBtn').addEventListener('click', async () => {
   if (!session) return;
-  try { await exportBackup(session.id); setStatus('Saved the recording file. To open it, go to Settings > Back up or restore > Restore.'); }
+  try { await exportBackup(session.id); setStatus('Saved the recording file. To open it, use Import in the sidebar or drop the file into the window.'); }
   catch (e) { setStatus(`Could not save the recording file: ${e.message}`); }
 });
 $('#pdfBtn').addEventListener('click', exportPdf);
@@ -2366,12 +2366,17 @@ async function exportBackup(onlyId) {
   return list.length;
 }
 
-async function importBackup(file) {
+async function parseBackup(file) {
   const entries = readZip(new Uint8Array(await file.arrayBuffer()));
   const raw = entries.get('backup.json');
-  if (!raw) throw new Error('This is not a Runbook Recorder backup (backup.json is missing).');
+  if (!raw) throw new Error('This is not a Runbook Recorder file (backup.json is missing).');
   const data = JSON.parse(new TextDecoder().decode(raw));
-  if (data.app !== 'runbook-recorder' || !Array.isArray(data.sessions)) throw new Error('This is not a Runbook Recorder backup.');
+  if (data.app !== 'runbook-recorder' || !Array.isArray(data.sessions)) throw new Error('This is not a Runbook Recorder file.');
+  return { entries, data };
+}
+
+async function importBackup(file, parsed) {
+  const { entries, data } = parsed || (await parseBackup(file));
   const have = await db.listSessions();
   let added = 0, skipped = 0, firstId = null;
   for (const { session: sess, steps: rows } of data.sessions) {
@@ -2412,15 +2417,65 @@ $('#backupExport').addEventListener('click', async () => {
   } catch (e) { $('#backupMsg').textContent = `Backup failed: ${e.message}`; }
 });
 $('#backupImport').addEventListener('click', () => $('#backupFile').click());
-$('#backupFile').addEventListener('change', async (e) => {
+$('#backupFile').addEventListener('change', (e) => {
   const f = e.target.files[0];
   e.target.value = '';
-  if (!f) return;
-  $('#backupMsg').textContent = 'Restoring…';
+  if (f) { $('#backupDlg').close(); openImportPreview(f); }
+});
+
+// ---------- import: button, drop anywhere, and a preview before anything is added ----------
+let pendingImport = null;
+async function openImportPreview(file) {
+  let parsed;
+  try { parsed = await parseBackup(file); }
+  catch (err) { setStatus(`Could not open ${file.name}: ${err.message}`); return; }
+  const have = await db.listSessions();
+  const list = $('#impList');
+  list.replaceChildren();
+  let fresh = 0;
+  for (const { session: sess, steps: rows } of parsed.data.sessions) {
+    const dup = have.some((x) => x.name === sess.name && x.created === sess.created);
+    if (!dup) fresh++;
+    const shots = rows.filter((r) => r.imageFile).length;
+    const when = sess.created ? new Date(sess.created).toLocaleDateString('en-CA') : '';
+    list.append(h('li', { class: dup ? 'dup' : '' },
+      h('span', { class: 'imp-name' }, sess.name || 'Untitled'),
+      h('span', { class: 'imp-meta' }, `${rows.length} step${rows.length === 1 ? '' : 's'}, ${shots} screenshot${shots === 1 ? '' : 's'}${when ? ' · ' + when : ''}${dup ? ' · already here' : ''}`)));
+  }
+  const n = parsed.data.sessions.length;
+  $('#impIntro').textContent = `${file.name} holds ${n} recording${n === 1 ? '' : 's'}. Importing adds ${n === 1 ? 'it' : 'them'} next to your existing recordings and never overwrites anything.`;
+  $('#impMsg').textContent = fresh ? '' : 'Everything in this file is already here, so there is nothing to import.';
+  $('#impGo').disabled = !fresh;
+  pendingImport = { file, parsed };
+  $('#importDlg').showModal();
+}
+$('#impCancel').addEventListener('click', () => { pendingImport = null; $('#importDlg').close(); });
+$('#impGo').addEventListener('click', async () => {
+  if (!pendingImport) return;
+  const { file, parsed } = pendingImport;
+  $('#impGo').disabled = true;
+  $('#impMsg').textContent = 'Importing…';
   try {
-    const { added, skipped } = await importBackup(f);
-    $('#backupMsg').textContent = `Restored ${added} recording${added === 1 ? '' : 's'}${skipped ? `, skipped ${skipped} already here` : ''}.`;
-  } catch (err) { $('#backupMsg').textContent = `Restore failed: ${err.message}`; }
+    const { added, skipped } = await importBackup(file, parsed);
+    pendingImport = null;
+    $('#importDlg').close();
+    setStatus(`Imported ${added} recording${added === 1 ? '' : 's'}${skipped ? `, skipped ${skipped} already here` : ''}.`);
+  } catch (err) { $('#impMsg').textContent = `Import failed: ${err.message}`; $('#impGo').disabled = false; }
+});
+$('#recImport').addEventListener('click', () => $('#impFile').click());
+$('#impFile').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) openImportPreview(f); });
+const hasFiles = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+let dragDepth = 0;
+document.addEventListener('dragenter', (e) => { if (hasFiles(e)) { dragDepth++; $('#dropHint').hidden = false; } });
+document.addEventListener('dragleave', (e) => { if (hasFiles(e) && --dragDepth <= 0) { dragDepth = 0; $('#dropHint').hidden = true; } });
+document.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+document.addEventListener('drop', (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth = 0;
+  $('#dropHint').hidden = true;
+  const f = [...e.dataTransfer.files].find((x) => /\.zip$/i.test(x.name));
+  if (f) openImportPreview(f); else setStatus('Drop a Runbook Recorder recording file (.zip) to import it.');
 });
 
 // ---------- guide details (details per guide) ----------

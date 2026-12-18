@@ -9,7 +9,10 @@
   const isTop = window.top === window;
   let recording = false;
 
-  const apply = (rec) => { recording = !!(rec && rec.active && !rec.paused); };
+  const apply = (rec) => {
+    recording = !!(rec && rec.active && !rec.paused);
+    if (!(rec && rec.active)) maskReset(); // masks last until the recording ends
+  };
   try {
     chrome.storage.local.get('rec').then((r) => apply(r.rec));
     chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.rec) apply(c.rec.newValue); });
@@ -153,7 +156,7 @@
 
   // mousedown fires before the page handles the click, so the screenshot shows the pre-click state.
   document.addEventListener('mousedown', (e) => {
-    if (!recording || e.button !== 0) return;
+    if (!recording || picking || e.button !== 0) return;
     const raw = e.composedPath()[0];
     if (!raw || (raw.nodeType !== 1 && !raw.parentElement)) return;
     const d = describe(raw);
@@ -187,4 +190,107 @@
     s.rect = { x: Number(s.rect.x) + ox, y: Number(s.rect.y) + oy, w: Number(s.rect.w), h: Number(s.rect.h) };
     send(s);
   });
+
+  // ----- Mask areas: the person clicks page elements to cover them with black before screenshots are taken -----
+  // Entirely manual. A covered value never reaches a screenshot, so there is nothing to miss afterwards.
+  let picking = false;
+  const masks = []; // { el, box }
+  let hoverBox = null, pickBar = null, rafId = 0;
+  const UI = 'data-rr-ui';
+  const isUi = (n) => !!(n && n.closest && n.closest('[' + UI + ']'));
+  const styleOf = (el, css) => { el.setAttribute(UI, ''); el.style.cssText = css; return el; };
+
+  function layoutMask(m) {
+    if (!m.el.isConnected) return false;
+    const r = m.el.getBoundingClientRect();
+    m.box.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background:#000;z-index:2147483646;pointer-events:none;border-radius:2px;`;
+    return true;
+  }
+  function layoutAll() {
+    for (let i = masks.length - 1; i >= 0; i--) if (!layoutMask(masks[i])) { masks[i].box.remove(); masks.splice(i, 1); }
+    rafId = masks.length ? requestAnimationFrame(layoutAll) : 0;
+  }
+  function addMask(el) {
+    const box = document.createElement('div');
+    box.setAttribute(UI, '');
+    (document.body || document.documentElement).append(box);
+    const m = { el, box };
+    masks.push(m);
+    layoutMask(m);
+    if (!rafId) rafId = requestAnimationFrame(layoutAll);
+  }
+  function toggleMask(el) {
+    const i = masks.findIndex((m) => m.el === el);
+    if (i >= 0) { masks[i].box.remove(); masks.splice(i, 1); } else addMask(el);
+  }
+  function maskClear() { masks.splice(0).forEach((m) => m.box.remove()); }
+  window.addEventListener('scroll', () => { masks.forEach(layoutMask); }, { capture: true, passive: true });
+  window.addEventListener('resize', () => { masks.forEach(layoutMask); }, { passive: true });
+
+  const pickEl = (e) => {
+    const t = e.composedPath()[0];
+    const el = t && t.nodeType === 1 ? t : t && t.parentElement;
+    return el && el !== document.documentElement && el !== document.body && !isUi(el) ? el : null;
+  };
+  const block = (e) => { if (isUi(e.composedPath()[0])) return; e.preventDefault(); e.stopImmediatePropagation(); };
+  const onMove = (e) => {
+    const el = pickEl(e);
+    if (!hoverBox) { hoverBox = styleOf(document.createElement('div'), ''); (document.body || document.documentElement).append(hoverBox); }
+    if (!el) { hoverBox.style.display = 'none'; return; }
+    const r = el.getBoundingClientRect();
+    hoverBox.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;outline:2px solid #00e5ff;background:rgba(0,229,255,.18);z-index:2147483645;pointer-events:none;`;
+  };
+  const onPick = (e) => {
+    if (isUi(e.composedPath()[0])) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const el = pickEl(e);
+    if (el) toggleMask(el);
+  };
+  const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); relay('stop'); } };
+  const BLOCKED = ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'dblclick', 'contextmenu', 'auxclick'];
+
+  function relay(op) { try { chrome.runtime.sendMessage({ type: 'mask-relay', op }); } catch (e) { maskStop(); } }
+
+  function maskStart() {
+    if (picking) return;
+    picking = true;
+    window.addEventListener('mousemove', onMove, true);
+    window.addEventListener('click', onPick, true);
+    window.addEventListener('keydown', onKey, true);
+    BLOCKED.forEach((n) => window.addEventListener(n, block, true));
+    if (isTop) {
+      pickBar = styleOf(document.createElement('div'), 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;gap:10px;align-items:center;padding:8px 12px;background:#111;color:#fff;font:13px system-ui,sans-serif;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.45);');
+      const label = document.createElement('span');
+      label.textContent = 'Click anything to cover it. Click it again to uncover.';
+      const mk = (text, op, primary) => {
+        const b = document.createElement('button');
+        b.textContent = text;
+        b.style.cssText = `font:inherit;padding:4px 10px;border-radius:6px;border:1px solid #555;cursor:pointer;background:${primary ? '#00e5ff' : '#2a2a2a'};color:${primary ? '#000' : '#fff'};`;
+        b.addEventListener('click', (ev) => { ev.stopPropagation(); relay(op); });
+        return b;
+      };
+      pickBar.append(label, mk('Clear all', 'clear'), mk('Done', 'stop', true));
+      (document.body || document.documentElement).append(pickBar);
+    }
+  }
+  function maskStop() {
+    if (!picking) return;
+    picking = false;
+    window.removeEventListener('mousemove', onMove, true);
+    window.removeEventListener('click', onPick, true);
+    window.removeEventListener('keydown', onKey, true);
+    BLOCKED.forEach((n) => window.removeEventListener(n, block, true));
+    if (hoverBox) { hoverBox.remove(); hoverBox = null; }
+    if (pickBar) { pickBar.remove(); pickBar = null; }
+  }
+  function maskReset() { maskStop(); maskClear(); }
+
+  try {
+    chrome.runtime.onMessage.addListener((msg) => {
+      if (!msg || typeof msg.type !== 'string') return;
+      if (msg.type === 'mask-start') maskStart();
+      else if (msg.type === 'mask-stop') maskStop();
+      else if (msg.type === 'mask-clear') maskClear();
+    });
+  } catch (e) { /* extension context gone */ }
 })();

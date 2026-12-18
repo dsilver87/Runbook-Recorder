@@ -423,6 +423,7 @@ async function handle(msg, sender) {
     case 'fullpage': return fullPageCapture(msg.delay);
     case 'undo': return undoLast();
     case 'open-editor': return openEditor(msg.id);
+    case 'mask-relay': { if (sender.tab) chrome.tabs.sendMessage(sender.tab.id, { type: msg.op === 'clear' ? 'mask-clear' : 'mask-stop' }).catch(() => {}); return undefined; }
     case 'status': { const r = await getRec(); return { ...r, count: r.sessionId ? await recordedCount(r) : 0 }; }
     default: return undefined;
   }

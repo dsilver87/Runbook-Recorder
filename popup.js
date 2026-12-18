@@ -38,6 +38,17 @@ $('#pause').onclick = async () => {
   await ask({ type: st.paused ? 'resume' : 'pause' });
   refresh();
 };
+$('#maskBtn').onclick = async () => {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    if (!tab || !/^(https?|file):/.test(tab.url || '')) throw new Error('no page');
+    await chrome.tabs.sendMessage(tab.id, { type: 'mask-start' });
+    window.close();
+  } catch (e) {
+    $('#maskMsg').hidden = false;
+    $('#maskMsg').textContent = 'Switch to the page you are recording first, then open this again. Masks cover things only on that page, until you stop recording.';
+  }
+};
 $('#undo').onclick = async () => { await ask({ type: 'undo' }); refresh(); };
 const delay = () => Number($('#delay').value) || 0;
 chrome.storage.local.get('delay').then(({ delay: d }) => { if (d !== undefined) $('#delay').value = String(d); });

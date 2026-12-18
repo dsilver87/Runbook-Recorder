@@ -13,7 +13,7 @@
     <div class="brand"><img src="icons/icon48.png" alt=""><span>Runbook Recorder</span>
     </div>
     <div class="sfind"><input id="sideFind" type="text" placeholder="Find a recording" autocomplete="off" aria-label="Find a recording"><kbd id="sideKbd">Ctrl K</kbd></div>
-    <div class="shead">Recordings</div>
+    <div class="shead shrow"><span>Recordings</span><button id="recImport" type="button" class="shbtn" title="Open a recording file someone sent you (or drop it anywhere in this window)">Import</button></div>
     <div id="recList"></div>
     <div class="shead">Steps</div>
     <div id="outline"></div>
@@ -51,7 +51,7 @@
         <div class="ddh">Download</div>
         <button id="zipBtn" type="button">Markdown + images (.zip)</button>
         <button id="pdfBtn" type="button" title="Download the guide as a PDF">PDF</button>
-        <button id="recFileBtn" type="button" title="Save this recording as one file that someone else can open and keep editing (Settings > Back up or restore > Restore)">Editable recording (.zip)</button>
+        <button id="recFileBtn" type="button" title="Save this recording as one file that someone else can open and keep editing (use Import in the sidebar)">Editable recording (.zip)</button>
         <button id="docxBtn" type="button" title="Word document with headings, lists and screenshots. Confluence can import it (Create > Import > Word)">Word document (.docx)</button>
         <button id="htmlBtn" type="button" title="Download one self-contained web page you can share (screenshots embedded)">Web page (.html)</button>
         <button id="videoBtn" type="button" title="Export the guide as a video, with your narration if you recorded any">Video</button>
@@ -121,6 +121,17 @@
       </menu>
     </form>
   </dialog>
+  <dialog id="importDlg">
+    <form method="dialog">
+      <h3>Import recording</h3>
+      <p id="impIntro" class="hint"></p>
+      <ul id="impList" class="implist"></ul>
+      <p id="impMsg" class="hint"></p>
+      <menu><button type="button" id="impCancel">Cancel</button><button type="button" id="impGo" class="primary">Import</button></menu>
+    </form>
+  </dialog>
+  <input type="file" id="impFile" accept=".zip" hidden>
+  <div id="dropHint" hidden>Drop a recording file to import it</div>
   <dialog id="backupDlg">
     <form method="dialog">
       <h3>Backup and restore</h3>

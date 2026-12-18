@@ -15,6 +15,7 @@ Runbook Recorder turns any process you click through into a clean step-by-step g
 RECORD
 • A screenshot at every click, with an automatic description of what you clicked, typed or selected. Double clicks count as one step
 • Manual screenshots and whole-page (scrolling) capture with keyboard shortcuts
+• Mask parts of the page with black before they are captured, so sensitive values never reach a screenshot
 • Optional narration while you record, with an editable transcript
 • Works inside embedded frames as well as the main page
 
@@ -29,7 +30,7 @@ EXPORT
 • Markdown (Obsidian or standard), PDF, Word, a single web page, or a slideshow video
 • ServiceNow and Microsoft Loop / Copilot-ready text
 • Save straight to a folder on your computer
-• Save one recording as an editable file that a colleague can open and keep working on
+• Save one recording as an editable file that a colleague can import and keep working on
 
 FEATURES
 • Recordings list with search (Ctrl+K / ⌘K) and a step outline for long guides
