@@ -278,6 +278,17 @@ async function setImage(step, blob) {
 }
 
 // ---------- step list ----------
+// Many cards are built at once, so their text boxes are sized in one batch (all reads, then all writes) instead of one layout pass each.
+const sizeQueue = new Set();
+function autosizeSoon(ta) {
+  if (!sizeQueue.size) queueMicrotask(() => {
+    const list = [...sizeQueue]; sizeQueue.clear();
+    list.forEach((t) => { t.style.height = 'auto'; });
+    const hs = list.map((t) => t.scrollHeight);
+    list.forEach((t, i) => { t.style.height = hs[i] + 2 + 'px'; });
+  });
+  sizeQueue.add(ta);
+}
 function autosize(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; }
 
 const pos = (r) => `left:${r.x * 100}%;top:${r.y * 100}%;width:${r.w * 100}%;height:${r.h * 100}%`;
@@ -446,7 +457,7 @@ function buildCard(step) {
     const rm = h('button', { class: 'danger', onclick: () => { step.audio = null; step.audioMs = 0; save(step); renderNarr(); } }, 'Remove audio');
     narrBox.append(row, nt);
     narrBox.append(h('div', { class: 'narr-btns' }, useText, step.audio ? rm : null));
-    queueMicrotask(() => autosize(nt));
+    autosizeSoon(nt);
   };
   card.__renderNarr = renderNarr;
   renderNarr();
@@ -459,7 +470,7 @@ function buildCard(step) {
   const coWrap = h('div', { class: 'withmic' }, fmtEnable(coTa), micButton(coTa, (m) => setStatus(m)));
   coWrap.hidden = !step.calloutType;
   const coRow = h('div', { class: `callout-row ${step.calloutType}` }, coSel, coWrap);
-  queueMicrotask(() => autosize(coTa));
+  autosizeSoon(coTa);
   const secIn = h('input', { type: 'text', class: 'secin', placeholder: 'Section heading, e.g. Create the account', value: step.section || '',
     oninput: () => { step.section = secIn.value; saveSoon(step); updateMd(); } });
   const secRow = h('div', { class: 'secrow' }, h('span', { class: 'seclabel' }, 'Section'), secIn,
@@ -467,7 +478,7 @@ function buildCard(step) {
   secRow.hidden = step.section == null;
   card.classList.toggle('is-hidden', !!step.hidden);
   card.append(head, secRow, titleRow, taRow, coRow, narrBox);
-  queueMicrotask(() => autosize(ta));
+  autosizeSoon(ta);
 
   if (step.image) buildImageUi(card, step);
   else {
@@ -1177,8 +1188,19 @@ async function addBelow(cur) {
 }
 
 async function removeStep(step) {
+  const hadSection = sectionOf(step);
+  const card = stepsRoot().querySelector(`.card[data-id="${step.id}"]`);
   await dropStep(step);
-  renderAll();
+  selected.delete(step.id);
+  if (card && !hadSection && steps.length) {
+    // Quick path: take just this card out and renumber, instead of rebuilding every card.
+    const wasActive = card === activeCard;
+    card.remove();
+    if (wasActive) activeCard = null;
+    renumber();
+    ensureActiveCard();
+    updateMergeBar();
+  } else renderAll();
   commit('Delete step');
 }
 
@@ -1380,9 +1402,17 @@ let applying = false;
 const blobIds = new WeakMap();
 let blobSeq = 0;
 const bid = (b) => { if (!b) return 0; if (!blobIds.has(b)) blobIds.set(b, ++blobSeq); return blobIds.get(b); };
-const sigOf = (list) => JSON.stringify(list.map((s) => [s.id, s.order, s.section, s.hidden, s.title, s.text, s.calloutType || '', s.calloutText || '', s.narration || '', s.audioMs || 0,
-  bid(s.image), bid(s.audio), s.includeUrl, s.url, s.showMarker, s.rev || 0, s.redactions, s.crop, s.annotations, s.point, s.rect]));
-const snapSteps = () => steps.map((s) => structuredClone({ ...s, audio: s.audio || null, audioMs: s.audioMs || 0, narration: s.narration || '' }));
+const stepSig = (s) => JSON.stringify([s.id, s.order, s.section, s.hidden, s.title, s.text, s.calloutType || '', s.calloutText || '', s.narration || '', s.audioMs || 0,
+  bid(s.image), bid(s.audio), s.includeUrl, s.url, s.showMarker, s.rev || 0, s.redactions, s.crop, s.annotations, s.point, s.rect]);
+const sigOf = (list) => list.map(stepSig).join('|');
+// Snapshots share the image and audio blobs with the live steps (blobs are immutable), so they cost almost nothing to take.
+const cloneStep = (s) => {
+  const { image, audio, ...rest } = s;
+  const c = structuredClone({ ...rest, audioMs: s.audioMs || 0, narration: s.narration || '' });
+  c.image = image; c.audio = audio || null;
+  return c;
+};
+const snapSteps = () => steps.map(cloneStep);
 
 function histInit() {
   clearTimeout(commitTimer);
@@ -1409,24 +1439,83 @@ function updateUndoBtns() {
   $('#undoBtn').disabled = !session || gh.i <= 0;
   $('#redoBtn').disabled = !session || gh.i >= gh.list.length - 1;
 }
+// Handles undo/redo of a single added or deleted step by patching one card. Returns false if the lists differ in any other way.
+function fastAddRemove(old) {
+  const ids = steps.map((x) => String(x.id)), oids = old.map((c) => c.dataset.id);
+  const longer = ids.length > oids.length ? ids : oids, shorter = ids.length > oids.length ? oids : ids;
+  const at = longer.findIndex((v, k) => v !== shorter[k]);
+  const k = at < 0 ? longer.length - 1 : at;
+  if (longer.filter((_, j) => j !== k).join() !== shorter.join()) return false;
+  if (steps.some((x) => sectionOf(x))) return false; // headings may move between cards; rebuild to be safe
+  const keepId = activeCard && activeCard.dataset.id;
+  if (ids.length > oids.length) {
+    const fresh = buildCard(steps[k]);
+    if (old[k]) old[k].before(fresh); else {
+      const add = stepsRoot().querySelector('.addrow');
+      if (add) add.before(fresh); else stepsRoot().append(fresh);
+    }
+  } else {
+    if (old[k] === activeCard) activeCard = null;
+    old[k].remove();
+  }
+  ensureActiveCard(keepId);
+  renumber();
+  updateMergeBar();
+  return true;
+}
 async function gotoHist(i) {
   const entry = gh.list[i];
   applying = true;
   try {
     for (const t of saveTimers.values()) clearTimeout(t);
     dirty.clear();
+    const live = new Map(steps.map((s) => [s.id, s]));
     const keep = new Set(entry.steps.map((s) => s.id));
-    for (const s of steps) if (!keep.has(s.id)) { deletedIds.add(s.id); await db.deleteStep(s.id); }
-    const restored = entry.steps.map((s) => structuredClone(s));
-    restored.forEach((s) => deletedIds.delete(s.id));
-    await db.putSteps(restored);
-    steps = restored.map(normalise).sort((a, b) => a.order - b.order);
-    for (const b of previews.values()) b.close();
-    previews.clear();
+    for (const s of steps) if (!keep.has(s.id)) {
+      deletedIds.add(s.id);
+      const bmp = previews.get(s.id);
+      if (bmp) bmp.close();
+      previews.delete(s.id);
+    }
+    const gone = steps.filter((s) => !keep.has(s.id));
+    if (gone.length) await Promise.all(gone.map((s) => db.deleteStep(s.id)));
+    // Only steps that differ from what is on screen are rewritten and have their cached preview dropped.
+    const changed = [];
+    const next = entry.steps.map((snap) => {
+      const cur = live.get(snap.id);
+      if (cur && stepSig(cur) === stepSig(snap)) return cur;
+      const c = cloneStep(snap);
+      changed.push(c);
+      const bmp = previews.get(snap.id);
+      if (bmp) { bmp.close(); previews.delete(snap.id); }
+      return c;
+    });
+    changed.forEach((s) => deletedIds.delete(s.id));
+    if (changed.length) await db.putSteps(changed);
+    steps = next.map((s) => (changed.includes(s) ? normalise(s) : s)).sort((a, b) => a.order - b.order);
     selected.clear();
     gh.i = i;
-    entry.sig = sigOf(steps); // restored blobs are new objects, so refresh the signature
-    renderAll();
+    entry.sig = sigOf(steps);
+    const root = stepsRoot();
+    const old = [...root.querySelectorAll('.card')];
+    const sameList = session && old.length === steps.length && old.every((c, k) => c.dataset.id === String(steps[k].id));
+    if (sameList && changed.length <= 8) {
+      // The same steps in the same order: rebuild only the cards that changed.
+      const keepId = activeCard && activeCard.dataset.id;
+      steps.forEach((st, k) => {
+        if (!changed.includes(st)) return;
+        const fresh = buildCard(st);
+        if (old[k] === activeCard) activeCard = null;
+        old[k].replaceWith(fresh);
+      });
+      ensureActiveCard(keepId);
+      renumber();
+      updateMergeBar();
+      updateFmtBtns();
+      updateAnnBtns();
+    } else if (session && Math.abs(old.length - steps.length) === 1 && changed.length <= 1 && fastAddRemove(old)) {
+      // One step added or removed: patch just that card.
+    } else renderAll();
   } finally { applying = false; updateUndoBtns(); }
 }
 async function undo() {
