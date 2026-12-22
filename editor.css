@@ -591,3 +591,6 @@ a.inl { display: inline !important; width: auto; }
 /* Video tab: switch labels match the other field labels, and a disabled switch stays neutral */
 #expVidOpts .srow2 .st b { font-weight: 400; font-size: 12px; }
 #expDlg .segmented button:disabled.on { background: var(--surface2); color: var(--muted); border-color: transparent; }
+
+#keysDlg .khead { color: var(--accent-text); }
+#keysDlg kbd .glyph { font: 500 17px/1 system-ui, sans-serif; display: inline-block; vertical-align: -1px; }

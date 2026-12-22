@@ -1693,8 +1693,14 @@ function exportIssues() {
 // ---------- Keyboard shortcuts card ----------
 // Show each keycap the way this computer writes it: Alt + Shift + R, or ⌥ ⇧ R on a Mac
 for (const k of document.querySelectorAll('#keysDlg kbd')) {
-  const parts = k.textContent.split('+');
-  k.textContent = isMac ? parts.map((p) => ({ Ctrl: '⌘', Alt: '⌥', Shift: '⇧' }[p] || p)).join(' ') : parts.join(' + ');
+  const parts = k.textContent.split('+').map((p) => (isMac ? { Ctrl: '⌘', Alt: '⌥', Shift: '⇧' }[p] || p : p));
+  k.textContent = '';
+  parts.forEach((p, i) => {
+    if (i && !isMac) k.append(' + ');
+    else if (i) k.append(' ');
+    if (/^[⌘⌥⇧↑↓]$/.test(p)) k.append(Object.assign(document.createElement('span'), { className: 'glyph', textContent: p }));
+    else k.append(p);
+  });
 }
 function openKeys() { const d = $('#keysDlg'); if (!d.open) d.showModal(); }
 $('#keysClose').addEventListener('click', () => $('#keysDlg').close());
@@ -1705,7 +1711,7 @@ document.addEventListener('keydown', (e) => {
   // Typing in a text box stays typing. Tick boxes, switches, buttons and dropdowns keep focus after a click, so they don't count.
   const typing = t && (t.isContentEditable || t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|color|file|image)$/i.test(t.type)));
   if (typing) return;
-  if (document.querySelector('dialog[open]')) return;
+  if (document.querySelector('dialog:modal')) return; // the docked Guide details panel is not modal, so it doesn't count
   e.preventDefault(); openKeys();
 });
 
