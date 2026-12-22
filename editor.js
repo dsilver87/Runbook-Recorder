@@ -2219,10 +2219,15 @@ for (const id of ['vidSecs', 'vidIntro', 'vidAudio']) $('#' + id).addEventListen
 $('#vidKind').addEventListener('change', () => { vidKindUi(); if (expTab === 'vid') buildVidPreview(); });
 
 $('#vidClose').addEventListener('click', () => { if (vidAbort) vidAbort.abort(); $('#expDlg').close(); });
-$('#vidGo').addEventListener('click', async () => {
-  if (vidAbort) { vidAbort.abort(); return; }
+// The video and GIF options are remembered as soon as they change, not only when a file is made
+async function saveVid() {
   vid = { res: $('#vidRes').value, captions: $('#vidCap').value, secs: Math.max(1, Number($('#vidSecs').value) || 4), intro: $('#vidIntro').checked, audio: $('#vidAudio').checked, kind: $('#vidKind').value, gifW: $('#gifW').value };
   await db.setMeta('vid', vid);
+}
+for (const id of ['vidRes', 'vidCap', 'vidSecs', 'vidIntro', 'vidAudio', 'vidKind', 'gifW']) $('#' + id).addEventListener('change', () => { saveVid().catch(() => {}); });
+$('#vidGo').addEventListener('click', async () => {
+  if (vidAbort) { vidAbort.abort(); return; }
+  await saveVid();
   const d = session.doc || {};
   const h720 = vid.res === '1080' ? 1080 : 720;
   vidAbort = new AbortController();
