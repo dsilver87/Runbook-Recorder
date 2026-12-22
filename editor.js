@@ -1715,6 +1715,16 @@ chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.ti
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
 }
 
+// Opening one dropdown closes any other that is open. Capture phase, because the menu buttons stop the click from bubbling.
+document.addEventListener('click', (e) => {
+  for (const dd of document.querySelectorAll('.dd')) {
+    const menu = dd.querySelector(':scope > .ddmenu');
+    if (!menu || menu.hidden || dd.contains(e.target)) continue;
+    menu.hidden = true;
+    const b = dd.querySelector('[aria-expanded]'); if (b) b.setAttribute('aria-expanded', 'false');
+  }
+}, true);
+
 // Copy and Download menus in the export preview footers
 for (const [bid, did] of [['#expCopyBtn', '#expCopyDd'], ['#expDlBtn', '#expDlDd'], ['#copDlBtn', '#copDlDd']]) {
   const btn = $(bid), dd = $(did), menu = dd.querySelector('.ddmenu');
