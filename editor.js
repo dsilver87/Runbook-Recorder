@@ -2631,8 +2631,6 @@ async function importBackup(file, parsed) {
   return { added, skipped };
 }
 
-$('#backupBtn').addEventListener('click', () => { $('#backupMsg').textContent = ''; $('#backupDlg').showModal(); });
-$('#backupClose').addEventListener('click', () => $('#backupDlg').close());
 $('#backupExport').addEventListener('click', async () => {
   $('#backupMsg').textContent = 'Preparing…';
   try {
@@ -2644,7 +2642,7 @@ $('#backupImport').addEventListener('click', () => $('#backupFile').click());
 $('#backupFile').addEventListener('change', (e) => {
   const f = e.target.files[0];
   e.target.value = '';
-  if (f) { $('#backupDlg').close(); openImportPreview(f); }
+  if (f) { $('#backupMsg').textContent = ''; if ($('#appDlg').open) $('#appDlg').close(); openImportPreview(f); }
 });
 
 // ---------- import: button, drop anywhere, and a preview before anything is added ----------

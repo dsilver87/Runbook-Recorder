@@ -97,7 +97,7 @@
       <li><b>Video</b> makes a slideshow video: a title card, each screenshot with a caption, and your narration where you recorded it. MP4 where your browser supports it, otherwise WebM. It records in real time, so a 3 minute video takes about 3 minutes; keep the editor tab in front.</li>
       <li><b>ServiceNow / Microsoft Loop</b> builds the guide as HTML (steps, text and screenshots) to paste into the body of a ServiceNow Knowledge article or a Microsoft Loop page. Choose whether to include screenshots, step URLs and a title heading, and the screenshot width, then click <b>Copy for ServiceNow</b> and paste into the article body (the article title goes in the title field). <b>Download HTML file</b> gives you a file instead. Nothing is sent anywhere. Depending on your instance's editor, pasted screenshots are kept as they are or uploaded as attachments; check them after pasting, and read the text for names or IDs.</li>
       <li><b>Copilot</b> builds a block of text (editable instructions plus each step's title, text and narration) to paste or attach in Microsoft 365 Copilot Chat, so it can draft a knowledge article. Screenshots are not part of the text; use <b>Download screenshots (.zip)</b> in the same dialog to get them as step-01.png, step-02.png and so on (with your redactions and annotations), then attach them in Copilot Chat or add them to the finished article.</li>
-      <li><b>Back up or restore</b> (in <b>Settings</b>, under Backup) exports every recording to one file and restores it later without overwriting anything.</li>
+      <li><b>Export backup</b> and <b>Import backup</b> (in <b>Settings</b>, under Backup) exports every recording to one file and restores it later without overwriting anything.</li>
       <li>Tick the box on several steps, or <b>Shift+click</b> a range of steps in the left sidebar (Ctrl/Cmd+click adds or removes one), to <b>Merge</b> them or <b>Delete steps</b>. Delete can be undone with Undo.</li>
       <li><b>Editable recording (.runbook)</b> (in <b>Export / Save</b>) saves just the current recording as one file. Whoever receives it opens it with the <b>Import</b> button above the recordings list (or by dropping the file into the editor), sees a preview, and can keep editing.</li>
       <li><b>Preview &amp; export</b> (first item in <b>Export / Save</b>) shows the guide as it will download. Pick what to include (screenshots, step links, step numbers) and download it as a web page, PDF, Word file or Markdown. The <b>Video</b> tab plays a preview of the slideshow before you create it, and the <b>ServiceNow / Loop</b> and <b>Copilot</b> tabs show exactly what will be copied.</li>
@@ -138,7 +138,7 @@
       <li>Use Spotlight or Zoom when the thing to click is small; use Crop to remove empty space.</li>
       <li>Redact anything sensitive in the screenshots before you export. Page URLs are left out of the Markdown by default; turn on "Include URL" for a step only when the address helps, and check it first for tenant IDs, user IDs or tokens.</li>
       <li>Fill in <b>Guide details</b> once and save it as the default template so every guide has the same header. Set the Owner and press Today on Last reviewed each time you check a guide is still right.</li>
-      <li>Take a backup now and then (Settings, Back up or restore), especially before updating or reinstalling.</li>
+      <li>Take a backup now and then (Settings, Export backup), especially before updating or reinstalling.</li>
       <li>When narrating, speak in short phrases as you click ("now click Users"). Words up to 2 seconds before a click stay with that click.</li>
       <li>Read the narration transcripts before you share a guide or send it to Copilot, and fix any misheard words.</li>
     </ul>
@@ -148,7 +148,7 @@
       <li>Only browser content is captured: not desktop apps, and not browser-internal pages such as <code>chrome://</code> or <code>edge://</code>, or the Chrome Web Store.</li>
       <li>The browser allows about two screenshots per second, so very fast clicks may share one screenshot.</li>
       <li>Whole-page capture stops at about 16,000 pixels tall, and content inside nested iframes may not stitch cleanly.</li>
-      <li>Recordings belong to one browser profile on one machine; use Back up or restore in Settings to move them.</li>
+      <li>Recordings belong to one browser profile on one machine; use Export backup and Import backup in Settings to move them.</li>
       <li>Output is Markdown, PDF, Word, video, a single HTML page or ServiceNow / Microsoft Loop HTML.</li>
       <li>The video is a slideshow of your steps, not a screen recording. It records in real time and needs the editor tab kept in front.</li>
       <li>Narration depends on the small Narration window staying open while you record. If you close it early, steps captured after that have no audio.</li>

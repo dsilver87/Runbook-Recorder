@@ -96,7 +96,7 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; ma
 #appDlg .chk { display: block; margin: 6px 0; font-size: 12px; }
 #settingsDlg .row2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 #appDlg .row2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
-#backupDlg .row2 { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+#appDlg .row2 { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
 
 .withmic { position: relative; }
 .withmic .steptitle { padding-right: 38px; }
@@ -547,3 +547,5 @@ dialog[open] { animation: rrFade .16s ease-out; }
 a.inl { color: var(--accent-text); text-decoration: underline; cursor: pointer; }
 .exp-foot > button:last-child { margin-left: 4px; }
 a.inl { display: inline !important; width: auto; }
+#appDlg .row2 { margin: 6px 0 4px; }
+#backupMsg:empty { display: none; }

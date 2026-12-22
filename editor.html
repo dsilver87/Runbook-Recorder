@@ -132,20 +132,6 @@
   </dialog>
   <input type="file" id="impFile" accept=".runbook,.zip" hidden>
   <div id="dropHint" hidden>Drop a recording file to import it</div>
-  <dialog id="backupDlg">
-    <form method="dialog">
-      <h3>Backup and restore</h3>
-      <p class="hint">Recordings are stored only in this browser, so a backup protects them if the extension is removed or reinstalled. A backup holds every recording (steps, screenshots, edits) and your templates and export options.</p>
-      <div class="row2">
-        <button type="button" id="backupExport" class="primary">Export all recordings</button>
-        <button type="button" id="backupImport">Restore from backup</button>
-        <input type="file" id="backupFile" accept=".zip,.runbook" hidden>
-      </div>
-      <p id="backupMsg" class="hint"></p>
-      <p class="hint">Restoring adds recordings next to your existing ones. Anything already here is skipped, so nothing is overwritten.</p>
-      <menu><button type="button" id="backupClose">Close</button></menu>
-    </form>
-  </dialog>
   <dialog id="aboutDlg">
     <div class="aboutHead">
       <img src="icons/icon128.png" alt="" width="56" height="56">
@@ -323,9 +309,12 @@
       <section class="grp">
       <h4>Backup</h4>
         <div class="row2">
-          <button type="button" id="backupBtn" title="Back up or restore all recordings">Back up or restore</button>
+          <button type="button" id="backupExport">Export backup&hellip;</button>
+          <button type="button" id="backupImport">Import backup&hellip;</button>
+          <input type="file" id="backupFile" accept=".zip,.runbook" hidden>
         </div>
-        <p class="hint">Backs up every recording to one file, or restores them from one. Recordings live only in this browser profile.</p>
+        <p id="backupMsg" class="hint" aria-live="polite"></p>
+        <p class="hint">A backup holds every recording (steps, screenshots, edits) plus your templates and export options. Importing adds recordings next to your existing ones and skips any already here. Recordings live only in this browser profile.</p>
       </section>
         </div>
         <div class="set-pane" data-pane="recording" hidden role="tabpanel">
