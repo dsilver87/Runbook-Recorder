@@ -276,6 +276,27 @@ async function handleStep(msg, sender) {
   await addStep(rec, { ...s, vw: msg.vw, vh: msg.vh, url: msg.url, title: msg.title }, blob);
 }
 
+// A page loaded while recording (Settings > Recording > "Add a step when a page loads"). Never claims a tab for a
+// single-tab recording and never adds two identical page steps in a row.
+async function handleNav(msg, sender) {
+  if (!sender.tab || !(await db.getMeta('navSteps'))) return;
+  const rec = await getRec();
+  if (!rec.active || rec.paused || !rec.sessionId) return;
+  if (rec.scope === 'tab' && !trackedTab(rec, sender.tab.id)) return;
+  const url = String(msg.url || '');
+  if (!/^https?:/i.test(url)) return;
+  const list = await db.listSteps(rec.sessionId);
+  const prev = list.filter((x) => !rec.insert || (x.order > rec.insert.cursor && (rec.insert.limit == null || x.order < rec.insert.limit))).pop();
+  if (prev && prev.kind === 'nav' && prev.url === url) return;
+  const tab = sender.tab;
+  let blob = null;
+  try { blob = await capture(tab.windowId); } catch (e) { flashError(); }
+  let host = '';
+  try { host = new URL(url).hostname; } catch (e) { /* ignore */ }
+  const name = String(msg.title || '').replace(/[*_`\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 70) || host;
+  await addStep(rec, { kind: 'nav', text: `Open **${name}**`, vw: msg.vw, vh: msg.vh, url, title: msg.title }, blob);
+}
+
 // Counts down on the toolbar badge so menus and tooltips can be opened before the capture fires.
 async function countdown(seconds) {
   const n = Math.min(30, Math.max(0, Math.round(Number(seconds) || 0)));
@@ -443,6 +464,7 @@ async function fullPageCapture(delay) {
 async function handle(msg, sender) {
   switch (msg && msg.type) {
     case 'step': return handleStep(msg, sender);
+    case 'nav': return handleNav(msg, sender);
     case 'start': return { id: await start(msg.name, msg.scope) };
     case 'start-insert': return startInsert(msg.sessionId, msg.afterId, msg.atStart);
     case 'narr-stop': return undefined;

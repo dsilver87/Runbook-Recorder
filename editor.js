@@ -2831,7 +2831,7 @@ async function removeCustomColor(c) {
 }
 
 // ---------- backup / restore (all recordings) ----------
-const META_KEYS = ['tpl', 'exp', 'colors', 'ann', 'dict', 'vid', 'cop', 'snow', 'clickCrop'];
+const META_KEYS = ['tpl', 'exp', 'colors', 'ann', 'dict', 'vid', 'cop', 'snow', 'clickCrop', 'navSteps'];
 
 // With a session id, writes just that recording (no settings) as a file someone else can restore.
 async function exportBackup(onlyId, handle) {
@@ -3070,6 +3070,7 @@ async function fillAppSettings() {
   $('#expPdfSave').checked = !!exp.pdf;
   $('#expNoUrls').checked = !!exp.noUrls;
   $('#clickCrop').checked = !!(await db.getMeta('clickCrop'));
+  $('#navSteps').checked = !!(await db.getMeta('navSteps'));
   const { narr } = await chrome.storage.local.get('narr');
   $('#narrLead').value = narr && narr.lead !== undefined ? narr.lead : 2;
   $('#narrTranscribe').checked = !!(narr && narr.transcribe);
@@ -3160,7 +3161,7 @@ $('#appGo').addEventListener('click', async (e) => {
   const wantIcons = $('#annTools').value === 'icons';
   const iconsChanged = wantIcons !== annIcons;
   annIcons = wantIcons;
-  await Promise.all([db.setMeta('exp', exp), db.setMeta('dict', dict), db.setMeta('annIcons', annIcons), db.setMeta('clickCrop', $('#clickCrop').checked)]);
+  await Promise.all([db.setMeta('exp', exp), db.setMeta('dict', dict), db.setMeta('annIcons', annIcons), db.setMeta('clickCrop', $('#clickCrop').checked), db.setMeta('navSteps', $('#navSteps').checked)]);
   if (iconsChanged && session) renderAll();
   updateMd();
   setStatus('Settings saved.');

@@ -14,7 +14,18 @@
     if (!(rec && rec.active)) maskReset(); // masks last until the recording ends
   };
   try {
-    chrome.storage.local.get('rec').then((r) => apply(r.rec));
+    chrome.storage.local.get('rec').then((r) => {
+      apply(r.rec);
+      // A page that finishes loading while a recording is running can be logged as a step (off unless turned on in Settings).
+      // Pages that were already open when recording started never get here, because this runs only once, at load.
+      if (recording && isTop) {
+        const report = () => setTimeout(() => {
+          if (!recording || document.visibilityState !== 'visible') return;
+          try { chrome.runtime.sendMessage({ type: 'nav', vw: window.innerWidth, vh: window.innerHeight, url: location.href, title: document.title }); } catch (e) { /* extension reloaded */ }
+        }, 700);
+        if (document.readyState === 'complete') report(); else window.addEventListener('load', report, { once: true });
+      }
+    });
     chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.rec) apply(c.rec.newValue); });
   } catch (e) { /* extension context gone */ }
 
