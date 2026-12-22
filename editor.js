@@ -2695,7 +2695,7 @@ $('#expCopyMd').addEventListener('click', async () => {
   expOver = readExpOpts();
   try {
     await navigator.clipboard.writeText(buildMarkdown(session, exportSteps()));
-    setStatus('Markdown copied. Screenshots are not part of the text; use Copy > Formatted, with screenshots, or Save to folder, to keep them.');
+    setStatus('Markdown copied (text only). To keep the screenshots, use Save to folder, Markdown + images (.zip), or Copy > Formatted, with screenshots.');
   } catch (e) { setStatus(`Could not copy: ${e.message}`); }
 });
 $('#expCopyRich').addEventListener('click', async () => {
