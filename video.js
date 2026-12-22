@@ -54,30 +54,90 @@ export function introFrame(W, H, title, subtitle) {
   return c;
 }
 
+
+// One layout for the strip under a screenshot and for the own-slide count: each line of the note keeps its break
+const FONT = 'system-ui, Helvetica, Arial, sans-serif';
+function noteLayout(g, W, H, pad, co, maxLines, oneLine) {
+  const coBase = Math.round(H * 0.075), cf = Math.round(coBase * 0.4), lineH = Math.round(cf * 1.4);
+  g.font = `700 ${cf}px ${FONT}`;
+  const coLw = g.measureText(co.label.toUpperCase()).width;
+  g.font = `${cf}px ${FONT}`;
+  const textW = W - (pad + 8) - coLw - pad * 2 - 14;
+  const src = String(co.text || '').split(/\r?\n/).map(plain).filter(Boolean);
+  const lines = [];
+  let cut = false;
+  if (oneLine) {
+    let l = wrapLines(g, src[0] || '', textW, 1)[0] || '';
+    if (src.length > 1 && !l.endsWith('…')) { while (l && g.measureText(l + ' …').width > textW) l = l.replace(/\s*\S*$/, ''); l += ' …'; }
+    lines.push(l);
+  } else {
+    for (const t of (src.length ? src : [''])) {
+      const room = maxLines - lines.length;
+      if (room <= 0) { cut = true; break; }
+      const w = wrapLines(g, t, textW, Math.min(2, room));
+      lines.push(...(w.length ? w : ['']));
+    }
+    if (cut && lines.length) { const i = lines.length - 1; if (!lines[i].endsWith('…')) lines[i] = lines[i].replace(/\s*\S*$/, '') + '…'; }
+  }
+  return { lines, cf, lineH, coBase, coLw, coH: Math.max(coBase, lines.length * lineH + Math.round(cf * 0.9)) };
+}
+
+// How many lines a callout needs in the strip (measured at 1280x720; the layout scales with the height)
+let measureCtx = null;
+export function noteLineCount(co) {
+  if (!co || !String(co.text || '').trim()) return 0;
+  if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+  return noteLayout(measureCtx, 1280, 720, 22, co, 99, false).lines.length;
+}
+export const STRIP_LINES = 5, OWN_SLIDE_FROM = 3, OWN_SLIDE_LINES = 11;
+export const needsNoteSlide = (slide) => !!slide.callout && noteLineCount(slide.callout) >= OWN_SLIDE_FROM;
+export function noteDur(co) {
+  const words = String(co.text || '').split(/\s+/).filter(Boolean).length;
+  return Math.min(14, Math.max(4, 3 + words * 0.33));
+}
+
+// The callout on a slide of its own, shown before its step
+export function noteFrame(W, H, slide) {
+  const { c, g } = frameCanvas(W, H);
+  const co = slide.callout;
+  const gr = g.createLinearGradient(0, 0, W, H);
+  gr.addColorStop(0, '#2b2f36'); gr.addColorStop(1, '#14171c');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const x0 = Math.round(W * 0.08), cw = W - x0 * 2, bar = Math.round(H * 0.012), px = Math.round(H * 0.05);
+  const fs = Math.round(H * 0.052), lh = Math.round(fs * 1.45), lf = Math.round(H * 0.036);
+  g.font = `${fs}px ${FONT}`;
+  const src = String(co.text || '').split(/\r?\n/).map(plain).filter(Boolean);
+  const lines = [];
+  let cut = false;
+  for (const t of (src.length ? src : [''])) {
+    const room = OWN_SLIDE_LINES - lines.length;
+    if (room <= 0) { cut = true; break; }
+    const w = wrapLines(g, t, cw - bar - px * 2, Math.min(4, room));
+    lines.push(...(w.length ? w : ['']));
+  }
+  if (cut && lines.length) { const i = lines.length - 1; if (!lines[i].endsWith('…')) lines[i] = lines[i].replace(/\s*\S*$/, '') + '…'; }
+  const ch = Math.round(px * 2 + lf * 1.9 + lines.length * lh);
+  const y0 = Math.round((H - ch) / 2) + Math.round(H * 0.02);
+  g.textBaseline = 'alphabetic';
+  g.fillStyle = MUTED; g.font = `${Math.round(H * 0.033)}px ${FONT}`;
+  g.fillText(`Step ${slide.n}${slide.title ? ': ' + (wrapLines(g, plain(slide.title), cw, 1)[0] || '') : ''}`, x0, y0 - Math.round(H * 0.035));
+  g.fillStyle = co.bg; g.fillRect(x0, y0, cw, ch);
+  g.fillStyle = co.color; g.fillRect(x0, y0, bar, ch);
+  g.font = `700 ${lf}px ${FONT}`; g.fillStyle = co.color;
+  g.fillText(co.label.toUpperCase(), x0 + bar + px, y0 + px + lf);
+  g.font = `${fs}px ${FONT}`; g.fillStyle = '#1d2433';
+  lines.forEach((l, i) => g.fillText(l, x0 + bar + px, y0 + px + lf * 1.9 + fs + i * lh - Math.round(fs * 0.15)));
+  return c;
+}
+
 export async function stepFrame(W, H, slide, mode) {
   const { c, g } = frameCanvas(W, H);
   const barH = mode === 'none' ? 0 : Math.round(H * (mode === 'full' ? 0.2 : 0.12));
   const pad = Math.round(H * 0.03);
   const co = slide.callout || null;
-  // The note keeps its line breaks: each line is wrapped on its own, up to 5 lines in all
-  const coBase = Math.round(H * 0.075), cf = Math.round(coBase * 0.4), lineH = Math.round(cf * 1.4);
-  let coLines = [], coLw = 0;
-  if (co) {
-    g.font = `700 ${cf}px system-ui, Helvetica, Arial, sans-serif`;
-    coLw = g.measureText(co.label.toUpperCase()).width;
-    g.font = `${cf}px system-ui, Helvetica, Arial, sans-serif`;
-    const textW = W - (pad + 8) - coLw - pad * 2 - 14, MAXL = 5;
-    const src = String(co.text || '').split(/\r?\n/).map(plain).filter(Boolean);
-    let cut = false;
-    for (const t of (src.length ? src : [''])) {
-      const room = MAXL - coLines.length;
-      if (room <= 0) { cut = true; break; }
-      const w = wrapLines(g, t, textW, Math.min(2, room));
-      coLines.push(...(w.length ? w : ['']));
-    }
-    if (cut && coLines.length) { const i = coLines.length - 1; if (!coLines[i].endsWith('…')) coLines[i] = coLines[i].replace(/\s*\S*$/, '') + '…'; }
-  }
-  const coH = co ? Math.max(coBase, coLines.length * lineH + Math.round(cf * 0.9)) : 0;
+  // The note keeps its line breaks: up to 5 lines, or just its first line when it has a slide of its own
+  const NL = co ? noteLayout(g, W, H, pad, co, STRIP_LINES, !!slide.noteOwn) : null;
+  const coLines = NL ? NL.lines : [], cf = NL ? NL.cf : 0, lineH = NL ? NL.lineH : 0, coLw = NL ? NL.coLw : 0, coH = NL ? NL.coH : 0;
   const img = await slide.getCanvas();
   if (img) {
     const boxW = W - pad * 2, boxH = H - barH - coH - pad * 2;
@@ -152,7 +212,9 @@ export async function exportVideo(cfg) {
     if (cfg.withAudio && s.audio) {
       try { buffer = await actx.decodeAudioData(await s.audio.arrayBuffer()); } catch { buffer = null; }
     }
-    items.push({ kind: 'step', slide: s, buffer, dur: buffer ? Math.max(2, buffer.duration + 0.6) : per });
+    const own = cfg.noteSlides && needsNoteSlide(s);
+    if (own) items.push({ kind: 'note', slide: s, dur: noteDur(s.callout) });
+    items.push({ kind: 'step', slide: own ? { ...s, noteOwn: true } : s, buffer, dur: buffer ? Math.max(2, buffer.duration + 0.6) : per });
   }
   let t = 0;
   for (const it of items) { it.start = t; t += it.dur; it.end = t; }
@@ -164,7 +226,7 @@ export async function exportVideo(cfg) {
     if (i < 0 || i >= items.length) return null;
     if (!cache.has(i)) {
       const it = items[i];
-      cache.set(i, it.kind === 'intro' ? Promise.resolve(introFrame(W, H, cfg.title, cfg.subtitle)) : stepFrame(W, H, it.slide, mode));
+      cache.set(i, it.kind === 'intro' ? Promise.resolve(introFrame(W, H, cfg.title, cfg.subtitle)) : it.kind === 'note' ? Promise.resolve(noteFrame(W, H, it.slide)) : stepFrame(W, H, it.slide, mode));
     }
     return cache.get(i);
   };
@@ -224,7 +286,7 @@ export async function exportVideo(cfg) {
               if (nf) { g.globalAlpha = 1 - until / FADE; g.drawImage(nf, 0, 0); g.globalAlpha = 1; }
             }
           }
-          if (cfg.onProgress) cfg.onProgress(Math.min(1, tt / total), items[cur].kind === 'intro' ? 'Title' : `Step ${items[cur].slide.n}`);
+          if (cfg.onProgress) cfg.onProgress(Math.min(1, tt / total), items[cur].kind === 'intro' ? 'Title' : items[cur].kind === 'note' ? `Note for step ${items[cur].slide.n}` : `Step ${items[cur].slide.n}`);
         }, 33);
       } catch (e) { fail(e); }
     })();
@@ -313,7 +375,11 @@ export async function exportGif(cfg) {
   const mode = cfg.captions || 'title';
   const items = [];
   if (cfg.intro) items.push({ kind: 'intro', dur: 2.5 });
-  for (const s of cfg.slides) items.push({ kind: 'step', slide: s, dur: per });
+  for (const s of cfg.slides) {
+    const own = cfg.noteSlides && needsNoteSlide(s);
+    if (own) items.push({ kind: 'note', slide: s, dur: noteDur(s.callout) });
+    items.push({ kind: 'step', slide: own ? { ...s, noteOwn: true } : s, dur: per });
+  }
   const parts = [];
   const u16 = (v) => [v & 255, (v >> 8) & 255];
   parts.push(new Uint8Array([71, 73, 70, 56, 57, 97, ...u16(W), ...u16(H), 0x70, 0, 0]));
@@ -326,7 +392,7 @@ export async function exportGif(cfg) {
     if (cfg.onProgress) cfg.onProgress(i / items.length, `frame ${i + 1} of ${items.length}`);
     await new Promise((r) => setTimeout(r, 0)); // let the page breathe and the progress bar move
     const it = items[i];
-    const f = it.kind === 'intro' ? introFrame(W, H, cfg.title, cfg.subtitle) : await stepFrame(W, H, it.slide, mode);
+    const f = it.kind === 'intro' ? introFrame(W, H, cfg.title, cfg.subtitle) : it.kind === 'note' ? noteFrame(W, H, it.slide) : await stepFrame(W, H, it.slide, mode);
     g.fillStyle = BG; g.fillRect(0, 0, W, H); g.drawImage(f, 0, 0, W, H);
     const img = g.getImageData(0, 0, W, H);
     const { pal, count } = medianCut(img, 256);

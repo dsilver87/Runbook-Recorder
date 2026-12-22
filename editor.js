@@ -7,7 +7,7 @@ import { buildPdf } from './pdf.js';
 import { buildSnowHtml, buildPageHtml, snowFile } from './snow.js';
 import { calloutOf, calloutKey, CALLOUTS } from './callouts.js';
 import { buildDocx } from './docx.js';
-import { exportVideo, exportGif, pickVideoMime, introFrame, stepFrame } from './video.js';
+import { exportVideo, exportGif, pickVideoMime, introFrame, stepFrame, noteFrame, noteLineCount, needsNoteSlide, noteDur, STRIP_LINES, OWN_SLIDE_LINES } from './video.js';
 import { openPicker } from './colorpicker.js';
 import { micButton, setDictation, getDictation, dictationSupported } from './dictate.js';
 
@@ -2303,7 +2303,7 @@ $('#snowFile').addEventListener('click', async () => {
 $('#snowClose').addEventListener('click', () => $('#expDlg').close());
 
 // ---------- video export ----------
-let vid = { res: '720', captions: 'title', secs: 4, intro: true, audio: true, kind: 'video', gifW: '800' };
+let vid = { res: '720', captions: 'title', secs: 4, intro: true, notes: true, audio: true, kind: 'video', gifW: '800' };
 const isGif = () => $('#vidKind').value === 'gif';
 function vidKindUi() {
   const gif = isGif();
@@ -2327,26 +2327,38 @@ function vidDuration() {
   const per = Math.max(1, Number($('#vidSecs').value) || 4);
   const useAudio = $('#vidAudio').checked && !isGif();
   let t = $('#vidIntro').checked ? 2.5 : 0;
-  for (const s of exportSteps()) t += useAudio && s.audio ? Math.max(2, (s.audioMs || 0) / 1000 + 0.6) : per;
+  const own = $('#vidNotes').checked;
+  for (const sl of vidSlides()) {
+    if (own && needsNoteSlide(sl)) t += noteDur(sl.callout);
+    t += useAudio && sl.audio ? Math.max(2, (sl.audioMs || 0) / 1000 + 0.6) : per;
+  }
   return t;
 }
+function vidWarn() {
+  const own = $('#vidNotes').checked, limit = own ? OWN_SLIDE_LINES : STRIP_LINES, bad = [];
+  for (const sl of vidSlides()) if (sl.callout && noteLineCount(sl.callout) > (own ? OWN_SLIDE_LINES : STRIP_LINES)) bad.push(sl.n);
+  const w = $('#vidWarn');
+  w.hidden = !bad.length;
+  if (bad.length) w.textContent = `${bad.length === 1 ? '1 callout is' : `${bad.length} callouts are`} longer than the ${own ? 'slide can show' : 'video strip can show'} (${bad.length === 1 ? 'step' : 'steps'} ${bad.join(', ')}) and will be cut off with …${own ? ' Shorten it, or use the Document tab for the full text.' : ' Turn on "Callouts on their own slide" to show them in full.'}`;
+}
 function vidInfo() {
+  vidWarn();
   const t = Math.round(vidDuration());
   if (isGif()) { const n = exportSteps().length + ($('#vidIntro').checked ? 1 : 0); $('#vidInfo').textContent = `${n} frame${n === 1 ? '' : 's'}, about ${Math.floor(t / 60)}:${pad(t % 60)} when played. No sound. It is built in a few seconds. File size depends on your screenshots, and a narrower width makes it smaller.`; return; }
   const n = exportSteps().filter((s) => s.audio).length;
   $('#vidInfo').textContent = `About ${Math.floor(t / 60)}:${pad(t % 60)} long. It is recorded in real time, so exporting takes about that long; keep this tab in front. ${n ? `${n} of ${steps.length} steps have narration.` : 'No narration recorded for this guide, so each step shows for the set time.'}`;
 }
 
-for (const id of ['vidSecs', 'vidIntro', 'vidAudio']) $('#' + id).addEventListener('input', vidInfo);
+for (const id of ['vidSecs', 'vidIntro', 'vidNotes', 'vidAudio']) $('#' + id).addEventListener('input', vidInfo);
 $('#vidKind').addEventListener('change', () => { vidKindUi(); if (expTab === 'vid') buildVidPreview(); });
 
 $('#vidClose').addEventListener('click', () => { if (vidAbort) vidAbort.abort(); $('#expDlg').close(); });
 // The video and GIF options are remembered as soon as they change, not only when a file is made
 async function saveVid() {
-  vid = { res: $('#vidRes').value, captions: $('#vidCap').value, secs: Math.max(1, Number($('#vidSecs').value) || 4), intro: $('#vidIntro').checked, audio: $('#vidAudio').checked, kind: $('#vidKind').value, gifW: $('#gifW').value };
+  vid = { res: $('#vidRes').value, captions: $('#vidCap').value, secs: Math.max(1, Number($('#vidSecs').value) || 4), intro: $('#vidIntro').checked, notes: $('#vidNotes').checked, audio: $('#vidAudio').checked, kind: $('#vidKind').value, gifW: $('#gifW').value };
   await db.setMeta('vid', vid);
 }
-for (const id of ['vidRes', 'vidCap', 'vidSecs', 'vidIntro', 'vidAudio', 'vidKind', 'gifW']) $('#' + id).addEventListener('change', () => { saveVid().catch(() => {}); });
+for (const id of ['vidRes', 'vidCap', 'vidSecs', 'vidIntro', 'vidNotes', 'vidAudio', 'vidKind', 'gifW']) $('#' + id).addEventListener('change', () => { saveVid().catch(() => {}); });
 $('#vidGo').addEventListener('click', async () => {
   if (vidAbort) { vidAbort.abort(); return; }
   await saveVid();
@@ -2362,7 +2374,7 @@ $('#vidGo').addEventListener('click', async () => {
     const res = await (gif ? exportGif : exportVideo)({
       width: gif ? Number(vid.gifW) || 800 : undefined,
       title: session.name, subtitle: [oneLine(d.system), oneLine(d.description).replace(/[*_`~]/g, '').slice(0, 140)].filter(Boolean).join('  -  '),
-      ...(gif ? {} : { width: Math.round(h720 * 16 / 9), height: h720 }), secondsPerStep: vid.secs, captions: vid.captions, intro: vid.intro, withAudio: vid.audio,
+      ...(gif ? {} : { width: Math.round(h720 * 16 / 9), height: h720 }), secondsPerStep: vid.secs, captions: vid.captions, intro: vid.intro, noteSlides: vid.notes !== false, withAudio: vid.audio,
       slides: exportSteps().map((s, i, all) => ({ n: i + 1, title: s.title, text: s.text, callout: calloutOf(s), audio: s.audio || null, getCanvas: () => videoCanvas(all, i) })),
       onProgress: (f, label) => { $('#vidProg').value = f; $('#vidMsg').textContent = `${gif ? 'Building' : 'Recording'} ${label}… ${Math.round(f * 100)}%${!gif && document.hidden ? ' (bring this tab to the front!)' : ''}`; },
       signal: vidAbort.signal,
@@ -2436,7 +2448,9 @@ function planVideo() {
   const slides = vidSlides();
   slides.forEach((sl, i) => {
     const dur = useAudio && sl.audio ? Math.max(2, (sl.audioMs || 0) / 1000 + 0.6) : per;
-    plan.push({ kind: 'step', slide: sl, title: sl.title || `Step ${sl.n}`, n: sl.n, start: t, dur });
+    const own = $('#vidNotes').checked && needsNoteSlide(sl);
+    if (own) { const nd = noteDur(sl.callout); plan.push({ kind: 'note', slide: sl, title: `${sl.callout.label} for step ${sl.n}`, n: sl.n, start: t, dur: nd }); t += nd; }
+    plan.push({ kind: 'step', slide: own ? { ...sl, noteOwn: true } : sl, title: sl.title || `Step ${sl.n}`, n: sl.n, start: t, dur });
     t += dur;
   });
   plan.total = t;
@@ -2445,11 +2459,12 @@ function planVideo() {
 async function frameFor(i) {
   const it = expPlan[i];
   const mode = $('#vidCap').value;
-  const key = `${i}|${mode}|${session.numBadges ? 1 : 0}`;
+  const key = `${i}|${mode}|${session.numBadges ? 1 : 0}|${it.kind}|${it.slide && it.slide.noteOwn ? 1 : 0}`;
   if (expFrames.has(key)) return expFrames.get(key);
   const d = session.doc || {};
   const c = it.kind === 'intro'
     ? introFrame(640, 360, session.name, [oneLine(d.system), oneLine(d.description).replace(/[*_`~]/g, '').slice(0, 140)].filter(Boolean).join('  -  '))
+    : it.kind === 'note' ? noteFrame(640, 360, it.slide)
     : await stepFrame(640, 360, it.slide, mode);
   expFrames.set(key, c);
   return c;
@@ -2507,7 +2522,7 @@ async function buildVidPreview() {
   expPlan = planVideo();
   const ol = $('#expSteps');
   ol.replaceChildren(...expPlan.map((it, i) => h('li', { 'data-i': i, onclick: () => { stopPlay(); showFrame(i); } },
-    h('span', {}, it.kind === 'intro' ? 'Title card' : `${it.n}. ${it.title}`), h('span', { class: 't' }, fmtT(it.start)))));
+    h('span', {}, it.kind === 'intro' ? 'Title card' : it.kind === 'note' ? `${it.n}. ${it.title}` : `${it.n}. ${it.title}`), h('span', { class: 't' }, fmtT(it.start)))));
   vidInfo();
   await showFrame(0);
 }
@@ -2526,7 +2541,7 @@ async function openExport(tab) {
   const fmt = pickVideoMime();
   $('#vidFmt').textContent = !fmt ? 'This browser cannot record video.' : fmt.startsWith('video/mp4') ? '' : 'This browser saves WebM (MP4 isn\'t available).';
   $('#vidRes').value = vid.res; $('#vidCap').value = vid.captions; $('#vidSecs').value = vid.secs;
-  $('#vidIntro').checked = vid.intro;
+  $('#vidIntro').checked = vid.intro; $('#vidNotes').checked = vid.notes !== false;
   $('#vidKind').value = vid.kind === 'gif' ? 'gif' : 'video'; $('#gifW').value = String(vid.gifW || '800'); vidKindUi();
   const anyAudio = exportSteps().some((s) => s.audio);
   $('#vidAudio').checked = vid.audio && anyAudio; $('#vidAudio').disabled = !anyAudio;
@@ -2583,7 +2598,7 @@ $('#expTabs').addEventListener('click', (e) => {
 });
 for (const id of ['eoShots', 'eoLinks']) $('#' + id).addEventListener('change', () => { expOver = readExpOpts(); sizeReset(); docPreviewSoon(); });
 $('#eoBadges').addEventListener('change', (e) => { $('#numBadges').checked = e.target.checked; $('#numBadges').dispatchEvent(new Event('change')); expCache.clear(); sizeReset(); docPreviewSoon(); });
-for (const id of ['vidCap', 'vidSecs', 'vidIntro', 'vidAudio']) $('#' + id).addEventListener('change', () => { if (expTab === 'vid') buildVidPreview(); });
+for (const id of ['vidCap', 'vidSecs', 'vidIntro', 'vidNotes', 'vidAudio']) $('#' + id).addEventListener('change', () => { if (expTab === 'vid') buildVidPreview(); });
 // ---------- Document tab: copy, save to folder, PDF pages, image size, file sizes ----------
 const pdfViewOk = !!navigator.pdfViewerEnabled && !/Firefox\//.test(navigator.userAgent); // the built-in PDF viewer, tested in Chrome and Edge
 let pdfUrl = null;
