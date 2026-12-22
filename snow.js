@@ -52,7 +52,7 @@ function render(o, mode) {
   if (det.length) out.push('<h2>Document information</h2>', '<p>' + det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
   if (o.description && o.description.trim()) out.push('<h2>Description</h2>', mdToHtml(o.description));
   if (o.prerequisites && o.prerequisites.trim()) out.push('<h2>Prerequisites</h2>', mdToHtml(o.prerequisites));
-  out.push('<h2>Steps</h2>');
+  out.push(mode === 'page' ? '<h2 class="rule">Steps</h2>' : '<h2>Steps</h2>');
   const hasSec = o.steps.some((s) => s.section);
   o.steps.forEach((s, i) => {
     const t = String(s.title || '').replace(/\s+/g, ' ').trim();
@@ -66,22 +66,22 @@ function render(o, mode) {
     }
     if (s.url) out.push(`<p><em>Page: ${esc(s.url)}</em></p>`);
   });
-  if (o.notes && o.notes.trim()) out.push('<h2>Notes</h2>', mdToHtml(o.notes));
+  if (o.notes && o.notes.trim()) out.push(mode === 'page' ? '<h2 class="rule">Notes</h2>' : '<h2>Notes</h2>', mdToHtml(o.notes));
   return out.join('\n');
 }
 
 export const buildSnowHtml = (o) => render(o, 'paste');
 
-export function snowFile(title, fragment) {
-  return `<!doctype html>\n<html><head><meta charset="utf-8"><title>${esc(title)}</title></head>\n<body>\n${fragment}\n</body></html>\n`;
+export function snowFile(title, fragment, previewCss = '') {
+  return `<!doctype html>\n<html><head><meta charset="utf-8"><title>${esc(title)}</title>${previewCss ? `<style>${previewCss}</style>` : ''}</head>\n<body>\n${fragment}\n</body></html>\n`;
 }
 
 const PAGE_CSS = `
 body{margin:0;background:#f6f7fb;color:#1d2433;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:920px;margin:0 auto;padding:32px 28px 64px;background:#fff;min-height:100vh}
 h1{margin:0 0 10px;font-size:28px}
-h2{margin:30px 0 8px;padding-top:8px;border-top:1px solid #dde1ec;font-size:21px}
-h3{margin:24px 0 6px;font-size:17px;color:#2a5bd7}h4{margin:18px 0 6px;font-size:15px;color:#2a5bd7}
+h2{margin:28px 0 8px;font-size:21px}h2.rule{margin-top:36px;padding-top:12px;border-top:1px solid #dde1ec}
+h3{margin:26px 0 8px;padding-bottom:4px;border-bottom:1px solid #dde1ec;font-size:18px}h4{margin:18px 0 6px;font-size:15px}
 p{margin:8px 0}ul,ol{padding-left:22px}
 code{padding:1px 5px;background:#e9ecf4;border-radius:4px;font:13px ui-monospace,Menlo,monospace}
 img{max-width:100%;height:auto;border:1px solid #cfd4e0;border-radius:4px}

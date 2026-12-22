@@ -2417,6 +2417,7 @@ async function buildDocPreview() {
     const html = await makeHtml({ maxW: 900, jpeg: true, cache: expCache });
     if (my !== expToken) return;
     setPreviewFrame('expDoc', html);
+    const n = exportSteps().length; $('#expInfo').textContent = `${n} step${n === 1 ? '' : 's'}, about ${Math.max(1, Math.round(html.length / 1024)).toLocaleString()} KB as a web page.`;
   } catch (e) {
     if (my === expToken) setPreviewFrame('expDoc', `<p style="font:14px system-ui;padding:16px">Could not build the preview: ${String(e.message).replace(/[<&]/g, '')}</p>`);
   } finally {
@@ -2523,7 +2524,7 @@ async function openExport(tab) {
   sizeReset();
   $('#expMsg').textContent = '';
   const fmt = pickVideoMime();
-  $('#vidFmt').textContent = !fmt ? 'This browser cannot record video.' : fmt.startsWith('video/mp4') ? 'Format: MP4.' : 'Format: WebM (MP4 isn\'t available in this browser).';
+  $('#vidFmt').textContent = !fmt ? 'This browser cannot record video.' : fmt.startsWith('video/mp4') ? '' : 'This browser saves WebM (MP4 isn\'t available).';
   $('#vidRes').value = vid.res; $('#vidCap').value = vid.captions; $('#vidSecs').value = vid.secs;
   $('#vidIntro').checked = vid.intro;
   $('#vidKind').value = vid.kind === 'gif' ? 'gif' : 'video'; $('#gifW').value = String(vid.gifW || '800'); vidKindUi();
@@ -2546,6 +2547,8 @@ async function openExport(tab) {
   setExpTab(tab || 'doc');
 }
 const EXP_TABS = { doc: ['expDocOpts', 'expDocPane', 'expDocFoot'], vid: ['expVidOpts', 'expVidPane', 'expVidFoot'], snow: ['expSnowOpts', 'expSnowPane', 'expSnowFoot'], cop: ['expCopOpts', 'expCopPane', 'expCopFoot'] };
+// Preview only: readable type for the pasted HTML. The copied or downloaded HTML carries none of this, so it takes on ServiceNow's or Loop's own styling.
+const SNOW_PREVIEW_CSS = 'body{margin:0;padding:28px;color:#1d2433;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}h2{margin:28px 0 8px;font-size:21px}h3{margin:26px 0 8px;font-size:18px}h4{margin:18px 0 6px;font-size:15px}p{margin:8px 0}img{max-width:100%;height:auto}';
 async function buildSnowPreview() {
   const my = ++expToken;
   $('#expSnowBusy').hidden = false;
@@ -2553,7 +2556,7 @@ async function buildSnowPreview() {
     expOver = readExpOpts();
     const frag = await snowHtml();
     if (my !== expToken) return;
-    setPreviewFrame('expSnow', snowFile(session.name, frag));
+    setPreviewFrame('expSnow', snowFile(session.name, frag, SNOW_PREVIEW_CSS));
     const n = exportSteps().length;
     $('#snowInfo').textContent = `${n} step${n === 1 ? '' : 's'}, about ${Math.max(1, Math.round(frag.length / 1024)).toLocaleString()} KB to paste.`;
   } catch (e) {
