@@ -2210,6 +2210,14 @@ function vidSlides() {
   const all = exportSteps();
   return all.map((s, i) => ({ n: i + 1, title: s.title, text: s.text, callout: calloutOf(s), audio: s.audio || null, audioMs: s.audioMs || 0, getCanvas: () => videoCanvas(all, i) }));
 }
+// A fresh frame each time: re-assigning the same srcdoc to a frame that was hidden leaves it white
+function setPreviewFrame(id, html) {
+  const old = $('#' + id);
+  const f = old.cloneNode(false);
+  f.removeAttribute('srcdoc');
+  f.srcdoc = html;
+  old.replaceWith(f);
+}
 async function buildDocPreview() {
   const my = ++expToken;
   $('#expDocBusy').hidden = false;
@@ -2217,9 +2225,9 @@ async function buildDocPreview() {
     expOver = readExpOpts();
     const html = await makeHtml({ maxW: 900, jpeg: true, cache: expCache });
     if (my !== expToken) return;
-    $('#expDoc').srcdoc = html;
+    setPreviewFrame('expDoc', html);
   } catch (e) {
-    if (my === expToken) $('#expDoc').srcdoc = `<p style="font:14px system-ui;padding:16px">Could not build the preview: ${String(e.message).replace(/[<&]/g, '')}</p>`;
+    if (my === expToken) setPreviewFrame('expDoc', `<p style="font:14px system-ui;padding:16px">Could not build the preview: ${String(e.message).replace(/[<&]/g, '')}</p>`);
   } finally {
     if (my === expToken) $('#expDocBusy').hidden = true;
   }
@@ -2347,7 +2355,7 @@ async function buildSnowPreview() {
     expOver = readExpOpts();
     const frag = await snowHtml();
     if (my !== expToken) return;
-    $('#expSnow').srcdoc = snowFile(session.name, frag);
+    setPreviewFrame('expSnow', snowFile(session.name, frag));
     const n = exportSteps().length;
     $('#snowInfo').textContent = `${n} step${n === 1 ? '' : 's'}, about ${Math.max(1, Math.round(frag.length / 1024)).toLocaleString()} KB to paste.`;
   } catch (e) {
