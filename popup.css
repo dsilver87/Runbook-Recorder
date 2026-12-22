@@ -41,3 +41,9 @@ kbd { display: inline-block; min-width: 82px; margin-right: 6px; padding: 0 5px;
 #active:not([hidden]), #idle:not([hidden]), #recap:not([hidden]) { animation: fade .16s ease-out; }
 @keyframes fade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* switch and dropdown share one size; hints reserve two lines so the popup never changes height */
+.srow2 select { width: 112px; height: 32px; }
+.segmented { width: 112px; height: 32px; box-sizing: border-box; }
+.segmented button { height: 30px; min-width: 0; }
+#idle #narrState { min-height: 2.7em; } #idle #scopeNote { min-height: 4.1em; }

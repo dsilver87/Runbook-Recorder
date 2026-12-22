@@ -28,7 +28,7 @@ async function refresh() {
 // Narration is on or off here; whether it is transcribed is a setting in the editor
 const narrNote = (narr) => {
   $('#narrState').textContent = narr && narr.transcribe
-    ? "Records your microphone and transcribes it (the audio goes to your browser's speech service: Google in Chrome, Microsoft in Edge)."
+    ? "Transcribed by your browser's speech service."
     : 'Records your microphone. Not transcribed.';
 };
 const syncSeg = () => document.querySelectorAll('.segmented[data-for]').forEach((g) => {
