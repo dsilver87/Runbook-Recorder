@@ -1687,6 +1687,18 @@ function exportIssues() {
   $('#checkCancel').addEventListener('click', () => { pending = null; $('#checkDlg').close(); });
 }
 
+// ---------- Keyboard shortcuts card ----------
+function openKeys() { const d = $('#keysDlg'); if (!d.open) d.showModal(); }
+$('#keysClose').addEventListener('click', () => $('#keysDlg').close());
+$('#keysGuide').addEventListener('click', () => $('#keysDlg').close());
+document.addEventListener('keydown', (e) => {
+  if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+  const t = e.target;
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  if (document.querySelector('dialog[open]')) return;
+  e.preventDefault(); openKeys();
+});
+
 // ---------- Settings (cog) menu ----------
 {
   const btn = $('#prefBtn'), menu = $('#prefMenu');
@@ -1705,6 +1717,7 @@ function exportIssues() {
     $('#aboutDlg').showModal();
   });
   $('#aboutClose').addEventListener('click', () => $('#aboutDlg').close());
+  $('#keysLink').addEventListener('click', () => { setOpen(false); openKeys(); });
   document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('#prefDd')) setOpen(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
 }
