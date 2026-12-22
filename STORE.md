@@ -30,10 +30,11 @@ EXPORT
 • Markdown (Obsidian or standard), PDF, Word, a single web page, or a slideshow video
 • ServiceNow and Microsoft Loop / Copilot-ready text
 • Save straight to a folder on your computer
+• Preview the guide, or a playable slideshow of the video, before you download it
 • Save one recording as an editable file that a colleague can import and keep working on
 
 FEATURES
-• Recordings list with search (Ctrl+K / ⌘K) and a step outline for long guides
+• Recordings list with search (Ctrl+K / ⌘K), stars and a Trash you can restore from, plus a step outline for long guides
 • Light, dark or system theme; collapsible sidebar
 • Shortcuts, changeable at chrome://extensions/shortcuts: Alt+Shift+R start/stop, Alt+Shift+S capture a step, Alt+Shift+F capture the full page, Alt+Shift+Z delete the last step
 • No account, no analytics, no ads, no passwords or credentials stored

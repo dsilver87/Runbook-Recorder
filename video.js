@@ -35,7 +35,7 @@ function frameCanvas(W, H) {
   return { c, g };
 }
 
-function introFrame(W, H, title, subtitle) {
+export function introFrame(W, H, title, subtitle) {
   const { c, g } = frameCanvas(W, H);
   const gr = g.createLinearGradient(0, 0, W, H);
   gr.addColorStop(0, '#2b2f36'); gr.addColorStop(1, '#14171c');
@@ -54,7 +54,7 @@ function introFrame(W, H, title, subtitle) {
   return c;
 }
 
-async function stepFrame(W, H, slide, mode) {
+export async function stepFrame(W, H, slide, mode) {
   const { c, g } = frameCanvas(W, H);
   const barH = mode === 'none' ? 0 : Math.round(H * (mode === 'full' ? 0.2 : 0.12));
   const pad = Math.round(H * 0.03);

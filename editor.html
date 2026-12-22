@@ -13,7 +13,12 @@
     <div class="brand"><img src="icons/icon48.png" alt=""><span>Runbook Recorder</span>
     </div>
     <div class="sfind"><input id="sideFind" type="text" placeholder="Find a recording" autocomplete="off" aria-label="Find a recording"><kbd id="sideKbd">Ctrl K</kbd></div>
-    <div class="shead shrow"><span>Recordings</span><button id="recImport" type="button" class="shbtn" title="Open a recording file someone sent you (or drop it anywhere in this window)">Import</button></div>
+    <div class="rtabs" id="recTabs" role="tablist" aria-label="Recordings view">
+      <button type="button" role="tab" data-v="all" class="a" aria-selected="true">All</button>
+      <button type="button" role="tab" data-v="starred" aria-selected="false">Starred</button>
+      <button type="button" role="tab" data-v="trash" aria-selected="false" title="Deleted recordings stay here until you delete them for good">Trash<span id="trashN"></span></button>
+    </div>
+    <div class="shead shrow"><span id="recHead">Recordings</span><button id="recEmpty" type="button" class="shbtn danger" hidden title="Delete everything in the Trash for good">Empty Trash</button><button id="recImport" type="button" class="shbtn" title="Open a recording file someone sent you (or drop it anywhere in this window)">Import</button></div>
     <div id="recList"></div>
     <div class="shead">Steps</div>
     <div id="outline"></div>
@@ -45,6 +50,7 @@
       <div class="dd" id="exportDd">
       <button id="exportBtn" class="primary" type="button" aria-haspopup="true" aria-expanded="false">Export / Save ▾</button>
       <div class="ddmenu" id="exportMenu" hidden>
+        <button id="expBtn" type="button" title="See what the guide will look like, choose options, then download it as a web page, PDF, Word file or video">Preview &amp; export…</button>
         <div class="ddh">Save</div>
         <button id="saveBtn" type="button">Save to folder</button>
         <button id="saveAsBtn" type="button">Save as</button>
@@ -196,9 +202,9 @@
     </form>
   </dialog>
   <dialog id="delDlg">
-    <h3>Delete this recording?</h3>
-    <p>"<b id="delName"></b>" and all its steps will be deleted. This can't be undone. Use <b>Back up or restore</b> in Settings first if you want a copy.</p>
-    <div class="dlgbtns"><button type="button" id="delGo" class="danger">Delete recording</button><button type="button" id="delCancel">Cancel</button></div>
+    <h3 id="delTitle">Delete this recording for good?</h3>
+    <p id="delBody">"<b id="delName"></b>" and all its steps will be deleted. This can't be undone.</p>
+    <div class="dlgbtns"><button type="button" id="delGo" class="danger">Delete for good</button><button type="button" id="delCancel">Cancel</button></div>
   </dialog>
   <dialog id="docxDlg">
     <h3>Export to Word</h3>
@@ -240,27 +246,65 @@
       <menu><button type="button" id="snowClose">Close</button></menu>
     </form>
   </dialog>
-  <dialog id="videoDlg">
-    <form method="dialog">
-      <h3>Export video</h3>
-      <p class="hint">Builds a slideshow video: a title card, then each step's screenshot with a caption, and your narration where you recorded it. <b id="vidFmt"></b></p>
-      <label class="fld">Size
-        <select id="vidRes"><option value="720">1280 x 720 (HD)</option><option value="1080">1920 x 1080 (Full HD)</option></select>
-      </label>
-      <label class="fld">Captions
-        <select id="vidCap"><option value="title">Step number and title</option><option value="full">Step number, title and text</option><option value="none">None</option></select>
-      </label>
-      <label class="fld">Seconds per step without narration <input id="vidSecs" type="number" min="1" max="30" step="1"></label>
-      <label class="chk"><input type="checkbox" id="vidIntro"> Title card at the start</label>
-      <label class="chk"><input type="checkbox" id="vidAudio"> Include narration audio</label>
-      <p id="vidInfo" class="hint"></p>
-      <progress id="vidProg" max="1" value="0" hidden style="width:100%"></progress>
-      <p id="vidMsg" class="hint"></p>
-      <menu>
-        <button type="button" id="vidClose">Close</button>
-        <button type="button" id="vidGo" class="primary">Create video</button>
-      </menu>
-    </form>
+  <dialog id="expDlg" class="expdlg">
+    <div class="exp-top">
+      <h3>Export preview</h3>
+      <div class="rtabs exp-tabs" id="expTabs" role="tablist" aria-label="What to export">
+        <button type="button" role="tab" data-t="doc" class="a" aria-selected="true">Document</button>
+        <button type="button" role="tab" data-t="vid" aria-selected="false">Video</button>
+      </div>
+      <span class="spacer"></span>
+      <button type="button" id="expX" class="rdel" title="Close" aria-label="Close">&#x2715;</button>
+    </div>
+    <div class="exp-body">
+      <div class="exp-opts">
+        <div id="expDocOpts">
+          <label class="chk"><input type="checkbox" id="eoShots" checked> Screenshots<span class="hint">Turn off for a text-only guide.</span></label>
+          <label class="chk"><input type="checkbox" id="eoLinks" checked> Step links<span class="hint">Show the page address on steps where it is switched on.</span></label>
+          <label class="chk"><input type="checkbox" id="eoBadges"> Step numbers on screenshots<span class="hint">Same as Step badges in the editor.</span></label>
+          <p class="hint">These apply to every download on this tab. Image and file options are in Settings.</p>
+        </div>
+        <div id="expVidOpts" hidden>
+          <p class="hint">A slideshow video: a title card, then each step's screenshot with a caption, and your narration where you recorded it. <b id="vidFmt"></b></p>
+          <label class="fld">Size
+            <select id="vidRes"><option value="720">1280 x 720 (HD)</option><option value="1080">1920 x 1080 (Full HD)</option></select>
+          </label>
+          <label class="fld">Captions
+            <select id="vidCap"><option value="title">Step number and title</option><option value="full">Step number, title and text</option><option value="none">None</option></select>
+          </label>
+          <label class="fld">Seconds per step without narration <input id="vidSecs" type="number" min="1" max="30" step="1"></label>
+          <label class="chk"><input type="checkbox" id="vidIntro"> Title card at the start</label>
+          <label class="chk"><input type="checkbox" id="vidAudio"> Include narration audio</label>
+        </div>
+      </div>
+      <div class="exp-prev">
+        <div id="expDocPane" class="exp-pane">
+          <iframe id="expDoc" sandbox title="Document preview"></iframe>
+          <p id="expDocBusy" class="exp-busy hint" hidden>Building the preview…</p>
+        </div>
+        <div id="expVidPane" class="exp-pane" hidden>
+          <div class="exp-stage">
+            <canvas id="expCanvas" width="640" height="360"></canvas>
+            <div class="exp-ctl"><button type="button" id="expPlay" class="primary" aria-label="Play the preview">&#9654;</button><div id="expBar" title="Click to jump"><i></i></div><span id="expTime" class="hint"></span></div>
+          </div>
+          <ol id="expSteps" aria-label="Steps in the video"></ol>
+        </div>
+      </div>
+    </div>
+    <div class="exp-foot" id="expDocFoot">
+      <span id="expMsg" class="hint"></span>
+      <span class="spacer"></span>
+      <button type="button" id="expHtml">Web page (.html)</button>
+      <button type="button" id="expPdf">PDF</button>
+      <button type="button" id="expDocx">Word (.docx)</button>
+      <button type="button" id="expZip">Markdown + images (.zip)</button>
+      <button type="button" id="expClose">Close</button>
+    </div>
+    <div class="exp-foot" id="expVidFoot" hidden>
+      <div class="exp-vinfo"><p id="vidInfo" class="hint"></p><progress id="vidProg" max="1" value="0" hidden></progress><p id="vidMsg" class="hint"></p></div>
+      <button type="button" id="vidClose">Close</button>
+      <button type="button" id="vidGo" class="primary">Create video</button>
+    </div>
   </dialog>
   <dialog id="appDlg">
     <form method="dialog">

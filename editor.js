@@ -7,7 +7,7 @@ import { buildPdf } from './pdf.js';
 import { buildSnowHtml, buildPageHtml, snowFile } from './snow.js';
 import { calloutOf, calloutKey, CALLOUTS } from './callouts.js';
 import { buildDocx } from './docx.js';
-import { exportVideo, pickVideoMime } from './video.js';
+import { exportVideo, pickVideoMime, introFrame, stepFrame } from './video.js';
 import { openPicker } from './colorpicker.js';
 import { micButton, setDictation, getDictation, dictationSupported } from './dictate.js';
 
@@ -169,6 +169,8 @@ function normalise(s) {
 // ---------- export list: hidden steps are left out and the rest are renumbered ----------
 // Hidden steps are left out. If a hidden step started a section, the heading moves to the next visible step
 // (unless that step starts its own section), so hiding a step never loses a heading.
+// Options picked in the Preview & export dialog; null everywhere else
+let expOver = null;
 function exportSteps() {
   const out = [];
   let carry = null;
@@ -179,7 +181,8 @@ function exportSteps() {
     if (carry !== null && !own) { out.push({ ...s, section: carry }); carry = null; }
     else out.push(s);
   }
-  return out;
+  if (!expOver) return out;
+  return out.map((s) => ({ ...s, ...(expOver.shots ? {} : { image: null }), ...(expOver.links ? {} : { includeUrl: false }) }));
 }
 const visNo = (step) => (step.hidden ? 0 : steps.filter((s) => !s.hidden).indexOf(step) + 1);
 const stepLabel = (s) => (s.hidden ? 'Step (hidden)' : `Step ${visNo(s)}`);
@@ -1794,6 +1797,39 @@ async function buildDocxBlob(q) {
   }
 }
 
+// One self-contained page. maxW and jpeg let the preview use smaller images; cache reuses them between rebuilds.
+async function makeHtml({ maxW = 1400, jpeg = false, cache = null } = {}) {
+  const d = session.doc || {};
+  const list = [];
+  const srcSteps = exportSteps();
+  for (let i = 0; i < srcSteps.length; i++) {
+    const s = srcSteps[i];
+    let image = null;
+    if (s.image) {
+      const key = cache && `${s.id}|${i}|${session.numBadges ? 1 : 0}`;
+      if (key && cache.has(key)) image = cache.get(key);
+      else {
+        const src = await finalCanvas(srcSteps, i);
+        const k = Math.min(1, maxW / src.width);
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(src.width * k));
+        c.height = Math.max(1, Math.round(src.height * k));
+        c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+        const blob = await new Promise((r) => c.toBlob(r, jpeg ? 'image/jpeg' : 'image/png', 0.72));
+        const src64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
+        image = { src: src64, w: c.width, h: c.height };
+        if (key) cache.set(key, image);
+      }
+    }
+    list.push({ section: sectionOf(s), title: s.title, text: s.text, url: s.includeUrl ? s.url : '', image, callout: calloutOf(s) });
+  }
+  return buildPageHtml({
+    title: session.name,
+    details: [['System', oneLine(d.system)], ['Owner', oneLine(d.owner)], ['Tags', tagList(d.tags).join(', ')], ['Last reviewed', d.reviewed || '']],
+    description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
+  });
+}
+
 async function exportHtml() {
   if (!session) return;
   flushDirty();
@@ -1801,31 +1837,7 @@ async function exportHtml() {
   btn.disabled = true;
   setStatus('Building HTML…');
   try {
-    const d = session.doc || {};
-    const date = new Date().toLocaleDateString('en-CA');
-    const list = [];
-    const srcSteps = exportSteps();
-    for (let i = 0; i < srcSteps.length; i++) {
-      const s = srcSteps[i];
-      let image = null;
-      if (s.image) {
-        const src = await finalCanvas(srcSteps, i);
-        const k = Math.min(1, 1400 / src.width);
-        const c = document.createElement('canvas');
-        c.width = Math.max(1, Math.round(src.width * k));
-        c.height = Math.max(1, Math.round(src.height * k));
-        c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
-        const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
-        const src64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
-        image = { src: src64, w: c.width, h: c.height };
-      }
-      list.push({ section: sectionOf(s), title: s.title, text: s.text, url: s.includeUrl ? s.url : '', image, callout: calloutOf(s) });
-    }
-    const html = buildPageHtml({
-      title: session.name,
-      details: [['System', oneLine(d.system)], ['Owner', oneLine(d.owner)], ['Tags', tagList(d.tags).join(', ')], ['Last reviewed', d.reviewed || '']],
-      description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
-    });
+    const html = await makeHtml();
     const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
     const a = h('a', { href: url, download: `${slug(session.name) || 'guide'}.html` });
     document.body.append(a);
@@ -2165,23 +2177,10 @@ function vidInfo() {
   $('#vidInfo').textContent = `About ${Math.floor(t / 60)}:${pad(t % 60)} long. It is recorded in real time, so exporting takes about that long; keep this tab in front. ${n ? `${n} of ${steps.length} steps have narration.` : 'No narration recorded for this guide, so each step shows for the set time.'}`;
 }
 
-$('#videoBtn').addEventListener('click', () => {
-  if (!session) return;
-  flushDirty();
-  const fmt = pickVideoMime();
-  $('#vidFmt').textContent = !fmt ? 'This browser cannot record video.' : fmt.startsWith('video/mp4') ? 'Format: MP4.' : 'Format: WebM (MP4 isn\'t available in this browser).';
-  $('#vidRes').value = vid.res; $('#vidCap').value = vid.captions; $('#vidSecs').value = vid.secs;
-  $('#vidIntro').checked = vid.intro;
-  const anyAudio = exportSteps().some((s) => s.audio);
-  $('#vidAudio').checked = vid.audio && anyAudio; $('#vidAudio').disabled = !anyAudio;
-  $('#vidGo').disabled = !fmt || !exportSteps().length;
-  $('#vidProg').hidden = true; $('#vidMsg').textContent = '';
-  vidInfo();
-  $('#videoDlg').showModal();
-});
+$('#videoBtn').addEventListener('click', () => openExport('vid'));
 for (const id of ['vidSecs', 'vidIntro', 'vidAudio']) $('#' + id).addEventListener('input', vidInfo);
 
-$('#vidClose').addEventListener('click', () => { if (vidAbort) vidAbort.abort(); $('#videoDlg').close(); });
+$('#vidClose').addEventListener('click', () => { if (vidAbort) vidAbort.abort(); $('#expDlg').close(); });
 $('#vidGo').addEventListener('click', async () => {
   if (vidAbort) { vidAbort.abort(); return; }
   vid = { res: $('#vidRes').value, captions: $('#vidCap').value, secs: Math.max(1, Number($('#vidSecs').value) || 4), intro: $('#vidIntro').checked, audio: $('#vidAudio').checked };
@@ -2218,10 +2217,181 @@ $('#vidGo').addEventListener('click', async () => {
   }
 });
 
+// ---------- Preview & export ----------
+const expCache = new Map();
+let expTab = 'doc', expToken = 0, expTimer = 0;
+const expFrames = new Map();
+let expPlan = [], expIdx = 0, expPlaying = false, expT = 0, expAudio = null, expTick = 0;
+const fmtT = (sec) => `${Math.floor(sec / 60)}:${pad(Math.round(sec) % 60)}`;
+function readExpOpts() {
+  return { shots: expTab === 'vid' ? true : $('#eoShots').checked, links: $('#eoLinks').checked };
+}
+function vidSlides() {
+  const all = exportSteps();
+  return all.map((s, i) => ({ n: i + 1, title: s.title, text: s.text, callout: calloutOf(s), audio: s.audio || null, audioMs: s.audioMs || 0, getCanvas: () => videoCanvas(all, i) }));
+}
+async function buildDocPreview() {
+  const my = ++expToken;
+  $('#expDocBusy').hidden = false;
+  try {
+    expOver = readExpOpts();
+    const html = await makeHtml({ maxW: 900, jpeg: true, cache: expCache });
+    if (my !== expToken) return;
+    $('#expDoc').srcdoc = html;
+  } catch (e) {
+    if (my === expToken) $('#expDoc').srcdoc = `<p style="font:14px system-ui;padding:16px">Could not build the preview: ${String(e.message).replace(/[<&]/g, '')}</p>`;
+  } finally {
+    if (my === expToken) $('#expDocBusy').hidden = true;
+  }
+}
+const docPreviewSoon = () => { clearTimeout(expTimer); expTimer = setTimeout(buildDocPreview, 250); };
+
+// Video preview: the same frames the export draws, shown as a slideshow
+function planVideo() {
+  const per = Math.max(1, Number($('#vidSecs').value) || 4);
+  const useAudio = $('#vidAudio').checked;
+  const plan = [];
+  let t = 0;
+  if ($('#vidIntro').checked) { plan.push({ kind: 'intro', title: 'Title card', start: t, dur: 2.5 }); t += 2.5; }
+  const slides = vidSlides();
+  slides.forEach((sl, i) => {
+    const dur = useAudio && sl.audio ? Math.max(2, (sl.audioMs || 0) / 1000 + 0.6) : per;
+    plan.push({ kind: 'step', slide: sl, title: sl.title || `Step ${sl.n}`, n: sl.n, start: t, dur });
+    t += dur;
+  });
+  plan.total = t;
+  return plan;
+}
+async function frameFor(i) {
+  const it = expPlan[i];
+  const mode = $('#vidCap').value;
+  const key = `${i}|${mode}|${session.numBadges ? 1 : 0}`;
+  if (expFrames.has(key)) return expFrames.get(key);
+  const d = session.doc || {};
+  const c = it.kind === 'intro'
+    ? introFrame(640, 360, session.name, [oneLine(d.system), oneLine(d.description).replace(/[*_`~]/g, '').slice(0, 140)].filter(Boolean).join('  -  '))
+    : await stepFrame(640, 360, it.slide, mode);
+  expFrames.set(key, c);
+  return c;
+}
+async function showFrame(i) {
+  if (!expPlan.length) {
+    const g = $('#expCanvas').getContext('2d'); g.fillStyle = '#14171c'; g.fillRect(0, 0, 640, 360);
+    return;
+  }
+  expIdx = Math.max(0, Math.min(expPlan.length - 1, i));
+  const c = await frameFor(expIdx);
+  $('#expCanvas').getContext('2d').drawImage(c, 0, 0, 640, 360);
+  for (const li of $('#expSteps').children) li.classList.toggle('a', Number(li.dataset.i) === expIdx);
+  const it = expPlan[expIdx];
+  expT = it.start;
+  updateClock(0);
+}
+function updateClock(into) {
+  const now = (expPlan[expIdx] ? expPlan[expIdx].start : 0) + into;
+  $('#expBar i').style.width = `${expPlan.total ? Math.min(100, (now / expPlan.total) * 100) : 0}%`;
+  $('#expTime').textContent = `${fmtT(now)} / ${fmtT(expPlan.total || 0)}`;
+}
+function stopPlay() {
+  expPlaying = false;
+  clearInterval(expTick);
+  if (expAudio) { expAudio.pause(); expAudio = null; }
+  $('#expPlay').textContent = '▶';
+  $('#expPlay').setAttribute('aria-label', 'Play the preview');
+}
+async function playFrom(i) {
+  stopPlay();
+  if (i >= expPlan.length) i = 0;
+  expPlaying = true;
+  $('#expPlay').textContent = '❚❚';
+  $('#expPlay').setAttribute('aria-label', 'Pause the preview');
+  await showFrame(i);
+  if (!expPlaying) return;
+  const it = expPlan[expIdx];
+  if ($('#vidAudio').checked && it.kind === 'step' && it.slide.audio) {
+    try { const url = URL.createObjectURL(it.slide.audio); expAudio = new Audio(url); expAudio.onended = () => URL.revokeObjectURL(url); expAudio.play().catch(() => {}); } catch (e) { /* no audio */ }
+  }
+  const t0 = performance.now();
+  clearInterval(expTick);
+  expTick = setInterval(() => {
+    const el = (performance.now() - t0) / 1000;
+    if (el >= it.dur) {
+      clearInterval(expTick);
+      if (expIdx + 1 < expPlan.length) playFrom(expIdx + 1); else stopPlay();
+    } else updateClock(el);
+  }, 100);
+}
+async function buildVidPreview() {
+  stopPlay();
+  expFrames.clear();
+  expPlan = planVideo();
+  const ol = $('#expSteps');
+  ol.replaceChildren(...expPlan.map((it, i) => h('li', { 'data-i': i, onclick: () => { stopPlay(); showFrame(i); } },
+    h('span', {}, it.kind === 'intro' ? 'Title card' : `${it.n}. ${it.title}`), h('span', { class: 't' }, fmtT(it.start)))));
+  vidInfo();
+  await showFrame(0);
+}
+
+async function openExport(tab) {
+  if (!session) return;
+  flushDirty();
+  expCache.clear();
+  $('#eoBadges').checked = !!session.numBadges;
+  $('#expMsg').textContent = '';
+  const fmt = pickVideoMime();
+  $('#vidFmt').textContent = !fmt ? 'This browser cannot record video.' : fmt.startsWith('video/mp4') ? 'Format: MP4.' : 'Format: WebM (MP4 isn\'t available in this browser).';
+  $('#vidRes').value = vid.res; $('#vidCap').value = vid.captions; $('#vidSecs').value = vid.secs;
+  $('#vidIntro').checked = vid.intro;
+  const anyAudio = exportSteps().some((s) => s.audio);
+  $('#vidAudio').checked = vid.audio && anyAudio; $('#vidAudio').disabled = !anyAudio;
+  $('#vidGo').disabled = !fmt || !exportSteps().length;
+  $('#vidProg').hidden = true; $('#vidMsg').textContent = '';
+  if (!$('#expDlg').open) $('#expDlg').showModal();
+  setExpTab(tab || 'doc');
+}
+function setExpTab(t) {
+  expTab = t;
+  for (const b of $('#expTabs').querySelectorAll('button')) { const on = b.dataset.t === t; b.classList.toggle('a', on); b.setAttribute('aria-selected', String(on)); }
+  const doc = t === 'doc';
+  $('#expDocOpts').hidden = !doc; $('#expVidOpts').hidden = doc;
+  $('#expDocPane').hidden = !doc; $('#expVidPane').hidden = doc;
+  $('#expDocFoot').hidden = !doc; $('#expVidFoot').hidden = doc;
+  stopPlay();
+  expOver = readExpOpts();
+  if (doc) buildDocPreview(); else buildVidPreview();
+}
+$('#expBtn').addEventListener('click', () => { $('#exportMenu').hidden = true; openExport('doc'); });
+$('#expTabs').addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('button[data-t]');
+  if (b && !vidAbort && b.dataset.t !== expTab) setExpTab(b.dataset.t);
+});
+for (const id of ['eoShots', 'eoLinks']) $('#' + id).addEventListener('change', () => { expOver = readExpOpts(); docPreviewSoon(); });
+$('#eoBadges').addEventListener('change', (e) => { $('#numBadges').checked = e.target.checked; $('#numBadges').dispatchEvent(new Event('change')); expCache.clear(); docPreviewSoon(); });
+for (const id of ['vidCap', 'vidSecs', 'vidIntro', 'vidAudio']) $('#' + id).addEventListener('change', () => { if (expTab === 'vid') buildVidPreview(); });
+$('#expPlay').addEventListener('click', () => { if (expPlaying) stopPlay(); else playFrom(expIdx >= expPlan.length - 1 ? 0 : expIdx); });
+$('#expBar').addEventListener('click', (e) => {
+  if (!expPlan.length) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  const t = ((e.clientX - r.left) / r.width) * expPlan.total;
+  const i = Math.max(0, expPlan.findIndex((it) => t < it.start + it.dur));
+  stopPlay();
+  showFrame(i < 0 ? expPlan.length - 1 : i);
+});
+$('#expHtml').addEventListener('click', exportHtml);
+$('#expPdf').addEventListener('click', exportPdf);
+$('#expDocx').addEventListener('click', exportDocx);
+$('#expZip').addEventListener('click', exportZip);
+$('#expClose').addEventListener('click', () => $('#expDlg').close());
+$('#expX').addEventListener('click', () => { if (!vidAbort) $('#expDlg').close(); });
+$('#expDlg').addEventListener('cancel', (e) => { if (vidAbort) e.preventDefault(); });
+$('#expDlg').addEventListener('close', () => { stopPlay(); expOver = null; expToken++; expCache.clear(); expFrames.clear(); $('#expDoc').srcdoc = ''; });
+// Messages that normally appear in the header are hidden behind the dialog, so show them here too
+new MutationObserver(() => { if ($('#expDlg').open) $('#expMsg').textContent = $('#status').textContent; }).observe($('#status'), { childList: true, characterData: true, subtree: true });
+
 // ---------- sessions ----------
 function fillSessionSelect() {
   const sel = $('#sessionSel');
-  sel.replaceChildren(...sessions.map((s) => h('option', { value: s.id }, s.name)));
+  sel.replaceChildren(...recLive().map((s) => h('option', { value: s.id }, s.name)));
   if (session) sel.value = String(session.id);
   renderRecs();
 }
@@ -2252,6 +2422,7 @@ async function loadSession(id) {
   $('#numBadges').disabled = !session;
   $('#numBadges').checked = !!(session && session.numBadges);
   $('#deleteSession').disabled = !session;
+  if (session && recView === 'trash') recView = 'all';
   fillSessionSelect();
   if (session) history.replaceState(null, '', `#s=${session.id}`);
   renderAll();
@@ -2269,7 +2440,7 @@ $('#sessionName').addEventListener('change', async (e) => {
 });
 $('#mergeBtn').addEventListener('click', async () => {
   if (!session) return;
-  const others = sessions.filter((x) => x.id !== session.id).sort((x, y) => x.created - y.created);
+  const others = sessions.filter((x) => !x.trashed && x.id !== session.id).sort((x, y) => x.created - y.created);
   if (!others.length) { setStatus('There are no other recordings to merge.'); return; }
   const list = $('#mergeList');
   list.replaceChildren();
@@ -2325,18 +2496,17 @@ $('#pdfBtn').addEventListener('click', exportPdf);
 $('#htmlBtn').addEventListener('click', exportHtml);
 $('#docxBtn').addEventListener('click', exportDocx);
 $('#chooseFolder').addEventListener('click', chooseFolder);
-$('#deleteSession').addEventListener('click', () => {
-  if (!session) return;
-  $('#delName').textContent = session.name;
-  $('#delDlg').showModal();
-});
+$('#deleteSession').addEventListener('click', () => { if (session) trashSession(session); });
 $('#delCancel').addEventListener('click', () => $('#delDlg').close());
 $('#delGo').addEventListener('click', async () => {
   $('#delDlg').close();
-  if (!session) return;
-  await db.deleteSession(session.id);
+  const gone = delQueue;
+  delQueue = [];
+  for (const x of gone) await db.deleteSession(x.id);
   sessions = await db.listSessions();
-  await loadSession(sessions[0] ? sessions[0].id : null);
+  if (session && !sessions.some((x) => x.id === session.id)) await loadSession(recLive()[0] ? recLive()[0].id : null);
+  else renderRecs();
+  if (gone.length) setStatus(gone.length === 1 ? 'Deleted the recording.' : `Deleted ${gone.length} recordings.`);
 });
 
 async function addCustomColor(c) {
@@ -2681,26 +2851,94 @@ $('#sideKbd').textContent = isMac ? '⌘K' : 'Ctrl K';
 $('#sideVer').textContent = (chrome.runtime.getManifest().version_name || chrome.runtime.getManifest().version);
 
 const TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17.2 6.6 20.2l1.1-6.1L3.2 9.9l6.1-.8z"/></svg>';
+const RESTORE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg>';
+let recView = 'all';
+const recLive = () => sessions.filter((x) => !x.trashed);
+const recInView = () => (recView === 'trash' ? sessions.filter((x) => x.trashed) : recView === 'starred' ? recLive().filter((x) => x.starred) : recLive());
 function renderRecs() {
   const list = $('#recList');
   if (!list) return;
   const q = $('#sideFind').value.trim().toLowerCase();
   list.replaceChildren();
-  const shown = sessions.filter((x) => !q || `${x.name} ${(x.doc && x.doc.system) || ''} ${(x.doc && x.doc.tags) || ''}`.toLowerCase().includes(q));
+  const trashed = sessions.filter((x) => x.trashed).length;
+  $('#trashN').textContent = trashed ? String(trashed) : '';
+  for (const t of $('#recTabs').querySelectorAll('button')) {
+    const on = t.dataset.v === recView;
+    t.classList.toggle('a', on);
+    t.setAttribute('aria-selected', String(on));
+  }
+  $('#recHead').textContent = recView === 'trash' ? 'Trash' : recView === 'starred' ? 'Starred' : 'Recordings';
+  $('#recImport').hidden = recView === 'trash';
+  $('#recEmpty').hidden = !(recView === 'trash' && trashed);
+  const pool = recInView();
+  const shown = pool.filter((x) => !q || `${x.name} ${(x.doc && x.doc.system) || ''} ${(x.doc && x.doc.tags) || ''}`.toLowerCase().includes(q));
   for (const x of shown) {
+    if (recView === 'trash') {
+      const row = h('div', { class: 'rec gone', tabindex: '0', title: `${x.name} (in the Trash)`, 'data-rid': x.id }, h('span', { class: 'rn' }, x.name));
+      const rest = h('button', { type: 'button', class: 'rrest', title: 'Restore', 'aria-label': 'Restore recording', onclick: (e) => { e.stopPropagation(); restoreSession(x); } });
+      setSvg(rest, RESTORE);
+      const del = h('button', { type: 'button', class: 'rdel', title: 'Delete for good', 'aria-label': 'Delete for good', onclick: (e) => { e.stopPropagation(); askDelete([x]); } });
+      setSvg(del, TRASH);
+      row.append(rest, del);
+      list.append(row);
+      continue;
+    }
     const active = session && x.id === session.id;
     const row = h('div', { class: `rec${active ? ' a' : ''}`, tabindex: '0', role: 'button', title: x.name, 'data-rid': x.id,
       onclick: () => { if (!session || x.id !== session.id) loadSession(x.id); } }, h('span', { class: 'rn' }, x.name));
+    const star = h('button', { type: 'button', class: `rstar${x.starred ? ' on' : ''}`, title: x.starred ? 'Remove the star' : 'Star this recording', 'aria-label': x.starred ? 'Remove the star' : 'Star this recording', 'aria-pressed': String(!!x.starred),
+      onclick: (e) => { e.stopPropagation(); toggleStar(x); } });
+    setSvg(star, STAR);
+    row.append(star);
     if (active) {
-      const del = h('button', { type: 'button', class: 'rdel', title: 'Delete recording', 'aria-label': 'Delete recording',
-        onclick: (e) => { e.stopPropagation(); $('#deleteSession').click(); } });
+      const del = h('button', { type: 'button', class: 'rdel', title: 'Move to Trash', 'aria-label': 'Move to Trash',
+        onclick: (e) => { e.stopPropagation(); trashSession(x); } });
       setSvg(del, TRASH);
       row.append(del);
     }
     list.append(row);
   }
-  if (!shown.length) list.append(h('div', { class: 'sidehint' }, sessions.length ? 'No recordings match.' : 'No recordings yet.'));
+  if (!shown.length) {
+    const none = recView === 'trash' ? 'The Trash is empty.' : recView === 'starred' ? 'No starred recordings. Click the star next to a recording to pin it here.' : 'No recordings yet.';
+    list.append(h('div', { class: 'sidehint' }, pool.length ? 'No recordings match.' : none));
+  }
 }
+async function toggleStar(x) {
+  x.starred = !x.starred;
+  await db.putSession(x);
+  renderRecs();
+}
+async function trashSession(x) {
+  const { rec } = await chrome.storage.local.get('rec');
+  if (rec && rec.active && rec.sessionId === x.id) { setStatus('Stop recording before moving this recording to the Trash.'); return; }
+  flushDirty();
+  x.trashed = Date.now();
+  await db.putSession(x);
+  if (session && session.id === x.id) { const next = recLive()[0]; await loadSession(next ? next.id : null); } else renderRecs();
+  setStatus(`Moved "${x.name}" to the Trash. Open Trash in the sidebar to restore it.`);
+}
+async function restoreSession(x) {
+  delete x.trashed;
+  await db.putSession(x);
+  if (!session) await loadSession(x.id); else renderRecs();
+  setStatus(`Restored "${x.name}".`);
+}
+let delQueue = [];
+function askDelete(list) {
+  delQueue = list;
+  const one = list.length === 1;
+  $('#delTitle').textContent = one ? 'Delete this recording for good?' : `Delete ${list.length} recordings for good?`;
+  $('#delBody').textContent = one ? `"${list[0].name}" and all its steps will be deleted. This can't be undone. Use Back up or restore in Settings first if you want a copy.` : 'They and all their steps will be deleted. This can\'t be undone.';
+  $('#delDlg').showModal();
+}
+$('#recTabs').addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('button[data-v]');
+  if (!b) return;
+  recView = b.dataset.v;
+  renderRecs();
+});
+$('#recEmpty').addEventListener('click', () => askDelete(sessions.filter((x) => x.trashed)));
 $('#sideFind').addEventListener('input', renderRecs);
 $('#sideFind').addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { e.target.value = ''; renderRecs(); e.target.blur(); }
@@ -2994,7 +3232,7 @@ const folderApi = typeof window.showDirectoryPicker === 'function';
   const m = location.hash.match(/s=(\d+)/);
   const wanted = m ? Number(m[1]) : null;
   const auto = /auto=1/.test(location.hash);
-  const first = sessions.find((x) => x.id === wanted) || sessions[0];
+  const first = recLive().find((x) => x.id === wanted) || recLive()[0];
   await loadSession(first ? first.id : null);
   if (auto && session && autoSaveOn && folderApi) {
     if (!dirHandle) setStatus('Tip: choose a save folder in Settings (the cog) to turn on auto-save when you stop recording.');
