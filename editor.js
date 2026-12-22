@@ -2387,7 +2387,7 @@ async function exportBackup(onlyId) {
   if (onlyId == null) for (const k of META_KEYS) { const v = await db.getMeta(k); if (v !== undefined) out.meta[k] = v; }
   files.unshift({ name: 'backup.json', data: new TextEncoder().encode(JSON.stringify(out)) });
   const url = URL.createObjectURL(makeZip(files));
-  const a = h('a', { href: url, download: onlyId == null ? `runbook-recorder-backup-${new Date().toLocaleDateString('en-CA')}.zip` : `${slug(list[0].name) || 'guide'}.recording.zip` });
+  const a = h('a', { href: url, download: onlyId == null ? `runbook-recorder-backup-${new Date().toLocaleDateString('en-CA')}.zip` : `${slug(list[0].name) || 'guide'}.runbook` });
   document.body.append(a);
   a.click();
   a.remove();
@@ -2503,8 +2503,8 @@ document.addEventListener('drop', (e) => {
   e.preventDefault();
   dragDepth = 0;
   $('#dropHint').hidden = true;
-  const f = [...e.dataTransfer.files].find((x) => /\.zip$/i.test(x.name));
-  if (f) openImportPreview(f); else setStatus('Drop a Runbook Recorder recording file (.zip) to import it.');
+  const f = [...e.dataTransfer.files].find((x) => /\.(zip|runbook)$/i.test(x.name));
+  if (f) openImportPreview(f); else setStatus('Drop a Runbook Recorder recording file (.runbook) to import it.');
 });
 
 // ---------- guide details (details per guide) ----------
