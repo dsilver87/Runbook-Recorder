@@ -150,25 +150,25 @@
     <h4 class="khead">Editor</h4>
     <div class="krow"><span>Find a recording</span><span class="kkeys"><kbd>Ctrl+K</kbd></span></div><div class="krow"><span>Move a step</span><span class="kkeys"><kbd>Alt+↑</kbd><kbd>Alt+↓</kbd></span></div><div class="krow"><span>Undo or redo annotations</span><span class="kkeys"><kbd>Ctrl+Z</kbd><kbd>Ctrl+Y</kbd></span></div><div class="krow"><span>Bold or italic</span><span class="kkeys"><kbd>Ctrl+B</kbd><kbd>Ctrl+I</kbd></span></div><div class="krow"><span>Close a menu or dialog</span><span class="kkeys"><kbd>Esc</kbd></span></div><div class="krow"><span>Show this card</span><span class="kkeys"><kbd>?</kbd></span></div>
     <p class="hint"><a id="keysGuide" href="guide.html#shortcuts" target="_blank">Full guide</a></p>
-    <div class="dlgbtns"><button id="keysClose" type="button" autofocus>Close</button></div>
+    <div class="dlgbtns"><button id="keysClose" type="button" class="primary" autofocus>Close</button></div>
   </dialog>
   <dialog id="checkDlg">
     <h3>Before you export</h3>
     <p class="hint">These might need a look. You can still export.</p>
     <ul id="checkList"></ul>
-    <div class="dlgbtns"><button id="checkGo" type="button" class="primary">Export anyway</button><button id="checkCancel" type="button">Cancel</button></div>
+    <div class="dlgbtns"><button id="checkCancel" type="button">Cancel</button><button id="checkGo" type="button" class="primary">Export anyway</button></div>
   </dialog>
   <dialog id="linkDlg">
     <form id="linkForm" method="dialog">
       <h3 id="linkTitle">Add link</h3>
       <label class="fld">Web address <input id="linkUrl" type="text" autocomplete="off" spellcheck="false" placeholder="https://"></label>
-      <div class="dlgbtns"><button type="submit" class="primary">Insert</button><button type="button" id="linkRemove" hidden>Remove link</button><button type="button" id="linkCancel">Cancel</button></div>
+      <div class="dlgbtns"><button type="button" id="linkRemove" hidden>Remove link</button><button type="button" id="linkCancel">Cancel</button><button type="submit" class="primary">Insert</button></div>
     </form>
   </dialog>
   <dialog id="delDlg">
     <h3 id="delTitle">Delete this recording for good?</h3>
     <p id="delBody">"<b id="delName"></b>" and all its steps will be deleted. This can't be undone.</p>
-    <div class="dlgbtns"><button type="button" id="delGo" class="danger">Delete for good</button><button type="button" id="delCancel">Cancel</button></div>
+    <div class="dlgbtns"><button type="button" id="delCancel">Cancel</button><button type="button" id="delGo" class="danger">Delete for good</button></div>
   </dialog>
   <dialog id="docxDlg">
     <h3>Export to Word</h3>
@@ -176,7 +176,7 @@
     <label>Image quality <select id="docxQ"><option value="full">Full quality (PNG)</option><option value="medium">Smaller (JPEG, good quality)</option><option value="small">Smallest (JPEG, reduced size)</option></select></label>
     <p id="docxInfo"></p>
     <p id="docxWarn" hidden style="color:var(--danger-text)">This is over 5 MB, so Confluence will refuse it. Choose a smaller option.</p>
-    <div class="dlgbtns"><button id="docxGo" class="primary">Download Word file</button><button id="docxClose">Cancel</button></div>
+    <div class="dlgbtns"><button id="docxClose">Cancel</button><button id="docxGo" class="primary">Download Word file</button></div>
   </dialog>
   <dialog id="expDlg" class="expdlg">
     <div class="exp-top">
@@ -428,16 +428,11 @@
 </section>
       <section class="grp">
       <h4>Markdown</h4>
-        <label class="fld">Image links
-          <select id="expStyle"><option value="md">Standard Markdown (Confluence, GitHub)</option><option value="wiki">Obsidian embeds ![[file.png]]</option></select>
-        </label>
-        <label class="fld">Image folder <input id="expDir" type="text" placeholder="images"></label>
-        <p class="hint sub">Leave blank to use the guide's own folder.</p>
+        <div class="srow2"><div class="st"><b>Image links</b><span class="hint">Standard works in Confluence and GitHub. Obsidian uses ![[file.png]].</span></div><select id="expStyle" aria-label="Image links"><option value="md">Standard</option><option value="wiki">Obsidian</option></select></div>
+        <div class="srow2"><div class="st"><b>Image folder</b><span class="hint">Leave blank to use the guide's own folder.</span></div><input id="expDir" type="text" placeholder="images" aria-label="Image folder"></div>
         <div class="srow2"><div class="st"><b>Prefix image names with the guide name</b><span class="hint">Avoids clashes in a shared attachments folder.</span></div><div class="segmented" data-for="expPrefix" role="group" aria-label="Prefix image names with the guide name"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expPrefix" hidden></div>
 
-        <label class="fld">Callouts
-          <select id="expCallout"><option value="obsidian">Obsidian callouts: &gt; [!warning]</option><option value="plain">Plain quote: &gt; **Warning:** text (Confluence, GitHub)</option></select>
-        </label>
+        <div class="srow2"><div class="st"><b>Callouts</b><span class="hint">Obsidian uses &gt; [!warning]. Plain quote uses &gt; **Warning:** and works in Confluence and GitHub.</span></div><select id="expCallout" aria-label="Callouts"><option value="obsidian">Obsidian</option><option value="plain">Plain quote</option></select></div>
         <div class="srow2"><div class="st"><b>Add YAML front matter</b><span class="hint">Title, system, tags and date.</span></div><div class="segmented" data-for="expFront" role="group" aria-label="Add YAML front matter"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expFront" hidden></div>
 
       </section>
@@ -447,8 +442,7 @@
       </section>
       <section class="grp">
       <h4>Screenshots (all exports)</h4>
-        <label class="fld">Maximum width in pixels <input id="expMax" type="number" min="0" step="50" placeholder="Original size"></label>
-        <p class="hint sub">Leave blank to keep the original size.</p>
+        <div class="srow2"><div class="st"><b>Maximum width (pixels)</b><span class="hint">Leave blank to keep the original size.</span></div><input id="expMax" type="number" min="0" step="50" placeholder="Original" aria-label="Maximum width in pixels"></div>
         <div class="srow2"><div class="st"><b>Thin border around each screenshot</b></div><div class="segmented" data-for="expBorder" role="group" aria-label="Thin border around each screenshot"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expBorder" hidden></div>
 <div class="srow2"><div class="st"><b>Soft drop shadow</b><span class="hint">Adds transparent padding around the screenshot.</span></div><div class="segmented" data-for="expShadow" role="group" aria-label="Soft drop shadow"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expShadow" hidden></div>
 

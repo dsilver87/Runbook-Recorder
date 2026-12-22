@@ -190,7 +190,7 @@ a.btn:hover { background: var(--hover); }
 .card.is-hidden { opacity: .62; }
 .card.is-hidden .num::after { content: ''; }
 .urlrow .hidechk { margin-left: 12px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; color: var(--text2); }
-.dlgbtns{display:flex;gap:8px;margin-top:12px}#docxDlg select{margin-left:6px}
+.dlgbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}#linkRemove{margin-right:auto}#docxDlg select{margin-left:6px}
 .annbar button.icon { width: 34px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .annbar button.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .annbar .lblwrap .lblmain.icon { width: 34px; }
@@ -661,3 +661,6 @@ a.inl { display: inline !important; width: auto; }
 .exp-foot .ddmenu.up.right { left: auto; right: 0; }
 .exp-foot .ddmenu button { width: 100%; justify-content: flex-start; text-align: left; height: auto; padding: 7px 10px; background: none; border-color: transparent; }
 .exp-foot .ddmenu button:hover { background: var(--hover); }
+
+#appDlg .srow2 input[type=text] { width: 150px; flex: none; margin: 0; }
+#appDlg .srow2 #expStyle, #appDlg .srow2 #expCallout { width: 150px; }

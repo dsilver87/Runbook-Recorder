@@ -9,7 +9,7 @@ Install from the Chrome Web Store (works in Edge too), or load it from source:
 3. Pin the extension. Tabs already open are injected automatically; if a page doesn't record, reload it.
 
 ## Use
-- Click the icon, optionally name the guide, **Start recording**. Badge shows the step count. By default only the tab you started in (and tabs it opens) is recorded; choose **All tabs and windows** in the popup for a process that spans several tabs.
+- Click the icon, optionally name the guide, **Start recording**. Badge shows the step count. By default only the tab you started in (and tabs it opens) is recorded; choose **All tabs** in the popup for a process that spans several tabs.
 - Click through your process. Screenshots are taken on mouse-down (before the page reacts).
 - **Alt+Shift+S** adds a manual screenshot step. In the popup, **Delay** (3/5/10 s, remembered) postpones **Capture screenshot now** and **Capture whole page** with a countdown on the toolbar badge, so you can open a menu or hover a tooltip first. The shortcuts always capture immediately. **Alt+Shift+F** (or **Capture whole page**) scrolls the page and stitches one tall screenshot; it also works when the page scrolls inside a panel, and fixed headers are only kept once at the top. A page that doesn't scroll gets a normal screenshot. Very long pages are capped at about 16,000 px. **Alt+Shift+Z** deletes the last captured step (also an **Undo last step** button). **Alt+Shift+R** starts/stops. **Pause** stops auto-capture (manual still works). Change keys at `edge://extensions/shortcuts`.
 - **Stop & edit** opens the editor. You can also open it mid-recording (popup → Open editor): new steps appear live, and edits you make are kept as recording continues.
