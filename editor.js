@@ -184,8 +184,9 @@ function exportSteps() {
     if (carry !== null && !own) { out.push({ ...s, section: carry }); carry = null; }
     else out.push(s);
   }
-  if (!expOver) return out;
-  return out.map((s) => ({ ...s, ...(expOver.shots ? {} : { image: null }), ...(expOver.links ? {} : { includeUrl: false }) }));
+  const noUrl = !!exp.noUrls; // "leave page addresses out of every export" beats the per-step setting
+  if (!expOver) return noUrl ? out.map((s) => ({ ...s, includeUrl: false })) : out;
+  return out.map((s) => ({ ...s, ...(expOver.shots ? {} : { image: null }), ...(expOver.links && !noUrl ? {} : { includeUrl: false }) }));
 }
 const visNo = (step) => (step.hidden ? 0 : steps.filter((s) => !s.hidden).indexOf(step) + 1);
 const stepLabel = (s) => (s.hidden ? 'Step (hidden)' : `Step ${visNo(s)}`);
@@ -194,7 +195,7 @@ const oneLineSimple = (t) => String(t || '').replace(/\s+/g, ' ').trim();
 
 // ---------- markdown ----------
 // Export options (global): image link style, image folder, file-name prefix, YAML front matter.
-let exp = { linkStyle: 'md', imageDir: 'images', prefix: false, frontmatter: false, maxWidth: 0, border: false, shadow: false, pdf: false, callouts: 'obsidian' };
+let exp = { linkStyle: 'md', imageDir: 'images', prefix: false, frontmatter: false, maxWidth: 0, border: false, shadow: false, pdf: false, callouts: 'obsidian', noUrls: false };
 const safeDir = (v) => String(v || '').trim().replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '');
 const imgFile = (i) => `${exp.prefix ? (slug(session.name) || 'guide') + '-' : ''}step-${pad(i + 1)}.png`;
 const imgPath = (i) => { const d = safeDir(exp.imageDir); return (d ? d + '/' : '') + imgFile(i); };
@@ -1653,7 +1654,7 @@ function exportIssues() {
   return out;
 }
 {
-  const ids = ['#saveBtn', '#expHtml', '#expPdf', '#expDocx', '#expZip', '#vidGo', '#snowCopy', '#snowFile', '#copCopy', '#copFile', '#copImgs'];
+  const ids = ['#saveBtn', '#expSave', '#expCopyMd', '#expCopyRich', '#expHtml', '#expPdf', '#expDocx', '#expZip', '#vidGo', '#snowCopy', '#snowFile', '#copCopy', '#copFile', '#copImgs'];
   let bypass = false, pending = null;
   const goTo = (step) => {
     $('#checkDlg').close();
@@ -2305,6 +2306,9 @@ function setPreviewFrame(id, html) {
   old.replaceWith(f);
 }
 async function buildDocPreview() {
+  showDocView();
+  if (isPdfView()) return buildPdfPreview();
+  clearPdfFrame();
   const my = ++expToken;
   $('#expDocBusy').hidden = false;
   try {
@@ -2411,6 +2415,11 @@ async function openExport(tab) {
   flushDirty();
   expCache.clear();
   $('#eoBadges').checked = !!session.numBadges;
+  $('#expViewRow').hidden = !pdfViewOk;
+  $('#expPdfView').checked = false;
+  syncSegs();
+  fillMaxSel();
+  sizeReset();
   $('#expMsg').textContent = '';
   const fmt = pickVideoMime();
   $('#vidFmt').textContent = !fmt ? 'This browser cannot record video.' : fmt.startsWith('video/mp4') ? 'Format: MP4.' : 'Format: WebM (MP4 isn\'t available in this browser).';
@@ -2468,9 +2477,114 @@ $('#expTabs').addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('button[data-t]');
   if (b && !vidAbort && b.dataset.t !== expTab) setExpTab(b.dataset.t);
 });
-for (const id of ['eoShots', 'eoLinks']) $('#' + id).addEventListener('change', () => { expOver = readExpOpts(); docPreviewSoon(); });
-$('#eoBadges').addEventListener('change', (e) => { $('#numBadges').checked = e.target.checked; $('#numBadges').dispatchEvent(new Event('change')); expCache.clear(); docPreviewSoon(); });
+for (const id of ['eoShots', 'eoLinks']) $('#' + id).addEventListener('change', () => { expOver = readExpOpts(); sizeReset(); docPreviewSoon(); });
+$('#eoBadges').addEventListener('change', (e) => { $('#numBadges').checked = e.target.checked; $('#numBadges').dispatchEvent(new Event('change')); expCache.clear(); sizeReset(); docPreviewSoon(); });
 for (const id of ['vidCap', 'vidSecs', 'vidIntro', 'vidAudio']) $('#' + id).addEventListener('change', () => { if (expTab === 'vid') buildVidPreview(); });
+// ---------- Document tab: copy, save to folder, PDF pages, image size, file sizes ----------
+const pdfViewOk = !!navigator.pdfViewerEnabled && !/Firefox\//.test(navigator.userAgent); // the built-in PDF viewer, tested in Chrome and Edge
+let pdfUrl = null;
+const isPdfView = () => pdfViewOk && $('#expPdfView').checked;
+function clearPdfFrame() {
+  const f = $('#expPdfFrame');
+  f.removeAttribute('src');
+  if (pdfUrl) { URL.revokeObjectURL(pdfUrl); pdfUrl = null; }
+}
+function showDocView() {
+  const pdf = isPdfView();
+  $('#expDoc').hidden = pdf;
+  $('#expPdfFrame').hidden = !pdf;
+  $('#expDocBusy').textContent = pdf ? 'Building the PDF…' : 'Building the preview…';
+}
+async function buildPdfPreview() {
+  const my = ++expToken;
+  $('#expDocBusy').hidden = false;
+  try {
+    expOver = readExpOpts();
+    const blob = await makePdfBlob();
+    if (my !== expToken) return;
+    clearPdfFrame();
+    pdfUrl = URL.createObjectURL(blob);
+    $('#expPdfFrame').src = `${pdfUrl}#toolbar=0&navpanes=0&view=FitH`;
+  } catch (e) {
+    if (my === expToken) $('#expDocBusy').textContent = `Could not build the PDF: ${e.message}`;
+    return;
+  } finally {
+    if (my === expToken && $('#expDocBusy').textContent.startsWith('Building')) $('#expDocBusy').hidden = true;
+  }
+}
+$('#expPdfView').addEventListener('change', () => { showDocView(); docPreviewSoon(); });
+
+function fillMaxSel() {
+  const sel = $('#eoMax');
+  sel.querySelectorAll('[data-extra]').forEach((o) => o.remove());
+  const v = Number(exp.maxWidth) || 0;
+  if (![...sel.options].some((o) => Number(o.value) === v)) sel.append(h('option', { value: String(v), 'data-extra': '1' }, `Up to ${v} px wide`));
+  sel.value = String(v);
+}
+$('#eoMax').addEventListener('change', async (e) => {
+  exp.maxWidth = Number(e.target.value) || 0;
+  $('#expMax').value = exp.maxWidth || '';
+  await db.setMeta('exp', exp);
+  expCache.clear();
+  sizeReset();
+  docPreviewSoon();
+});
+
+const fmtSize = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(n < 10485760 ? 1 : 0)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+let sizeToken = 0;
+function sizeReset() {
+  sizeToken++;
+  $('#sizeList').hidden = true;
+  $('#sizeList').textContent = '';
+  $('#sizeBtn').disabled = false;
+  $('#sizeBtn').textContent = 'Check file sizes';
+}
+$('#sizeBtn').addEventListener('click', async () => {
+  if (!session) return;
+  flushDirty();
+  const my = ++sizeToken;
+  const ul = $('#sizeList');
+  ul.hidden = false;
+  ul.textContent = '';
+  $('#sizeBtn').disabled = true;
+  $('#sizeBtn').textContent = 'Working it out…';
+  expOver = readExpOpts();
+  const add = (name, n, note) => { if (my === sizeToken) ul.append(h('li', {}, h('span', {}, name), h('b', {}, fmtSize(n)), note ? h('small', {}, note) : null)); };
+  try {
+    add('Web page', new Blob([await makeHtml()]).size);
+    add('PDF', (await makePdfBlob()).size);
+    const word = (await buildDocxBlob(DOCX_Q.full)).size;
+    add('Word', word, word > 5 * 1048576 ? "Over Confluence's 5 MB import limit. The Word download has smaller options." : '');
+    const f = await buildFiles();
+    add('Markdown + images', f.images.reduce((a, i) => a + i.data.length, 0) + new TextEncoder().encode(f.md).length);
+  } catch (e) {
+    if (my === sizeToken) ul.append(h('li', {}, `Could not work it out: ${e.message}`));
+  }
+  if (my === sizeToken) { $('#sizeBtn').disabled = false; $('#sizeBtn').textContent = 'Check again'; }
+});
+
+$('#expSave').addEventListener('click', () => saveToFolder());
+$('#expCopyMd').addEventListener('click', async () => {
+  if (!session) return;
+  flushDirty();
+  expOver = readExpOpts();
+  try {
+    await navigator.clipboard.writeText(buildMarkdown(session, exportSteps()));
+    setStatus('Markdown copied. Screenshots are not part of the text; use Copy with images or Save to folder to keep them.');
+  } catch (e) { setStatus(`Could not copy: ${e.message}`); }
+});
+$('#expCopyRich').addEventListener('click', async () => {
+  if (!session) return;
+  flushDirty();
+  expOver = readExpOpts();
+  setStatus('Copying with screenshots… long guides take a little while.');
+  try {
+    const html = makeHtml({ maxW: 1200, jpeg: true }).then((s) => new Blob([s], { type: 'text/html' })); // a promise, so the click still counts while it builds
+    const text = new Blob([buildMarkdown(session, exportSteps())], { type: 'text/plain' });
+    await navigator.clipboard.write([new ClipboardItem({ 'text/html': html, 'text/plain': text })]);
+    setStatus('Copied with screenshots. Paste it into Word, Confluence or Loop.');
+  } catch (e) { setStatus(`Could not copy: ${e.message}`); }
+});
 $('#expPlay').addEventListener('click', () => { if (expPlaying) stopPlay(); else playFrom(expIdx >= expPlan.length - 1 ? 0 : expIdx); });
 $('#expBar').addEventListener('click', (e) => {
   if (!expPlan.length) return;
@@ -2487,7 +2601,7 @@ $('#expZip').addEventListener('click', exportZip);
 $('#expClose').addEventListener('click', () => $('#expDlg').close());
 $('#expX').addEventListener('click', () => { if (!vidAbort) $('#expDlg').close(); });
 $('#expDlg').addEventListener('cancel', (e) => { if (vidAbort) e.preventDefault(); });
-$('#expDlg').addEventListener('close', () => { stopPlay(); $('#expSnow').srcdoc = ''; $('#expCop').textContent = ''; expOver = null; expToken++; expCache.clear(); expFrames.clear(); $('#expDoc').srcdoc = ''; });
+$('#expDlg').addEventListener('close', () => { stopPlay(); $('#expSnow').srcdoc = ''; $('#expCop').textContent = ''; expOver = null; expToken++; sizeToken++; expCache.clear(); expFrames.clear(); $('#expDoc').srcdoc = ''; clearPdfFrame(); });
 // Messages that normally appear in the header are hidden behind the dialog, so show them here too
 new MutationObserver(() => { if ($('#expDlg').open) $('#expMsg').textContent = $('#status').textContent; }).observe($('#status'), { childList: true, characterData: true, subtree: true });
 
@@ -2811,19 +2925,16 @@ function fillGuideSettings() {
   $('#docReviewed').classList.remove('bad');
 }
 
-// Settings are grouped into tabs; it opens on the last one used unless a tab is asked for
+// Settings are grouped into tabs; it always opens on General unless a tab is asked for
 const SET_TABS = ['general', 'recording', 'export'];
 function setSettingsTab(t) {
   if (!SET_TABS.includes(t)) t = 'general';
   for (const b of $('#setTabs').querySelectorAll('button')) { const on = b.dataset.t === t; b.classList.toggle('a', on); b.setAttribute('aria-selected', String(on)); }
   for (const p of $('#appDlg').querySelectorAll('.set-pane')) p.hidden = p.dataset.pane !== t;
-  try { localStorage.setItem('rrSetTab', t); } catch (e) { /* storage unavailable */ }
 }
 async function openAppSettings(tab) {
   await fillAppSettings(); syncSegs();
-  let t = tab;
-  if (!t) { try { t = localStorage.getItem('rrSetTab'); } catch (e) { /* storage unavailable */ } }
-  setSettingsTab(t);
+  setSettingsTab(tab);
   if (!$('#appDlg').open) $('#appDlg').showModal();
 }
 $('#setTabs').addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button[data-t]'); if (b) setSettingsTab(b.dataset.t); });
@@ -2868,6 +2979,7 @@ async function fillAppSettings() {
   $('#expBorder').checked = !!exp.border;
   $('#expShadow').checked = !!exp.shadow;
   $('#expPdfSave').checked = !!exp.pdf;
+  $('#expNoUrls').checked = !!exp.noUrls;
   $('#clickCrop').checked = !!(await db.getMeta('clickCrop'));
   const { narr } = await chrome.storage.local.get('narr');
   $('#narrLead').value = narr && narr.lead !== undefined ? narr.lead : 2;
@@ -2950,7 +3062,7 @@ $('#appGo').addEventListener('click', async (e) => {
   if (window.RRTheme) { window.RRTheme.setAccent(accentPick); accentSaved = accentPick; } // before close, or the close handler would undo it
   $('#appDlg').close();
   exp = { linkStyle: $('#expStyle').value, imageDir: $('#expDir').value.trim(), prefix: $('#expPrefix').checked, frontmatter: $('#expFront').checked,
-    maxWidth: Math.max(0, Math.round(Number($('#expMax').value) || 0)), border: $('#expBorder').checked, shadow: $('#expShadow').checked, pdf: $('#expPdfSave').checked, callouts: $('#expCallout').value };
+    maxWidth: Math.max(0, Math.round(Number($('#expMax').value) || 0)), border: $('#expBorder').checked, shadow: $('#expShadow').checked, pdf: $('#expPdfSave').checked, callouts: $('#expCallout').value, noUrls: $('#expNoUrls').checked };
   const { narr } = await chrome.storage.local.get('narr');
   await chrome.storage.local.set({ narr: { on: false, transcribe: false, ...(narr || {}), lead: Math.min(10, Math.max(0, Number($('#narrLead').value) || 0)), transcribe: $('#narrTranscribe').checked } });
   const dict = { enabled: $('#dictOn').checked, lang: $('#dictLang').value };
@@ -3363,7 +3475,7 @@ outBox.addEventListener('keydown', async (e) => {
 // Browsers without the folder picker (Firefox) get downloads only: hide the folder controls
 function hideFolderUi() {
   const hide = (el) => { if (el) { el.hidden = true; el.style.display = 'none'; } };
-  hide($('#saveBtn'));
+  hide($('#saveBtn')); hide($('#expSave'));
   hide($('#saveBtn').previousElementSibling); // the "Save" menu heading
   hide($('#chooseFolder').closest('.grp'));
   hide($('#expPdfSave').closest('.grp'));

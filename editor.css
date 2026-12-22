@@ -598,3 +598,16 @@ a.inl { display: inline !important; width: auto; }
 /* ⋯ menu: toggles show a tick in a reserved column, so every row lines up */
 #moreMenu button { position: relative; padding-left: 30px; }
 #moreMenu button[aria-checked="true"]::before { content: ''; position: absolute; left: 11px; top: 50%; width: 9px; height: 5px; border-left: 2px solid var(--accent-text); border-bottom: 2px solid var(--accent-text); transform: translateY(-72%) rotate(-45deg); }
+
+/* Preview & export: Document tab extras */
+.segmented.wide { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-top: 4px; }
+.segmented.wide button { min-width: 0; }
+#expPdfFrame { flex: 1; width: 100%; border: 0; background: var(--surface2); }
+#expSizes button { margin-top: 4px; }
+.sizelist { list-style: none; margin: 8px 0 0; padding: 0; }
+.sizelist li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 5px 0; border-top: 1px solid var(--border); font-size: var(--fs-sm); }
+.sizelist li:first-child { border-top: 0; }
+.sizelist small { grid-column: 1 / -1; color: var(--warn); }
+.exp-foot { flex-wrap: wrap; }
+.exp-foot .fsep { width: 1px; align-self: stretch; margin: 2px 4px; background: var(--border); }
+#expSizes { display: flex; flex-direction: column; align-items: flex-start; }

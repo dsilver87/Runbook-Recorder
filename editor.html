@@ -196,7 +196,19 @@
           <div class="srow2"><div class="st"><b>Screenshots</b><span class="hint">Turn off for a text-only guide.</span></div><div class="segmented" data-for="eoShots" role="group" aria-label="Screenshots"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="eoShots" checked hidden></div>
           <div class="srow2"><div class="st"><b>Step links</b><span class="hint">Show the page address on steps where it is switched on.</span></div><div class="segmented" data-for="eoLinks" role="group" aria-label="Step links"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="eoLinks" checked hidden></div>
           <div class="srow2"><div class="st"><b>Step numbers on screenshots</b><span class="hint">Same as Step badges in the editor.</span></div><div class="segmented" data-for="eoBadges" role="group" aria-label="Step numbers on screenshots"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="eoBadges" hidden></div>
-          <p class="hint">These apply to every download on this tab. Image sizes and Markdown options are in <a href="#" class="inl" id="eoSettings">Save &amp; export settings</a>.</p>
+          <div class="fld" id="expViewRow" hidden>Preview as
+            <div class="segmented wide" data-for="expPdfView" role="group" aria-label="Preview as"><button type="button" data-v="0">Web page</button><button type="button" data-v="1">PDF pages</button></div>
+            <span class="hint">PDF pages shows where the pages break.</span>
+            <input type="checkbox" id="expPdfView" hidden>
+          </div>
+          <label class="fld">Image size
+            <select id="eoMax"><option value="0">Original size</option><option value="1600">Up to 1600 px wide</option><option value="1200">Up to 1200 px wide</option><option value="800">Up to 800 px wide</option></select>
+          </label>
+          <div class="fld" id="expSizes">File sizes
+            <button type="button" id="sizeBtn">Check file sizes</button>
+            <ul id="sizeList" class="sizelist" hidden></ul>
+          </div>
+          <p class="hint">These apply to every download on this tab. Markdown and other options are in <a href="#" class="inl" id="eoSettings">Save &amp; export settings</a>.</p>
         </div>
         <div id="expVidOpts" hidden>
           <p class="hint" id="vidIntroTxt">A slideshow video: a title card, then each step's screenshot with a caption, and your narration where you recorded it. <b id="vidFmt"></b></p>
@@ -252,6 +264,7 @@
       <div class="exp-prev">
         <div id="expDocPane" class="exp-pane">
           <iframe id="expDoc" sandbox title="Document preview"></iframe>
+          <iframe id="expPdfFrame" title="PDF page preview" hidden></iframe>
           <p id="expDocBusy" class="exp-busy hint" hidden>Building the preview…</p>
         </div>
         <div id="expSnowPane" class="exp-pane" hidden>
@@ -277,6 +290,11 @@
     <div class="exp-foot" id="expDocFoot">
       <span id="expMsg" class="hint"></span>
       <span class="spacer"></span>
+      <button type="button" id="expCopyMd" title="Copy the guide as Markdown text. Screenshots are not part of the text.">Copy Markdown</button>
+      <button type="button" id="expCopyRich" title="Copy the guide with its screenshots, to paste into Word, Confluence or Loop">Copy with images</button>
+      <span class="fsep" aria-hidden="true"></span>
+      <button type="button" id="expSave" title="Save as Markdown with images to your save folder (change it in Settings)">Save to folder</button>
+      <span class="fsep" aria-hidden="true"></span>
       <button type="button" id="expHtml">Web page (.html)</button>
       <button type="button" id="expPdf">PDF</button>
       <button type="button" id="expDocx">Word (.docx)</button>
@@ -379,6 +397,10 @@
         </label>
         <div class="srow2"><div class="st"><b>Add YAML front matter</b><span class="hint">Title, system, tags and date.</span></div><div class="segmented" data-for="expFront" role="group" aria-label="Add YAML front matter"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expFront" hidden></div>
 
+      </section>
+      <section class="grp">
+      <h4>Page addresses</h4>
+        <div class="srow2"><div class="st"><b>Leave page addresses out of every export</b><span class="hint">Overrides the per-step setting, so no web address can reach a guide you share. Backups and editable recording files keep them.</span></div><div class="segmented" data-for="expNoUrls" role="group" aria-label="Leave page addresses out of every export"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expNoUrls" hidden></div>
       </section>
       <section class="grp">
       <h4>Screenshots (all exports)</h4>
