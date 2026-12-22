@@ -59,7 +59,25 @@ export async function stepFrame(W, H, slide, mode) {
   const barH = mode === 'none' ? 0 : Math.round(H * (mode === 'full' ? 0.2 : 0.12));
   const pad = Math.round(H * 0.03);
   const co = slide.callout || null;
-  const coH = co ? Math.round(H * 0.075) : 0;
+  // The note keeps its line breaks: each line is wrapped on its own, up to 5 lines in all
+  const coBase = Math.round(H * 0.075), cf = Math.round(coBase * 0.4), lineH = Math.round(cf * 1.4);
+  let coLines = [], coLw = 0;
+  if (co) {
+    g.font = `700 ${cf}px system-ui, Helvetica, Arial, sans-serif`;
+    coLw = g.measureText(co.label.toUpperCase()).width;
+    g.font = `${cf}px system-ui, Helvetica, Arial, sans-serif`;
+    const textW = W - (pad + 8) - coLw - pad * 2 - 14, MAXL = 5;
+    const src = String(co.text || '').split(/\r?\n/).map(plain).filter(Boolean);
+    let cut = false;
+    for (const t of (src.length ? src : [''])) {
+      const room = MAXL - coLines.length;
+      if (room <= 0) { cut = true; break; }
+      const w = wrapLines(g, t, textW, Math.min(2, room));
+      coLines.push(...(w.length ? w : ['']));
+    }
+    if (cut && coLines.length) { const i = coLines.length - 1; if (!coLines[i].endsWith('…')) coLines[i] = coLines[i].replace(/\s*\S*$/, '') + '…'; }
+  }
+  const coH = co ? Math.max(coBase, coLines.length * lineH + Math.round(cf * 0.9)) : 0;
   const img = await slide.getCanvas();
   if (img) {
     const boxW = W - pad * 2, boxH = H - barH - coH - pad * 2;
@@ -76,15 +94,14 @@ export async function stepFrame(W, H, slide, mode) {
     const y0 = H - barH - coH;
     g.fillStyle = co.bg; g.fillRect(0, y0, W, coH);
     g.fillStyle = co.color; g.fillRect(0, y0, Math.round(H * 0.008) + 3, coH);
-    const f = Math.round(coH * 0.4);
+    const f = cf;
     g.font = `700 ${f}px system-ui, Helvetica, Arial, sans-serif`;
     g.textBaseline = 'middle';
     const label = co.label.toUpperCase();
-    const lx = pad + 8;
-    g.fillStyle = co.color; g.fillText(label, lx, y0 + coH / 2);
-    const lw = g.measureText(label).width;
+    const lx = pad + 8, top = y0 + Math.round((coH - coLines.length * lineH) / 2) + Math.round(lineH / 2);
+    g.fillStyle = co.color; g.fillText(label, lx, top);
     g.fillStyle = '#1d2433'; g.font = `${f}px system-ui, Helvetica, Arial, sans-serif`;
-    g.fillText(wrapLines(g, plain(co.text), W - lx - lw - pad * 2 - 14, 1)[0] || '', lx + lw + 14, y0 + coH / 2);
+    coLines.forEach((l, i) => g.fillText(l, lx + coLw + 14, top + i * lineH));
     g.textBaseline = 'alphabetic';
   }
   if (barH) {

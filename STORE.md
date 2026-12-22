@@ -32,7 +32,7 @@ EXPORT
 • Markdown (Obsidian or standard), PDF, Word, a single web page, a slideshow video or an animated GIF
 • ServiceNow and Microsoft Loop / Copilot-ready text
 • Save straight to a folder on your computer
-• Preview the guide as a web page or as real PDF pages before you download it, and check each file's size first
+• Preview the guide as a web page or in print layout (real PDF pages) before you download it, and check each file's size first
 • Copy the guide as Markdown, or with its screenshots to paste into Confluence, Word or Loop
 • Choose an image size, and leave page addresses out of every export if you prefer
 • Save one recording as an editable file that a colleague can import and keep working on
