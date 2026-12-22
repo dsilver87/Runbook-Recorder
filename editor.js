@@ -950,7 +950,7 @@ function buildImageUi(card, step) {
       remember();
     },
   });
-  delBtn = h('button', { class: 'danger', disabled: true, title: 'Delete selected (Delete key)', onclick: () => deleteSelected() }, 'Delete selected');
+  delBtn = h('button', { class: 'danger', disabled: true, title: 'Delete the selected annotation (Delete key)', onclick: () => deleteSelected() }, 'Delete annotation');
   colorDot = h('span', { class: 'dot' });
   colorBtn = h('button', {
     class: 'colorbtn', title: 'Custom colour: colour square, HEX, RGB and HSL boxes',
@@ -1143,6 +1143,13 @@ async function addBelow(cur) {
 }
 
 async function removeStep(step) {
+  await dropStep(step);
+  renderAll();
+  commit('Delete step');
+}
+
+// Removes one step from the guide and the database. The caller re-renders and records the undo point.
+async function dropStep(step) {
   const nextStep = steps[steps.indexOf(step) + 1];
   if (sectionOf(step) && nextStep && !sectionOf(nextStep)) { nextStep.section = step.section; await db.putStep(nextStep); } // the heading moves to the next step
   deletedIds.add(step.id);
@@ -1154,9 +1161,17 @@ async function removeStep(step) {
   const bmp = previews.get(step.id);
   if (bmp) bmp.close();
   previews.delete(step.id);
-  renderAll();
-  commit('Delete step');
 }
+
+$('#mbDel').addEventListener('click', async () => {
+  const list = pickedSteps();
+  if (!list.length) return;
+  for (const s of list) await dropStep(s);
+  selected.clear();
+  renderAll();
+  commit(`Delete ${list.length} step${list.length === 1 ? '' : 's'}`);
+  setStatus(`Deleted ${list.length} step${list.length === 1 ? '' : 's'}. Use Undo to bring ${list.length === 1 ? 'it' : 'them'} back.`);
+});
 
 // ---------- merge steps ----------
 const selected = new Set();
