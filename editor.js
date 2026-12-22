@@ -2364,6 +2364,7 @@ async function openExport(tab) {
   $('#copPrompt').value = cop.prompt || COP_DEFAULT;
   $('#copNarr').checked = cop.narr !== false;
   $('#copMsg').textContent = '';
+  syncSegs();
   if (!$('#expDlg').open) $('#expDlg').showModal();
   setExpTab(tab || 'doc');
 }
@@ -2745,7 +2746,7 @@ async function openAppSettings(tab) {
   if (!$('#appDlg').open) $('#appDlg').showModal();
 }
 $('#setTabs').addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button[data-t]'); if (b) setSettingsTab(b.dataset.t); });
-$('#eoSettings').addEventListener('click', () => openAppSettings('export'));
+$('#eoSettings').addEventListener('click', (e) => { e.preventDefault(); openAppSettings('export'); });
 // Accent colour: pick a preset or your own. It shows at once; Save keeps it and Cancel puts the saved one back.
 let accentSaved = null, accentPick = null;
 function drawSwatches() {
@@ -3337,12 +3338,12 @@ const folderApi = typeof window.showDirectoryPicker === 'function';
 
 // On/Off switches in Settings drive the hidden checkbox with the same id, so the rest of the code is unchanged
 function syncSegs() {
-  document.querySelectorAll('#appDlg .segmented[data-for]').forEach((g) => {
-    const on = $('#' + g.dataset.for).checked;
-    g.querySelectorAll('button').forEach((b) => { const v = (b.dataset.v === '1') === on; b.classList.toggle('on', v); b.setAttribute('aria-pressed', String(v)); });
+  document.querySelectorAll('.segmented[data-for]').forEach((g) => {
+    const cb = $('#' + g.dataset.for), on = cb.checked;
+    g.querySelectorAll('button').forEach((b) => { const v = (b.dataset.v === '1') === on; b.classList.toggle('on', v); b.setAttribute('aria-pressed', String(v)); b.disabled = cb.disabled; });
   });
 }
-document.querySelectorAll('#appDlg .segmented[data-for]').forEach((g) => g.addEventListener('click', (e) => {
+document.querySelectorAll('.segmented[data-for]').forEach((g) => g.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   const cb = $('#' + g.dataset.for);
   cb.checked = b.dataset.v === '1';

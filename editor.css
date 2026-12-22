@@ -535,3 +535,15 @@ dialog[open] { animation: rrFade .16s ease-out; }
 #appDlg .set-panes::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 8px; }
 #appDlg .set-panes::-webkit-scrollbar-thumb:hover { background: var(--faint); }
 @supports not selector(::-webkit-scrollbar) { #appDlg .set-panes { scrollbar-width: thin; scrollbar-color: var(--border2) transparent; } }
+
+/* Export preview: switch rows, inline link, Close always in the same place */
+#expDlg .srow2 { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); }
+#expDlg .srow2:first-child { border-top: 0; }
+#expDlg .srow2 .st { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--text); }
+#expDlg .srow2 .st b { font-weight: 600; }
+#expDlg .srow2 .st .hint { margin: 0; font-size: 11px; }
+#expDlg .segmented button { height: 26px; min-width: 40px; padding: 0 8px; font-size: var(--fs-sm); }
+#expDlg .segmented button.on { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+a.inl { color: var(--accent-text); text-decoration: underline; cursor: pointer; }
+.exp-foot > button:last-child { margin-left: 4px; }
+a.inl { display: inline !important; width: auto; }
