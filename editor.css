@@ -664,3 +664,8 @@ a.inl { display: inline !important; width: auto; }
 
 #appDlg .srow2 input[type=text] { width: 150px; flex: none; margin: 0; }
 #appDlg .srow2 #expStyle, #appDlg .srow2 #expCallout { width: 150px; }
+
+#expDlg .srow2.sub { margin-top: -6px; padding-left: 12px; border-left: 2px solid var(--border); }
+.srow2.sub .st { font-size: 12px; color: var(--text2); }
+#expDlg .srow2.sub select { flex: none; width: 104px; }
+.srow2.sub .st { white-space: nowrap; }

@@ -222,15 +222,13 @@
           <label class="fld" id="vidResRow">Size
             <select id="vidRes"><option value="720">1280 x 720 (HD)</option><option value="1080">1920 x 1080 (Full HD)</option></select>
           </label>
-          <label class="fld" id="vidNoteSpdRow">Callout slide speed
-            <select id="vidNoteSpd"><option value="fast">Fast</option><option value="normal">Normal</option><option value="slow">Slow</option></select>
-          </label>
           <label class="fld">Captions
             <select id="vidCap"><option value="title">Step number and title</option><option value="full">Step number, title and text</option><option value="none">None</option></select>
           </label>
           <label class="fld">Seconds per step without narration <input id="vidSecs" type="number" min="1" max="30" step="1"></label>
           <div class="srow2"><div class="st"><b>Title card</b><span class="hint">A title slide at the start.</span></div><div class="segmented" data-for="vidIntro" role="group" aria-label="Title card"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="vidIntro" hidden></div>
           <div class="srow2"><div class="st"><b>Callouts on their own slide</b><span class="hint">Callouts of 3+ lines get a slide first.</span></div><div class="segmented" data-for="vidNotes" role="group" aria-label="Callouts on their own slide"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="vidNotes" hidden></div>
+          <div class="srow2 sub" id="vidNoteSpdRow"><div class="st"><span>Slide speed</span></div><select id="vidNoteSpd"><option value="fast">Fast</option><option value="normal">Normal</option><option value="slow">Slow</option></select></div>
           <div class="srow2" id="vidAudioRow"><div class="st"><b>Narration audio</b><span class="hint">Play what you said while recording.</span></div><div class="segmented" data-for="vidAudio" role="group" aria-label="Narration audio"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="vidAudio" hidden></div>
         </div>
         <div id="expSnowOpts" hidden>
