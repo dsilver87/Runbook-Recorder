@@ -214,3 +214,115 @@ export async function exportVideo(cfg) {
   });
   return done;
 }
+
+// ---------- Animated GIF (silent): our own small encoder, nothing is uploaded ----------
+// Median-cut palette per frame (so every screenshot keeps its own colours) + LZW, written as GIF89a.
+function medianCut(img, maxColors) {
+  const d = img.data, hist = new Uint32Array(32768);
+  for (let i = 0; i < d.length; i += 4) hist[((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3)]++;
+  const cols = [];
+  for (let k = 0; k < 32768; k++) if (hist[k]) cols.push({ k, r: k >> 10, g: (k >> 5) & 31, b: k & 31, n: hist[k] });
+  let boxes = [cols];
+  while (boxes.length < maxColors) {
+    let bi = -1, best = 1;
+    boxes.forEach((b, i) => { if (b.length > best) { best = b.length; bi = i; } });
+    if (bi < 0) break;
+    const b = boxes[bi];
+    const rng = (ch) => { let lo = 31, hi = 0; for (const c of b) { if (c[ch] < lo) lo = c[ch]; if (c[ch] > hi) hi = c[ch]; } return hi - lo; };
+    const rr = rng('r'), rg = rng('g'), rb = rng('b');
+    const ch = rr >= rg && rr >= rb ? 'r' : rg >= rb ? 'g' : 'b';
+    b.sort((x, y) => x[ch] - y[ch]);
+    let tot = 0; for (const c of b) tot += c.n;
+    let acc = 0, cut = 1;
+    for (let i = 0; i < b.length - 1; i++) { acc += b[i].n; cut = i + 1; if (acc >= tot / 2) break; }
+    boxes.splice(bi, 1, b.slice(0, cut), b.slice(cut));
+  }
+  const pal = new Uint8Array(256 * 3);
+  boxes.forEach((b, i) => {
+    let r = 0, g = 0, bl = 0, n = 0;
+    for (const c of b) { r += c.r * c.n; g += c.g * c.n; bl += c.b * c.n; n += c.n; }
+    const q = (v) => { const x = Math.round(v / n); return (x << 3) | (x >> 2); };
+    pal[i * 3] = q(r); pal[i * 3 + 1] = q(g); pal[i * 3 + 2] = q(bl);
+  });
+  return { pal, count: boxes.length };
+}
+function indexFrame(img, pal, count) {
+  const d = img.data, out = new Uint8Array(img.width * img.height), lut = new Int16Array(32768).fill(-1);
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+    const k = ((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3);
+    let v = lut[k];
+    if (v < 0) {
+      const r = (d[i] >> 3 << 3) | 4, g = (d[i + 1] >> 3 << 3) | 4, b = (d[i + 2] >> 3 << 3) | 4;
+      let bd = 1e9; v = 0;
+      for (let j = 0; j < count; j++) {
+        const dr = pal[j * 3] - r, dg = pal[j * 3 + 1] - g, db = pal[j * 3 + 2] - b, dd = dr * dr + dg * dg + db * db;
+        if (dd < bd) { bd = dd; v = j; }
+      }
+      lut[k] = v;
+    }
+    out[p] = v;
+  }
+  return out;
+}
+function lzwEncode(idx) {
+  const out = [], CLEAR = 256, EOI = 257;
+  let cur = 0, shift = 0, size = 9, next = 258, table = new Map();
+  let block = [];
+  const putByte = (b) => { block.push(b); if (block.length === 255) { out.push(255, ...block); block = []; } };
+  const emit = (code) => { cur |= code << shift; shift += size; while (shift >= 8) { putByte(cur & 255); cur >>= 8; shift -= 8; } };
+  emit(CLEAR);
+  let prefix = idx[0];
+  for (let i = 1; i < idx.length; i++) {
+    const k = idx[i], key = (prefix << 8) | k, hit = table.get(key);
+    if (hit !== undefined) { prefix = hit; continue; }
+    emit(prefix);
+    if (next === 4096) { emit(CLEAR); table = new Map(); next = 258; size = 9; }
+    else { if (next >= (1 << size)) size++; table.set(key, next++); }
+    prefix = k;
+  }
+  emit(prefix);
+  if (next < 4096 && next >= (1 << size)) size++;
+  emit(EOI);
+  if (shift > 0) putByte(cur & 255);
+  if (block.length) out.push(block.length, ...block);
+  out.push(0);
+  return new Uint8Array(out);
+}
+
+/** cfg: as exportVideo, plus width (height follows 16:9). Resolves { blob, ext: 'gif', seconds }. */
+export async function exportGif(cfg) {
+  const W = Math.max(320, Math.round(cfg.width || 800)), H = Math.round(W * 9 / 16);
+  const per = Math.max(1, Number(cfg.secondsPerStep) || 4);
+  const mode = cfg.captions || 'title';
+  const items = [];
+  if (cfg.intro) items.push({ kind: 'intro', dur: 2.5 });
+  for (const s of cfg.slides) items.push({ kind: 'step', slide: s, dur: per });
+  const parts = [];
+  const u16 = (v) => [v & 255, (v >> 8) & 255];
+  parts.push(new Uint8Array([71, 73, 70, 56, 57, 97, ...u16(W), ...u16(H), 0x70, 0, 0]));
+  parts.push(new Uint8Array([0x21, 0xFF, 11, 78, 69, 84, 83, 67, 65, 80, 69, 50, 46, 48, 3, 1, 0, 0, 0])); // loop forever
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  let total = 0;
+  for (let i = 0; i < items.length; i++) {
+    if (cfg.signal && cfg.signal.aborted) throw new Error('cancelled');
+    if (cfg.onProgress) cfg.onProgress(i / items.length, `frame ${i + 1} of ${items.length}`);
+    await new Promise((r) => setTimeout(r, 0)); // let the page breathe and the progress bar move
+    const it = items[i];
+    const f = it.kind === 'intro' ? introFrame(W, H, cfg.title, cfg.subtitle) : await stepFrame(W, H, it.slide, mode);
+    g.fillStyle = BG; g.fillRect(0, 0, W, H); g.drawImage(f, 0, 0, W, H);
+    const img = g.getImageData(0, 0, W, H);
+    const { pal, count } = medianCut(img, 256);
+    const idx = indexFrame(img, pal, count);
+    const delay = Math.min(65535, Math.round(it.dur * 100));
+    parts.push(new Uint8Array([0x21, 0xF9, 4, 0x00, ...u16(delay), 0, 0]));
+    parts.push(new Uint8Array([0x2C, 0, 0, 0, 0, ...u16(W), ...u16(H), 0x87]));
+    parts.push(pal);
+    parts.push(new Uint8Array([8]));
+    parts.push(lzwEncode(idx));
+    total += it.dur;
+  }
+  parts.push(new Uint8Array([0x3B]));
+  if (cfg.onProgress) cfg.onProgress(1, 'done');
+  return { blob: new Blob(parts, { type: 'image/gif' }), ext: 'gif', seconds: total };
+}

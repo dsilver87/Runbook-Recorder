@@ -7,7 +7,7 @@ import { buildPdf } from './pdf.js';
 import { buildSnowHtml, buildPageHtml, snowFile } from './snow.js';
 import { calloutOf, calloutKey, CALLOUTS } from './callouts.js';
 import { buildDocx } from './docx.js';
-import { exportVideo, pickVideoMime, introFrame, stepFrame } from './video.js';
+import { exportVideo, exportGif, pickVideoMime, introFrame, stepFrame } from './video.js';
 import { openPicker } from './colorpicker.js';
 import { micButton, setDictation, getDictation, dictationSupported } from './dictate.js';
 
@@ -2152,7 +2152,15 @@ $('#snowFile').addEventListener('click', async () => {
 $('#snowClose').addEventListener('click', () => $('#expDlg').close());
 
 // ---------- video export ----------
-let vid = { res: '720', captions: 'title', secs: 4, intro: true, audio: true };
+let vid = { res: '720', captions: 'title', secs: 4, intro: true, audio: true, kind: 'video', gifW: '800' };
+const isGif = () => $('#vidKind').value === 'gif';
+function vidKindUi() {
+  const gif = isGif();
+  $('#gifWRow').hidden = !gif; $('#vidResRow').hidden = gif; $('#vidAudioRow').hidden = gif;
+  $('#vidIntroTxt').firstChild.textContent = gif ? 'A silent animated GIF: a title card, then each step\'s screenshot with a caption. Good for pasting where video won\'t play. ' : 'A slideshow video: a title card, then each step\'s screenshot with a caption, and your narration where you recorded it. ';
+  $('#vidFmt').hidden = gif;
+  if (!($('#vidGo').dataset.busy)) $('#vidGo').textContent = gif ? 'Create GIF' : 'Create video';
+}
 let vidAbort = null;
 
 async function videoCanvas(list, i) {
@@ -2166,37 +2174,41 @@ async function videoCanvas(list, i) {
 
 function vidDuration() {
   const per = Math.max(1, Number($('#vidSecs').value) || 4);
-  const useAudio = $('#vidAudio').checked;
+  const useAudio = $('#vidAudio').checked && !isGif();
   let t = $('#vidIntro').checked ? 2.5 : 0;
   for (const s of exportSteps()) t += useAudio && s.audio ? Math.max(2, (s.audioMs || 0) / 1000 + 0.6) : per;
   return t;
 }
 function vidInfo() {
   const t = Math.round(vidDuration());
+  if (isGif()) { const n = exportSteps().length + ($('#vidIntro').checked ? 1 : 0); $('#vidInfo').textContent = `${n} frame${n === 1 ? '' : 's'}, about ${Math.floor(t / 60)}:${pad(t % 60)} when played. No sound. It is built in a few seconds. File size depends on your screenshots, and a narrower width makes it smaller.`; return; }
   const n = exportSteps().filter((s) => s.audio).length;
   $('#vidInfo').textContent = `About ${Math.floor(t / 60)}:${pad(t % 60)} long. It is recorded in real time, so exporting takes about that long; keep this tab in front. ${n ? `${n} of ${steps.length} steps have narration.` : 'No narration recorded for this guide, so each step shows for the set time.'}`;
 }
 
 for (const id of ['vidSecs', 'vidIntro', 'vidAudio']) $('#' + id).addEventListener('input', vidInfo);
+$('#vidKind').addEventListener('change', () => { vidKindUi(); if (expTab === 'vid') buildVidPreview(); });
 
 $('#vidClose').addEventListener('click', () => { if (vidAbort) vidAbort.abort(); $('#expDlg').close(); });
 $('#vidGo').addEventListener('click', async () => {
   if (vidAbort) { vidAbort.abort(); return; }
-  vid = { res: $('#vidRes').value, captions: $('#vidCap').value, secs: Math.max(1, Number($('#vidSecs').value) || 4), intro: $('#vidIntro').checked, audio: $('#vidAudio').checked };
+  vid = { res: $('#vidRes').value, captions: $('#vidCap').value, secs: Math.max(1, Number($('#vidSecs').value) || 4), intro: $('#vidIntro').checked, audio: $('#vidAudio').checked, kind: $('#vidKind').value, gifW: $('#gifW').value };
   await db.setMeta('vid', vid);
   const d = session.doc || {};
   const h720 = vid.res === '1080' ? 1080 : 720;
   vidAbort = new AbortController();
-  $('#vidGo').textContent = 'Cancel';
+  $('#vidGo').textContent = 'Cancel'; $('#vidGo').dataset.busy = '1';
   $('#vidClose').disabled = true;
   $('#vidProg').hidden = false; $('#vidProg').value = 0;
   $('#vidMsg').textContent = 'Preparing…';
   try {
-    const res = await exportVideo({
+    const gif = vid.kind === 'gif';
+    const res = await (gif ? exportGif : exportVideo)({
+      width: gif ? Number(vid.gifW) || 800 : undefined,
       title: session.name, subtitle: [oneLine(d.system), oneLine(d.description).replace(/[*_`~]/g, '').slice(0, 140)].filter(Boolean).join('  -  '),
-      width: Math.round(h720 * 16 / 9), height: h720, secondsPerStep: vid.secs, captions: vid.captions, intro: vid.intro, withAudio: vid.audio,
+      ...(gif ? {} : { width: Math.round(h720 * 16 / 9), height: h720 }), secondsPerStep: vid.secs, captions: vid.captions, intro: vid.intro, withAudio: vid.audio,
       slides: exportSteps().map((s, i, all) => ({ n: i + 1, title: s.title, text: s.text, callout: calloutOf(s), audio: s.audio || null, getCanvas: () => videoCanvas(all, i) })),
-      onProgress: (f, label) => { $('#vidProg').value = f; $('#vidMsg').textContent = `Recording ${label}… ${Math.round(f * 100)}%${document.hidden ? ' (bring this tab to the front!)' : ''}`; },
+      onProgress: (f, label) => { $('#vidProg').value = f; $('#vidMsg').textContent = `${gif ? 'Building' : 'Recording'} ${label}… ${Math.round(f * 100)}%${!gif && document.hidden ? ' (bring this tab to the front!)' : ''}`; },
       signal: vidAbort.signal,
     });
     const url = URL.createObjectURL(res.blob);
@@ -2207,10 +2219,10 @@ $('#vidGo').addEventListener('click', async () => {
     setTimeout(() => URL.revokeObjectURL(url), 20000);
     $('#vidMsg').textContent = `Done: ${(res.blob.size / 1048576).toFixed(1)} MB ${res.ext.toUpperCase()} downloaded.`;
   } catch (e) {
-    $('#vidMsg').textContent = e.message === 'cancelled' ? 'Cancelled.' : `Video export failed: ${e.message}`;
+    $('#vidMsg').textContent = e.message === 'cancelled' ? 'Cancelled.' : `${vid.kind === 'gif' ? 'GIF' : 'Video'} export failed: ${e.message}`;
   } finally {
     vidAbort = null;
-    $('#vidGo').textContent = 'Create video';
+    delete $('#vidGo').dataset.busy; vidKindUi();
     $('#vidClose').disabled = false;
     $('#vidProg').hidden = true;
   }
@@ -2257,7 +2269,7 @@ const docPreviewSoon = () => { clearTimeout(expTimer); expTimer = setTimeout(bui
 // Video preview: the same frames the export draws, shown as a slideshow
 function planVideo() {
   const per = Math.max(1, Number($('#vidSecs').value) || 4);
-  const useAudio = $('#vidAudio').checked;
+  const useAudio = $('#vidAudio').checked && !isGif();
   const plan = [];
   let t = 0;
   if ($('#vidIntro').checked) { plan.push({ kind: 'intro', title: 'Title card', start: t, dur: 2.5 }); t += 2.5; }
@@ -2316,7 +2328,7 @@ async function playFrom(i) {
   await showFrame(i);
   if (!expPlaying) return;
   const it = expPlan[expIdx];
-  if ($('#vidAudio').checked && it.kind === 'step' && it.slide.audio) {
+  if ($('#vidAudio').checked && !isGif() && it.kind === 'step' && it.slide.audio) {
     try { const url = URL.createObjectURL(it.slide.audio); expAudio = new Audio(url); expAudio.onended = () => URL.revokeObjectURL(url); expAudio.play().catch(() => {}); } catch (e) { /* no audio */ }
   }
   const t0 = performance.now();
@@ -2350,9 +2362,10 @@ async function openExport(tab) {
   $('#vidFmt').textContent = !fmt ? 'This browser cannot record video.' : fmt.startsWith('video/mp4') ? 'Format: MP4.' : 'Format: WebM (MP4 isn\'t available in this browser).';
   $('#vidRes').value = vid.res; $('#vidCap').value = vid.captions; $('#vidSecs').value = vid.secs;
   $('#vidIntro').checked = vid.intro;
+  $('#vidKind').value = vid.kind === 'gif' ? 'gif' : 'video'; $('#gifW').value = String(vid.gifW || '800'); vidKindUi();
   const anyAudio = exportSteps().some((s) => s.audio);
   $('#vidAudio').checked = vid.audio && anyAudio; $('#vidAudio').disabled = !anyAudio;
-  $('#vidGo').disabled = !fmt || !exportSteps().length;
+  $('#vidGo').disabled = (!fmt && !isGif()) || !exportSteps().length;
   $('#vidProg').hidden = true; $('#vidMsg').textContent = '';
   snow = { ...snow, ...((await db.getMeta('snow')) || {}) };
   $('#snowShots').checked = snow.shots !== false;
