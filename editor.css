@@ -655,3 +655,10 @@ a.inl { display: inline !important; width: auto; }
 .srow2 .swatches .sw.add { background: var(--surface2); border: 2px dashed var(--border2); color: var(--muted); font-size: 15px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
 .srow2 .swatches .sw.add:hover:not(:disabled) { background: var(--hover); border-color: var(--accent-line); }
 .srow2 .swatches .sw.add:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Export preview footer: Copy and Download menus open upwards */
+.exp-foot .dd { position: relative; }
+.exp-foot .ddmenu.up { top: auto; bottom: calc(100% + 6px); left: 0; right: auto; min-width: 230px; }
+.exp-foot .ddmenu.up.right { left: auto; right: 0; }
+.exp-foot .ddmenu button { width: 100%; justify-content: flex-start; text-align: left; height: auto; padding: 7px 10px; background: none; border-color: transparent; }
+.exp-foot .ddmenu button:hover { background: var(--hover); }

@@ -1715,6 +1715,18 @@ chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.ti
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
 }
 
+// Copy and Download menus in the export preview footers
+for (const [bid, did] of [['#expCopyBtn', '#expCopyDd'], ['#expDlBtn', '#expDlDd'], ['#copDlBtn', '#copDlDd']]) {
+  const btn = $(bid), dd = $(did), menu = dd.querySelector('.ddmenu');
+  const setOpen = (open) => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); const was = menu.hidden; for (const m of document.querySelectorAll('.exp-foot .ddmenu')) m.hidden = true; setOpen(was); });
+  menu.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setTimeout(() => setOpen(false), 0); });
+  document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest(did)) setOpen(false); });
+  window.addEventListener('blur', () => { if (!menu.hidden) setOpen(false); }); // a click inside the preview frame moves focus away
+  dd.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); e.stopPropagation(); setOpen(false); btn.focus(); } });
+}
+$('#expRunbook').addEventListener('click', () => $('#recFileBtn').click());
+
 {
   const btn = $('#moreBtn'), menu = $('#moreMenu');
   const setOpen = (open) => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
