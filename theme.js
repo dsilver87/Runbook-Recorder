@@ -22,10 +22,36 @@
     var c = [1, 3, 5].map(function (i) { var v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.35 ? '#0b1220' : '#ffffff';
   }
+  // Secondary colour, used only for the section headings and the Section bar. Hand-picked for each preset; a custom accent
+  // gets its hue turned about 150 degrees. The text shades are darkened (light theme) or lightened (dark theme) until they read clearly.
+  var PAIRS = { '#3b82f6': '#d6336c', '#8b5cf6': '#0f9e92', '#ec4899': '#0f9e92', '#ef4444': '#4f63d8', '#f59e0b': '#2f6fd0', '#22c55e': '#7c5ce0' };
+  function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
+  function hexOf(c) { return '#' + c.map(function (v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }).join(''); }
+  function lum(c) { var l = c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; }
+  function contrast(a, b) { var x = lum(a), y = lum(b); if (x < y) { var t = x; x = y; y = t; } return (x + 0.05) / (y + 0.05); }
+  function toward(c, t, k) { return c.map(function (v, i) { return v + (t[i] - v) * k; }); }
+  function secondaryBase(h) {
+    if (PAIRS[h]) return PAIRS[h];
+    var c = rgb(h).map(function (v) { return v / 255; }), mx = Math.max.apply(0, c), mn = Math.min.apply(0, c), l = (mx + mn) / 2, d = mx - mn, hue = 0, sat = 0;
+    if (d) {
+      sat = d / (1 - Math.abs(2 * l - 1));
+      hue = mx === c[0] ? ((c[1] - c[2]) / d) % 6 : mx === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4;
+    }
+    hue = ((hue * 60 + 150) % 360 + 360) % 360; sat = Math.max(0.5, Math.min(0.7, sat)); l = 0.5;
+    var q = sat * (1 - Math.abs(2 * l - 1)), x = q * (1 - Math.abs((hue / 60) % 2 - 1)), m = l - q / 2, r = [[q, x, 0], [x, q, 0], [0, q, x], [0, x, q], [x, 0, q], [q, 0, x]][Math.floor(hue / 60) % 6];
+    return hexOf(r.map(function (v) { return (v + m) * 255; }));
+  }
+  function secondaryCss(h) {
+    var base = secondaryBase(h), c = rgb(base), light = c, dark = toward(c, [255, 255, 255], 0.3), k;
+    for (k = 0; k < 40 && contrast(light, [255, 255, 255]) < 4.8; k++) light = toward(light, [0, 0, 0], 0.03);
+    for (k = 0; k < 30 && contrast(dark, [28, 32, 39]) < 5.5; k++) dark = toward(dark, [255, 255, 255], 0.03);
+    return { l: '--accent2:' + base + ';--accent2-text:' + hexOf(light) + ';', d: '--accent2:' + hexOf(dark) + ';--accent2-text:' + hexOf(dark) + ';' };
+  }
   function accentCss(hex) {
     var h = cleanAccent(hex); if (!h) return '';
-    var light = '--accent:' + h + ';--on-accent:' + onAccent(h) + ';--accent-text:color-mix(in srgb,' + h + ' 62%,#000);--accent-line:color-mix(in srgb,' + h + ' 80%,#000);--accent-soft:color-mix(in srgb,' + h + ' 16%,transparent);--accent-tint:color-mix(in srgb,' + h + ' 10%,#fff);',
-      dark = '--accent-text:color-mix(in srgb,' + h + ' 70%,#fff);--accent-line:' + h + ';--accent-soft:color-mix(in srgb,' + h + ' 20%,transparent);--accent-tint:color-mix(in srgb,' + h + ' 16%,#14171c);';
+    var sec = secondaryCss(h);
+    var light = sec.l + '--accent:' + h + ';--on-accent:' + onAccent(h) + ';--accent-text:color-mix(in srgb,' + h + ' 62%,#000);--accent-line:color-mix(in srgb,' + h + ' 80%,#000);--accent-soft:color-mix(in srgb,' + h + ' 16%,transparent);--accent-tint:color-mix(in srgb,' + h + ' 10%,#fff);',
+      dark = sec.d + '--accent-text:color-mix(in srgb,' + h + ' 70%,#fff);--accent-line:' + h + ';--accent-soft:color-mix(in srgb,' + h + ' 20%,transparent);--accent-tint:color-mix(in srgb,' + h + ' 16%,#14171c);';
     return ':root:root{' + light + '}:root:root[data-theme=dark]{' + dark + '}';
   }
   function applyAccent(hex) {

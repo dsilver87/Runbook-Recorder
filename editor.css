@@ -182,9 +182,10 @@ a.btn:hover { background: var(--hover); }
 .annbar .fld-inline { display: inline-flex; align-items: center; gap: 5px; color: var(--text2); font-size: 13px; }
 .annbar .fld-inline[hidden], .annbar button[hidden] { display: none; }
 .annbar .tgroup { display: inline-flex; align-items: center; gap: 6px; }
-.secrow { display: flex; gap: 8px; align-items: center; margin: 6px 0 4px; padding: 6px 8px; background: var(--accent-tint); border-left: 4px solid var(--accent-line); border-radius: 6px; }
+.secrow { display: flex; gap: 8px; align-items: center; margin: 6px 0 4px; padding: 6px 8px; background: color-mix(in srgb, var(--accent2) 10%, #fff); border-left: 4px solid var(--accent2); border-radius: 6px; }
+:root[data-theme=dark] .secrow { background: color-mix(in srgb, var(--accent2) 16%, #14171c); }
 .secrow[hidden] { display: none; }
-.secrow .seclabel { font-weight: 600; color: var(--accent-text); font-size: 13px; }
+.secrow .seclabel { font-weight: 600; color: var(--accent2-text); font-size: 13px; }
 .secrow .secin { flex: 1; padding: 5px 8px; border: 1px solid var(--border2); border-radius: 6px; font: 14px system-ui, sans-serif; font-weight: 600; }
 .card.is-hidden { opacity: .62; }
 .card.is-hidden .num::after { content: ''; }
@@ -264,7 +265,8 @@ header #status { text-align: right; }
 .sn { width: 18px; flex: none; text-align: right; color: var(--faint); font-size: 12px; }
 .sth { width: 28px; height: 18px; flex: none; object-fit: cover; border: 1px solid var(--border2); border-radius: 3px; background: var(--surface2); }
 .srow.a .sth { border-color: var(--accent-line); }
-.srow.sec { margin-top: 6px; padding-top: 6px; cursor: pointer; font-size: 10px; color: var(--accent-text); } /* .srow's own size and colour otherwise beat the shared .sec rule */
+.srow.sec { margin-top: 6px; padding-top: 6px; cursor: pointer; font-size: 10px; color: var(--accent2-text); }
+.srow.sec .sl { color: var(--accent2-text); } /* .srow's own size and colour otherwise beat the shared .sec rule */
 .srow.hid { opacity: .55; font-style: italic; }
 .srow.dragging { opacity: .4; }
 .srow.drop-above { box-shadow: inset 0 2px 0 var(--accent); }
@@ -611,3 +613,7 @@ a.inl { display: inline !important; width: auto; }
 .exp-foot { flex-wrap: wrap; }
 .exp-foot .fsep { width: 1px; align-self: stretch; margin: 2px 4px; background: var(--border); }
 #expSizes { display: flex; flex-direction: column; align-items: flex-start; }
+
+/* Secondary colour, for section headings only. theme.js overrides these for every accent except the default cyan. */
+:root { --accent2: #6d4fd6; --accent2-text: #6d4fd6; }
+:root[data-theme=dark] { --accent2: #b9a8ff; --accent2-text: #b9a8ff; }
