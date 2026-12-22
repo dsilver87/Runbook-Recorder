@@ -12,6 +12,9 @@ import { openPicker } from './colorpicker.js';
 import { micButton, setDictation, getDictation, dictationSupported } from './dictate.js';
 
 const $ = (s) => document.querySelector(s);
+const isMac = /Mac/i.test(navigator.platform || navigator.userAgent || '');
+// Shortcut text for tooltips: Ctrl and Alt on Windows and Linux, Cmd and Option on a Mac
+const keyHint = (s) => (isMac ? s.replace(/Ctrl/g, '⌘').replace(/Alt/g, '⌥').replace(/\+(?=[⌘⌥])/g, '').replace(/([⌘⌥])\+/g, '$1') : s);
 const pad = (n) => String(n).padStart(2, '0');
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const slug = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
@@ -386,8 +389,8 @@ function buildCard(step) {
     grip,
     pick,
     h('span', { class: 'num' }, stepLabel(step)),
-    h('button', { class: 'up ico', type: 'button', title: 'Move up', 'aria-label': 'Move up', disabled: i === 0, onclick: () => move(step, -1) }, '↑'),
-    h('button', { class: 'down ico', type: 'button', title: 'Move down', 'aria-label': 'Move down', disabled: i === steps.length - 1, onclick: () => move(step, 1) }, '↓'),
+    h('button', { class: 'up ico', type: 'button', title: `Move up (${keyHint('Alt+↑')})`, 'aria-label': 'Move up', disabled: i === 0, onclick: () => move(step, -1) }, '↑'),
+    h('button', { class: 'down ico', type: 'button', title: `Move down (${keyHint('Alt+↓')})`, 'aria-label': 'Move down', disabled: i === steps.length - 1, onclick: () => move(step, 1) }, '↓'),
     h('span', { class: 'dd' }, moreBtn, moreMenu),
     delBtn,
   );
@@ -2965,7 +2968,10 @@ const sideThumbs = new Map(); // step id -> { blob, url }
 let outlineSig = '';
 let sideDrag = null;
 const sideEl = $('#side');
-const isMac = /Mac/i.test(navigator.platform || navigator.userAgent || '');
+$('#sideFind').title = `Find a recording (${keyHint('Ctrl+K')})`;
+$('#fmtB').title = `Bold (${keyHint('Ctrl+B')})`;
+$('#fmtI').title = `Italic (${keyHint('Ctrl+I')})`;
+$('#prefBtn').title = "Settings, user guide, what's new and about. Press ? for keyboard shortcuts.";
 $('#sideKbd').textContent = isMac ? '⌘K' : 'Ctrl K';
 $('#sideVer').textContent = (chrome.runtime.getManifest().version_name || chrome.runtime.getManifest().version);
 
