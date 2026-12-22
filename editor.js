@@ -2307,8 +2307,9 @@ let vid = { res: '720', captions: 'title', secs: 4, intro: true, notes: true, no
 const isGif = () => $('#vidKind').value === 'gif';
 function vidKindUi() {
   const gif = isGif();
+  $('#vidKindSeg').querySelectorAll('button').forEach((b) => { const on = (b.dataset.k === 'gif') === gif; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   $('#gifWRow').hidden = !gif; $('#vidResRow').hidden = gif; $('#vidAudioRow').hidden = gif;
-  $('#vidIntroTxt').firstChild.textContent = gif ? 'A silent animated GIF: a title card, then each step\'s screenshot with a caption. Good for pasting where video won\'t play. ' : 'A slideshow video: a title card, then each step\'s screenshot with a caption, and your narration where you recorded it. ';
+  $('#vidIntroTxt').firstChild.textContent = gif ? 'A silent GIF: a title card, then each step\'s screenshot with a caption. Good for pasting where video won\'t play. ' : 'A slideshow video: a title card, then each step\'s screenshot with a caption, and your narration where you recorded it. ';
   $('#vidFmt').hidden = gif;
   if (!($('#vidGo').dataset.busy)) $('#vidGo').textContent = gif ? 'Create GIF' : 'Create video';
 }
@@ -2351,6 +2352,10 @@ function vidInfo() {
 }
 
 for (const id of ['vidSecs', 'vidIntro', 'vidNotes', 'vidNoteSpd', 'vidAudio']) $('#' + id).addEventListener('input', vidInfo);
+$('#vidKindSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('#vidKind').value = b.dataset.k; $('#vidKind').dispatchEvent(new Event('change', { bubbles: true }));
+});
 $('#vidKind').addEventListener('change', () => { vidKindUi(); if (expTab === 'vid') buildVidPreview(); });
 
 $('#vidClose').addEventListener('click', () => { if (vidAbort) vidAbort.abort(); $('#expDlg').close(); });
