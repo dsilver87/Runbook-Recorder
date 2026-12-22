@@ -521,7 +521,7 @@ dialog[open] { animation: rrFade .16s ease-out; }
 #appDlg form { display: flex; flex-direction: column; width: 100%; min-height: 0; }
 #appDlg .set-panes { flex: 1 1 auto; min-height: 0; height: auto; overflow-y: auto; padding-right: 6px; margin-right: -6px; }
 #appDlg menu { flex: none; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--border); }
-#appDlg .srow2 input[type=number] { width: 80px; flex: none; }
+#appDlg .srow2 input[type=number] { width: 98px; flex: none; }
 
 /* On/Off switch: both sides the same width, as in IAM Toolkit */
 .segmented, #appDlg .segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; }

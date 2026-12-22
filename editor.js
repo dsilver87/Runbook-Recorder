@@ -1702,7 +1702,9 @@ $('#keysGuide').addEventListener('click', () => $('#keysDlg').close());
 document.addEventListener('keydown', (e) => {
   if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
   const t = e.target;
-  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  // Typing in a text box stays typing. Tick boxes, switches, buttons and dropdowns keep focus after a click, so they don't count.
+  const typing = t && (t.isContentEditable || t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|color|file|image)$/i.test(t.type)));
+  if (typing) return;
   if (document.querySelector('dialog[open]')) return;
   e.preventDefault(); openKeys();
 });
