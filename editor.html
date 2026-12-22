@@ -54,16 +54,7 @@
         <div class="ddh">Save</div>
         <button id="saveBtn" type="button">Save to folder</button>
         <button id="saveAsBtn" type="button">Save as</button>
-        <div class="ddh">Download</div>
-        <button id="zipBtn" type="button">Markdown + images (.zip)</button>
-        <button id="pdfBtn" type="button" title="Download the guide as a PDF">PDF</button>
         <button id="recFileBtn" type="button" title="Save this recording as one file that someone else can open and keep editing (use Import in the sidebar)">Editable recording (.runbook)</button>
-        <button id="docxBtn" type="button" title="Word document with headings, lists and screenshots. Confluence can import it (Create > Import > Word)">Word document (.docx)</button>
-        <button id="htmlBtn" type="button" title="Download one self-contained web page you can share (screenshots embedded)">Web page (.html)</button>
-        <button id="videoBtn" type="button" title="Export the guide as a video, with your narration if you recorded any">Video</button>
-        <div class="ddh">Export</div>
-        <button id="snowBtn" type="button" title="Copy this guide as HTML to paste into a ServiceNow Knowledge article or a Microsoft Loop page">ServiceNow / Microsoft Loop</button>
-        <button id="copBtn" type="button" title="Prepare this guide as input for Copilot to write a knowledge article">Copilot</button>
       </div>
     </div>
     </div>
@@ -153,32 +144,6 @@
       <menu><button type="button" id="backupClose">Close</button></menu>
     </form>
   </dialog>
-  <dialog id="copDlg">
-    <form method="dialog">
-      <h3>Write a knowledge article with Copilot</h3>
-      <p class="hint">Builds one block of text: your instructions (below) followed by this guide's steps, so Copilot can draft the article. Screenshots are not included in the text. It marks where each one belongs as [Screenshot: Step N]; use Download screenshots to get them as step-01.png, step-02.png and so on, to attach to the chat or add afterwards.</p>
-      <div class="warn">
-        <b>Before you paste or upload:</b>
-        <ul>
-          <li>Use Microsoft 365 Copilot Chat signed in with your work account, so enterprise data protection applies. Don't use a personal or public AI tool.</li>
-          <li>Typed values are never recorded, but step text and narration can still contain names, emails or IDs. Read through it first.</li>
-        </ul>
-      </div>
-      <label class="fld">Instructions for Copilot (saved; <code>{title}</code>, <code>{system}</code>, <code>{description}</code> and <code>{tags}</code> are filled in)
-        <textarea id="copPrompt" rows="12"></textarea>
-      </label>
-      <label class="chk"><input type="checkbox" id="copNarr"> Include the narration transcript for each step</label>
-      <p id="copInfo" class="hint"></p>
-      <div class="row2">
-        <button type="button" id="copCopy" class="primary">Copy to clipboard</button>
-        <button type="button" id="copFile">Download text file</button>
-        <button type="button" id="copImgs">Download screenshots (.zip)</button>
-        <button type="button" id="copReset">Reset instructions</button>
-      </div>
-      <p id="copMsg" class="hint"></p>
-      <menu><button type="button" id="copClose">Close</button></menu>
-    </form>
-  </dialog>
   <dialog id="aboutDlg">
     <div class="aboutHead">
       <img src="icons/icon128.png" alt="" width="56" height="56">
@@ -214,44 +179,14 @@
     <p id="docxWarn" hidden style="color:var(--danger-text)">This is over 5 MB, so Confluence will refuse it. Choose a smaller option.</p>
     <div class="dlgbtns"><button id="docxGo" class="primary">Download Word file</button><button id="docxClose">Cancel</button></div>
   </dialog>
-  <dialog id="snowDlg">
-    <form method="dialog">
-      <h3>Export for ServiceNow / Microsoft Loop</h3>
-      <p class="hint">Builds the article body as HTML with your screenshots embedded. Copy it, then paste into the body of a Knowledge article (the article title goes in the Short description / Title field). Nothing is sent anywhere.</p>
-      <label class="chk"><input type="checkbox" id="snowShots" checked> Include screenshots</label>
-      <label class="chk"><input type="checkbox" id="snowTitle"> Repeat the title as a heading at the top of the body</label>
-      <label class="chk"><input type="checkbox" id="snowUrl"> Include step page URLs (only on steps where the URL is turned on)</label>
-      <label class="fld">Screenshot width
-        <select id="snowWidth">
-          <option value="700">700 px (small)</option>
-          <option value="900">900 px</option>
-          <option value="1200" selected>1200 px</option>
-          <option value="1600">1600 px (large)</option>
-          <option value="0">Original size (largest, bigger file)</option>
-        </select>
-      </label>
-      <div class="warn">
-        <b>Check after pasting:</b>
-        <ul>
-          <li>Screenshots are embedded in the HTML. Some ServiceNow editors keep them as is and others upload them as attachments. If any are missing, use the .html download and open it in a browser, then copy from there, or add the images from the .zip export.</li>
-          <li>Read the text for names, emails or IDs before publishing.</li>
-        </ul>
-      </div>
-      <p id="snowInfo" class="hint"></p>
-      <div class="row2">
-        <button type="button" id="snowCopy" class="primary">Copy for ServiceNow / Microsoft Loop</button>
-        <button type="button" id="snowFile">Download HTML file</button>
-      </div>
-      <p id="snowMsg" class="hint"></p>
-      <menu><button type="button" id="snowClose">Close</button></menu>
-    </form>
-  </dialog>
   <dialog id="expDlg" class="expdlg">
     <div class="exp-top">
       <h3>Export preview</h3>
       <div class="rtabs exp-tabs" id="expTabs" role="tablist" aria-label="What to export">
         <button type="button" role="tab" data-t="doc" class="a" aria-selected="true">Document</button>
         <button type="button" role="tab" data-t="vid" aria-selected="false">Video</button>
+        <button type="button" role="tab" data-t="snow" aria-selected="false">ServiceNow / Loop</button>
+        <button type="button" role="tab" data-t="cop" aria-selected="false">Copilot</button>
       </div>
       <span class="spacer"></span>
       <button type="button" id="expX" class="rdel" title="Close" aria-label="Close">&#x2715;</button>
@@ -276,11 +211,54 @@
           <label class="chk"><input type="checkbox" id="vidIntro"> Title card at the start</label>
           <label class="chk"><input type="checkbox" id="vidAudio"> Include narration audio</label>
         </div>
+        <div id="expSnowOpts" hidden>
+          <p class="hint">The article body as HTML, with your screenshots embedded. Copy it and paste it into the body of a Knowledge article or a Loop page (the title goes in the Short description / Title field). Nothing is sent anywhere.</p>
+          <label class="chk"><input type="checkbox" id="snowShots" checked> Include screenshots</label>
+          <label class="chk"><input type="checkbox" id="snowTitle"> Repeat the title as a heading at the top of the body</label>
+          <label class="chk"><input type="checkbox" id="snowUrl"> Include step page URLs<span class="hint">Only on steps where the URL is turned on.</span></label>
+          <label class="fld">Screenshot width
+            <select id="snowWidth">
+              <option value="700">700 px (small)</option>
+              <option value="900">900 px</option>
+              <option value="1200" selected>1200 px</option>
+              <option value="1600">1600 px (large)</option>
+              <option value="0">Original size (largest)</option>
+            </select>
+          </label>
+          <div class="warn"><b>Check after pasting:</b>
+            <ul>
+              <li>Some ServiceNow editors keep embedded screenshots as is and others upload them as attachments. If any are missing, download the HTML file, open it in a browser and copy from there, or add the images from the .zip export.</li>
+              <li>Read the text for names, emails or IDs before publishing.</li>
+            </ul>
+          </div>
+        </div>
+        <div id="expCopOpts" hidden>
+          <p class="hint">One block of text: your instructions, then this guide's steps, so Copilot can draft a knowledge article. Screenshots are marked as [Screenshot: Step N]; download them to attach.</p>
+          <label class="chk"><input type="checkbox" id="copNarr"> Include the narration transcript for each step</label>
+          <button type="button" id="copReset">Reset instructions</button>
+          <div class="warn"><b>Before you paste or upload:</b>
+            <ul>
+              <li>Use Microsoft 365 Copilot Chat signed in with your work account, so enterprise data protection applies. Don't use a personal or public AI tool.</li>
+              <li>Typed values are never recorded, but step text and narration can still contain names, emails or IDs. Read through it first.</li>
+            </ul>
+          </div>
+        </div>
       </div>
       <div class="exp-prev">
         <div id="expDocPane" class="exp-pane">
           <iframe id="expDoc" sandbox title="Document preview"></iframe>
           <p id="expDocBusy" class="exp-busy hint" hidden>Building the preview…</p>
+        </div>
+        <div id="expSnowPane" class="exp-pane" hidden>
+          <iframe id="expSnow" sandbox title="ServiceNow / Loop preview"></iframe>
+          <p id="expSnowBusy" class="exp-busy hint" hidden>Building the preview…</p>
+        </div>
+        <div id="expCopPane" class="exp-pane exp-col" hidden>
+          <label class="fld">Instructions for Copilot (saved; <code>{title}</code>, <code>{system}</code>, <code>{description}</code> and <code>{tags}</code> are filled in)
+            <textarea id="copPrompt" rows="7"></textarea>
+          </label>
+          <div class="fld">What will be copied</div>
+          <pre id="expCop"></pre>
         </div>
         <div id="expVidPane" class="exp-pane" hidden>
           <div class="exp-stage">
@@ -299,6 +277,19 @@
       <button type="button" id="expDocx">Word (.docx)</button>
       <button type="button" id="expZip">Markdown + images (.zip)</button>
       <button type="button" id="expClose">Close</button>
+    </div>
+    <div class="exp-foot" id="expSnowFoot" hidden>
+      <div class="exp-vinfo"><p id="snowInfo" class="hint"></p><p id="snowMsg" class="hint"></p></div>
+      <button type="button" id="snowFile">Download HTML file</button>
+      <button type="button" id="snowClose">Close</button>
+      <button type="button" id="snowCopy" class="primary">Copy for ServiceNow / Loop</button>
+    </div>
+    <div class="exp-foot" id="expCopFoot" hidden>
+      <div class="exp-vinfo"><p id="copInfo" class="hint"></p><p id="copMsg" class="hint"></p></div>
+      <button type="button" id="copFile">Download text file</button>
+      <button type="button" id="copImgs">Download screenshots (.zip)</button>
+      <button type="button" id="copClose">Close</button>
+      <button type="button" id="copCopy" class="primary">Copy to clipboard</button>
     </div>
     <div class="exp-foot" id="expVidFoot" hidden>
       <div class="exp-vinfo"><p id="vidInfo" class="hint"></p><progress id="vidProg" max="1" value="0" hidden></progress><p id="vidMsg" class="hint"></p></div>

@@ -1597,7 +1597,10 @@ chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.ti
 
 // ---------- Before you export: automatic checks ----------
 function exportIssues() {
+  const held = expOver; // check the guide itself, not the options chosen in the export dialog
+  expOver = null;
   const list = exportSteps();
+  expOver = held;
   const out = [];
   if (!list.length) return [{ step: null, msg: 'There are no steps to export (every step is hidden or deleted).' }];
   list.forEach((s, i) => {
@@ -1611,7 +1614,7 @@ function exportIssues() {
   return out;
 }
 {
-  const ids = ['#saveBtn', '#saveAsBtn', '#zipBtn', '#pdfBtn', '#docxBtn', '#htmlBtn', '#videoBtn', '#snowBtn', '#copBtn'];
+  const ids = ['#saveBtn', '#saveAsBtn', '#expHtml', '#expPdf', '#expDocx', '#expZip', '#vidGo', '#snowCopy', '#snowFile', '#copCopy', '#copFile', '#copImgs'];
   let bypass = false, pending = null;
   const goTo = (step) => {
     $('#checkDlg').close();
@@ -1623,7 +1626,7 @@ function exportIssues() {
   };
   for (const id of ids) {
     $(id).addEventListener('click', (e) => {
-      if (bypass || !session) return;
+      if (bypass || !session || vidAbort) return;
       flushDirty();
       const issues = exportIssues();
       if (!issues.length) return;
@@ -1833,7 +1836,7 @@ async function makeHtml({ maxW = 1400, jpeg = false, cache = null } = {}) {
 async function exportHtml() {
   if (!session) return;
   flushDirty();
-  const btn = $('#htmlBtn');
+  const btn = $('#expHtml');
   btn.disabled = true;
   setStatus('Building HTML…');
   try {
@@ -1855,7 +1858,7 @@ async function exportHtml() {
 async function exportPdf() {
   if (!session) return;
   flushDirty();
-  const btn = $('#pdfBtn');
+  const btn = $('#expPdf');
   btn.disabled = true;
   setStatus('Building PDF…');
   try {
@@ -1949,7 +1952,7 @@ async function saveToFolder(target) {
 async function exportZip() {
   if (!session) return;
   flushDirty();
-  const btn = $('#zipBtn');
+  const btn = $('#expZip');
   btn.disabled = true;
   try {
     const { base, md, images } = await buildFiles();
@@ -2014,20 +2017,11 @@ function copInfo() {
   const n = copilotText().length;
   $('#copInfo').textContent = `${n.toLocaleString()} characters. If it is too long to paste into the chat box, download the text file and attach it instead.`;
 }
-$('#copBtn').addEventListener('click', async () => {
-  if (!session) return;
-  flushDirty();
-  cop = { ...cop, ...((await db.getMeta('cop')) || {}) };
-  $('#copPrompt').value = cop.prompt || COP_DEFAULT;
-  $('#copNarr').checked = cop.narr !== false;
-  $('#copMsg').textContent = '';
-  copInfo();
-  $('#copDlg').showModal();
-});
 const copSave = async () => { cop = { prompt: $('#copPrompt').value, narr: $('#copNarr').checked }; await db.setMeta('cop', cop); copInfo(); };
 $('#copPrompt').addEventListener('change', copSave);
-$('#copNarr').addEventListener('change', copSave);
-$('#copReset').addEventListener('click', async () => { $('#copPrompt').value = COP_DEFAULT; await copSave(); $('#copMsg').textContent = 'Instructions reset.'; });
+$('#copPrompt').addEventListener('input', () => { if (expTab === 'cop') copRefresh(); });
+$('#copNarr').addEventListener('change', async () => { await copSave(); if (expTab === 'cop') copRefresh(); });
+$('#copReset').addEventListener('click', async () => { $('#copPrompt').value = COP_DEFAULT; await copSave(); copRefresh(); $('#copMsg').textContent = 'Instructions reset.'; });
 $('#copCopy').addEventListener('click', async () => {
   await copSave();
   try { await navigator.clipboard.writeText(copilotText()); $('#copMsg').textContent = 'Copied. Paste it into Copilot Chat (signed in with your work account).'; }
@@ -2067,8 +2061,7 @@ $('#copImgs').addEventListener('click', async () => {
   } catch (e) { $('#copMsg').textContent = `Download failed: ${e.message}`; }
   finally { btn.disabled = false; }
 });
-$('#copClose').addEventListener('click', () => $('#copDlg').close());
-$('#copBtn').disabled = true;
+$('#copClose').addEventListener('click', () => $('#expDlg').close());
 
 // ---------- ServiceNow export ----------
 let snow = { shots: true, title: false, url: false, width: 1200 };
@@ -2105,19 +2098,7 @@ const snowSave = async () => {
   snow = { shots: $('#snowShots').checked, title: $('#snowTitle').checked, url: $('#snowUrl').checked, width: $('#snowWidth').value };
   await db.setMeta('snow', snow);
 };
-$('#snowBtn').addEventListener('click', async () => {
-  if (!session) return;
-  flushDirty();
-  snow = { ...snow, ...((await db.getMeta('snow')) || {}) };
-  $('#snowShots').checked = snow.shots !== false;
-  $('#snowTitle').checked = !!snow.title;
-  $('#snowUrl').checked = !!snow.url;
-  $('#snowWidth').value = String(snow.width === 0 || snow.width === '0' ? 0 : (snow.width || 1200));
-  $('#snowMsg').textContent = '';
-  $('#snowInfo').textContent = `${exportSteps().length} step${exportSteps().length === 1 ? '' : 's'}.`;
-  $('#snowDlg').showModal();
-});
-for (const id of ['#snowShots', '#snowTitle', '#snowUrl', '#snowWidth']) $(id).addEventListener('change', snowSave);
+for (const id of ['#snowShots', '#snowTitle', '#snowUrl', '#snowWidth']) $(id).addEventListener('change', async () => { await snowSave(); if (expTab === 'snow') snowPreviewSoon(); });
 $('#snowCopy').addEventListener('click', async () => {
   await snowSave();
   const btn = $('#snowCopy');
@@ -2148,8 +2129,7 @@ $('#snowFile').addEventListener('click', async () => {
     $('#snowMsg').textContent = 'Downloaded. Open it in a browser and copy from there, or paste its HTML source into the article\'s source view.';
   } catch (e) { $('#snowMsg').textContent = `Failed: ${e.message}`; }
 });
-$('#snowClose').addEventListener('click', () => $('#snowDlg').close());
-$('#snowBtn').disabled = true;
+$('#snowClose').addEventListener('click', () => $('#expDlg').close());
 
 // ---------- video export ----------
 let vid = { res: '720', captions: 'title', secs: 4, intro: true, audio: true };
@@ -2177,7 +2157,6 @@ function vidInfo() {
   $('#vidInfo').textContent = `About ${Math.floor(t / 60)}:${pad(t % 60)} long. It is recorded in real time, so exporting takes about that long; keep this tab in front. ${n ? `${n} of ${steps.length} steps have narration.` : 'No narration recorded for this guide, so each step shows for the set time.'}`;
 }
 
-$('#videoBtn').addEventListener('click', () => openExport('vid'));
 for (const id of ['vidSecs', 'vidIntro', 'vidAudio']) $('#' + id).addEventListener('input', vidInfo);
 
 $('#vidClose').addEventListener('click', () => { if (vidAbort) vidAbort.abort(); $('#expDlg').close(); });
@@ -2224,7 +2203,8 @@ const expFrames = new Map();
 let expPlan = [], expIdx = 0, expPlaying = false, expT = 0, expAudio = null, expTick = 0;
 const fmtT = (sec) => `${Math.floor(sec / 60)}:${pad(Math.round(sec) % 60)}`;
 function readExpOpts() {
-  return { shots: expTab === 'vid' ? true : $('#eoShots').checked, links: $('#eoLinks').checked };
+  const doc = expTab === 'doc';
+  return { shots: doc ? $('#eoShots').checked : true, links: doc ? $('#eoLinks').checked : true };
 }
 function vidSlides() {
   const all = exportSteps();
@@ -2346,19 +2326,46 @@ async function openExport(tab) {
   $('#vidAudio').checked = vid.audio && anyAudio; $('#vidAudio').disabled = !anyAudio;
   $('#vidGo').disabled = !fmt || !exportSteps().length;
   $('#vidProg').hidden = true; $('#vidMsg').textContent = '';
+  snow = { ...snow, ...((await db.getMeta('snow')) || {}) };
+  $('#snowShots').checked = snow.shots !== false;
+  $('#snowTitle').checked = !!snow.title;
+  $('#snowUrl').checked = !!snow.url;
+  $('#snowWidth').value = String(snow.width === 0 || snow.width === '0' ? 0 : (snow.width || 1200));
+  $('#snowMsg').textContent = '';
+  cop = { ...cop, ...((await db.getMeta('cop')) || {}) };
+  $('#copPrompt').value = cop.prompt || COP_DEFAULT;
+  $('#copNarr').checked = cop.narr !== false;
+  $('#copMsg').textContent = '';
   if (!$('#expDlg').open) $('#expDlg').showModal();
   setExpTab(tab || 'doc');
 }
+const EXP_TABS = { doc: ['expDocOpts', 'expDocPane', 'expDocFoot'], vid: ['expVidOpts', 'expVidPane', 'expVidFoot'], snow: ['expSnowOpts', 'expSnowPane', 'expSnowFoot'], cop: ['expCopOpts', 'expCopPane', 'expCopFoot'] };
+async function buildSnowPreview() {
+  const my = ++expToken;
+  $('#expSnowBusy').hidden = false;
+  try {
+    expOver = readExpOpts();
+    const frag = await snowHtml();
+    if (my !== expToken) return;
+    $('#expSnow').srcdoc = snowFile(session.name, frag);
+    const n = exportSteps().length;
+    $('#snowInfo').textContent = `${n} step${n === 1 ? '' : 's'}, about ${Math.max(1, Math.round(frag.length / 1024)).toLocaleString()} KB to paste.`;
+  } catch (e) {
+    if (my === expToken) $('#snowInfo').textContent = `Could not build the preview: ${e.message}`;
+  } finally {
+    if (my === expToken) $('#expSnowBusy').hidden = true;
+  }
+}
+const snowPreviewSoon = () => { clearTimeout(expTimer); expTimer = setTimeout(buildSnowPreview, 400); };
+function copRefresh() { $('#expCop').textContent = copilotText(); copInfo(); }
 function setExpTab(t) {
   expTab = t;
   for (const b of $('#expTabs').querySelectorAll('button')) { const on = b.dataset.t === t; b.classList.toggle('a', on); b.setAttribute('aria-selected', String(on)); }
-  const doc = t === 'doc';
-  $('#expDocOpts').hidden = !doc; $('#expVidOpts').hidden = doc;
-  $('#expDocPane').hidden = !doc; $('#expVidPane').hidden = doc;
-  $('#expDocFoot').hidden = !doc; $('#expVidFoot').hidden = doc;
+  for (const [k, ids] of Object.entries(EXP_TABS)) for (const id of ids) $('#' + id).hidden = k !== t;
   stopPlay();
+  expToken++;
   expOver = readExpOpts();
-  if (doc) buildDocPreview(); else buildVidPreview();
+  if (t === 'doc') buildDocPreview(); else if (t === 'vid') buildVidPreview(); else if (t === 'snow') buildSnowPreview(); else copRefresh();
 }
 $('#expBtn').addEventListener('click', () => { $('#exportMenu').hidden = true; openExport('doc'); });
 $('#expTabs').addEventListener('click', (e) => {
@@ -2384,7 +2391,7 @@ $('#expZip').addEventListener('click', exportZip);
 $('#expClose').addEventListener('click', () => $('#expDlg').close());
 $('#expX').addEventListener('click', () => { if (!vidAbort) $('#expDlg').close(); });
 $('#expDlg').addEventListener('cancel', (e) => { if (vidAbort) e.preventDefault(); });
-$('#expDlg').addEventListener('close', () => { stopPlay(); expOver = null; expToken++; expCache.clear(); expFrames.clear(); $('#expDoc').srcdoc = ''; });
+$('#expDlg').addEventListener('close', () => { stopPlay(); $('#expSnow').srcdoc = ''; $('#expCop').textContent = ''; expOver = null; expToken++; expCache.clear(); expFrames.clear(); $('#expDoc').srcdoc = ''; });
 // Messages that normally appear in the header are hidden behind the dialog, so show them here too
 new MutationObserver(() => { if ($('#expDlg').open) $('#expMsg').textContent = $('#status').textContent; }).observe($('#status'), { childList: true, characterData: true, subtree: true });
 
@@ -2407,14 +2414,7 @@ async function loadSession(id) {
   $('#sessionName').value = session ? session.name : '';
   $('#sessionName').disabled = !session;
   $('#saveBtn').disabled = !session;
-  $('#zipBtn').disabled = !session;
   $('#recFileBtn').disabled = !session;
-  $('#pdfBtn').disabled = !session;
-  $('#htmlBtn').disabled = !session;
-  $('#docxBtn').disabled = !session;
-  $('#videoBtn').disabled = !session;
-  $('#copBtn').disabled = !session;
-  $('#snowBtn').disabled = !session;
   $('#saveAsBtn').disabled = !session;
   $('#mergeBtn').disabled = !session;
   $('#settingsBtn').disabled = !session;
@@ -2486,15 +2486,11 @@ $('#saveAsBtn').addEventListener('click', async () => {
     if (e.name !== 'AbortError') setStatus(`Could not choose folder: ${e.message}`);
   }
 });
-$('#zipBtn').addEventListener('click', exportZip);
 $('#recFileBtn').addEventListener('click', async () => {
   if (!session) return;
   try { await exportBackup(session.id); setStatus('Saved the recording file. To open it, use Import in the sidebar or drop the file into the window.'); }
   catch (e) { setStatus(`Could not save the recording file: ${e.message}`); }
 });
-$('#pdfBtn').addEventListener('click', exportPdf);
-$('#htmlBtn').addEventListener('click', exportHtml);
-$('#docxBtn').addEventListener('click', exportDocx);
 $('#chooseFolder').addEventListener('click', chooseFolder);
 $('#deleteSession').addEventListener('click', () => { if (session) trashSession(session); });
 $('#delCancel').addEventListener('click', () => $('#delDlg').close());

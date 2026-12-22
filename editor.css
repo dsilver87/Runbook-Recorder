@@ -118,8 +118,7 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; ma
 
 #copDlg, #snowDlg, #docxDlg, #aboutDlg, #checkDlg, #linkDlg, #delDlg { max-width: 640px; max-height: 90vh; overflow: auto; }
 #copDlg .fld, #expDlg .fld, #snowDlg .fld { display: block; margin: 8px 0; font-size: 12px; color: var(--text2); }
-#copDlg textarea, #expDlg input[type=number], #expDlg select, #snowDlg select { display: block; width: 100%; margin-top: 3px; }
-#copDlg .row2, #snowDlg .row2 { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+#expDlg textarea, #expDlg input[type=number], #expDlg select, #snowDlg select { display: block; width: 100%; margin-top: 3px; }
 #expDlg .chk, #snowDlg .chk { display: block; margin: 6px 0; font-size: 12px; }
 .warn { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 8px; padding: 8px 12px; font-size: 12px; margin: 8px 0; }
 .warn ul { margin: 4px 0 0; padding-left: 18px; }
@@ -422,3 +421,12 @@ button.primary:hover:not(:disabled) { background: var(--accent); filter: brightn
 .exp-vinfo p { margin: 0; }
 #vidProg { width: 100%; }
 @media (max-width: 800px) { .exp-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .exp-opts { border-right: 0; border-bottom: 1px solid var(--border); } #expSteps { display: none; } }
+
+#expSnow { flex: 1; width: 100%; border: 0; background: #fff; }
+.exp-col { flex-direction: column; padding: 14px 16px; gap: 6px; overflow: auto; }
+.exp-col .fld { display: block; margin: 0; font-size: 12px; color: var(--text2); }
+.exp-col textarea { display: block; width: 100%; margin-top: 3px; font: 12px/1.45 ui-monospace, Menlo, monospace; }
+#expCop { flex: 1; min-height: 120px; margin: 0; padding: 10px 12px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 12px/1.45 ui-monospace, Menlo, monospace; background: var(--surface); border: 1px solid var(--border2); border-radius: 8px; color: var(--text2); }
+#expCopOpts button { margin: 4px 0 8px; }
+.exp-tabs { width: auto; }
+.exp-tabs button { padding: 0 12px; white-space: nowrap; }

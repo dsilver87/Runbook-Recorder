@@ -62,7 +62,7 @@ Record the steps of a process that the user performs in the browser, as screensh
 - Privacy policy URL: https://github.com/dsilver87/Runbook-Recorder/blob/main/PRIVACY.md
 
 ## Notes for reviewers
-Open the extension icon, press Start recording, click around on any web page, then press Stop & edit. The editor opens with the recorded steps. Export / Save at the top right has the export formats.
+Open the extension icon, press Start recording, click around on any web page, then press Stop & edit. The editor opens with the recorded steps. Export / Save at the top right opens Preview & export, with every export format.
 
 ## Assets needed
 - Icon 128x128: icons/icon128.png (included)
