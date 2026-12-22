@@ -65,8 +65,9 @@
         <button id="moreBtn" type="button" class="iconbtn" title="More: merge recordings, Markdown preview, step badges" aria-label="More" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></g></svg></button>
         <div class="ddmenu" id="moreMenu" hidden>
           <button id="mergeBtn" type="button" title="Append other recordings to this guide">Merge recordings&hellip;</button>
-          <button id="toggleMd" type="button">Markdown preview</button>
-          <label class="ddchk" title="Show the step number on each exported screenshot"><input type="checkbox" id="numBadges"> Step badges</label>
+          <button id="toggleMd" type="button" role="menuitemcheckbox" aria-checked="false">Markdown preview</button>
+          <button id="numBadgesBtn" type="button" role="menuitemcheckbox" aria-checked="false" title="Show the step number on each screenshot, in the editor and in exports">Step badges</button>
+          <input type="checkbox" id="numBadges" hidden>
         </div>
       </div>
     </div>

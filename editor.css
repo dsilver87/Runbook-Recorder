@@ -594,3 +594,7 @@ a.inl { display: inline !important; width: auto; }
 
 #keysDlg .khead { color: var(--accent-text); }
 #keysDlg kbd .glyph { font: 500 17px/1 system-ui, sans-serif; display: inline-block; vertical-align: -1px; }
+
+/* ⋯ menu: toggles show a tick in a reserved column, so every row lines up */
+#moreMenu button { position: relative; padding-left: 30px; }
+#moreMenu button[aria-checked="true"]::before { content: ''; position: absolute; left: 11px; top: 50%; width: 9px; height: 5px; border-left: 2px solid var(--accent-text); border-bottom: 2px solid var(--accent-text); transform: translateY(-72%) rotate(-45deg); }

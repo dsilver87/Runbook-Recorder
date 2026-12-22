@@ -2515,7 +2515,9 @@ async function loadSession(id) {
   $('#settingsBtn').disabled = !session;
   setTimeout(updateBar, 0);
   $('#numBadges').disabled = !session;
+  $('#numBadgesBtn').disabled = !session;
   $('#numBadges').checked = !!(session && session.numBadges);
+  syncMenuChecks();
   $('#deleteSession').disabled = !session;
   if (session && recView === 'trash') recView = 'all';
   fillSessionSelect();
@@ -2562,14 +2564,25 @@ $('#mergeGo').addEventListener('click', async (e) => {
   await loadSession(session.id);
   setStatus(`Merged ${ids.length} recording${ids.length === 1 ? '' : 's'} into this guide.`);
 });
+// The ⋯ menu shows a tick in front of each option that is on
+function syncMenuChecks() {
+  $('#numBadgesBtn').setAttribute('aria-checked', String($('#numBadges').checked));
+  $('#toggleMd').setAttribute('aria-checked', String(!$('#mdPane').hidden));
+}
+$('#numBadgesBtn').addEventListener('click', () => {
+  const cb = $('#numBadges');
+  cb.checked = !cb.checked;
+  cb.dispatchEvent(new Event('change'));
+});
 $('#numBadges').addEventListener('change', async (e) => {
+  syncMenuChecks();
   if (!session) return;
   session.numBadges = e.target.checked;
   await db.putSession(session);
   document.querySelectorAll('.card').forEach((c) => { if (c.__redraw) c.__redraw(); });
 });
 $('#autoSave').addEventListener('change', (e) => { autoSaveOn = e.target.checked; db.setMeta('autosave', autoSaveOn); });
-$('#toggleMd').addEventListener('click', () => { $('#mdPane').hidden = !$('#mdPane').hidden; updateMd(); });
+$('#toggleMd').addEventListener('click', () => { $('#mdPane').hidden = !$('#mdPane').hidden; updateMd(); syncMenuChecks(); });
 $('#saveBtn').addEventListener('click', () => saveToFolder());
 $('#recFileBtn').addEventListener('click', async () => {
   if (!session) return;
