@@ -331,23 +331,21 @@
         <div class="set-pane" data-pane="recording" hidden role="tabpanel">
       <section class="grp">
       <h4>Recording</h4>
-        <div class="srow2"><div class="st"><b>Crop each click step around the click</b><span class="hint">New recordings only. Use Reset crop on a step to show the whole screenshot again.</span></div><div class="segmented" data-for="clickCrop" role="group" aria-label="Crop each click step around the click"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="clickCrop" hidden></div>
+        <div class="srow2"><div class="st"><b>Crop each click step around the click</b><span class="hint">New recordings only. Reset crop on a step shows the whole screenshot.</span></div><div class="segmented" data-for="clickCrop" role="group" aria-label="Crop each click step around the click"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="clickCrop" hidden></div>
 
       </section>
       <section class="grp">
       <h4>Narration</h4>
-        <div class="srow2"><div class="st"><b>Transcribe narration</b><span class="hint">Off by default. The audio goes to your browser's speech service (Google in Chrome, Microsoft in Edge). Everything else stays on this computer.</span></div><div class="segmented" data-for="narrTranscribe" role="group" aria-label="Transcribe narration"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="narrTranscribe" hidden></div>
+        <div class="srow2"><div class="st"><b>Transcribe narration</b><span class="hint">Off by default. Audio goes to your browser's speech service (Google in Chrome, Microsoft in Edge); everything else stays local.</span></div><div class="segmented" data-for="narrTranscribe" role="group" aria-label="Transcribe narration"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="narrTranscribe" hidden></div>
 
-        <label class="fld">Seconds before a click that still belong to that step <input id="narrLead" type="number" min="0" max="10" step="0.5"></label>
-        <p class="hint">Used when your recording is cut into per-step clips. Narration spoken just before you click (for example "now click Users") stays with that click. Applies to recordings you make from now on.</p>
+        <div class="srow2"><div class="st"><b>Seconds of lead-in per step</b><span class="hint">Narration spoken this long before a click (for example "now click Users") stays with that click. New recordings only.</span></div><input id="narrLead" type="number" min="0" max="10" step="0.5"></div>
       </section>
       <section class="grp">
       <h4>Dictation</h4>
-        <div class="srow2"><div class="st"><b>Show a microphone button on step titles, step text and guide details</b><span class="hint">Off by default. Your browser sends the audio to its speech service (Google in Chrome, Microsoft in Edge) to transcribe it, so don't dictate anything sensitive. Screenshots and text still stay local. Say "new line" or "new paragraph" to break lines.</span></div><div class="segmented" data-for="dictOn" role="group" aria-label="Show a microphone button on step titles, step text and guide details"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="dictOn" hidden></div>
+        <div class="srow2"><div class="st"><b>Microphone button on titles, text and guide details</b><span class="hint">Off by default. Audio goes to your browser's speech service (Google in Chrome, Microsoft in Edge), so don't dictate anything sensitive. Say "new line" or "new paragraph" to break lines.</span></div><div class="segmented" data-for="dictOn" role="group" aria-label="Show a microphone button on step titles, step text and guide details"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="dictOn" hidden></div>
 
-        <label class="fld">Language
-          <select id="dictLang"><option value="en-AU">English (Australia)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-NZ">English (New Zealand)</option></select>
-        </label>
+        <div class="srow2"><div class="st"><b>Dictation language</b></div>
+          <select id="dictLang"><option value="en-AU">English (Australia)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-NZ">English (New Zealand)</option></select></div>
         <p id="dictNote" class="hint"></p>
       </section>
         </div>

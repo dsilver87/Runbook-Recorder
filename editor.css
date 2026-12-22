@@ -513,3 +513,25 @@ dialog[open] { animation: rrFade .16s ease-out; }
 #appDlg .segmented button:hover:not(.on) { background: var(--hover); }
 #appDlg .segmented button + button { border-left: 1px solid var(--border2); }
 .srow2 .swatches { max-width: none; flex-wrap: nowrap; }
+
+
+/* Settings: bigger dialog, title/tabs and Save bar pinned, only the middle scrolls (thin scrollbar) */
+#appDlg { width: min(720px, 94vw); height: min(780px, 92vh); max-height: none; overflow: hidden; }
+#appDlg[open] { display: flex; }
+#appDlg form { display: flex; flex-direction: column; width: 100%; min-height: 0; }
+#appDlg .set-panes { flex: 1 1 auto; min-height: 0; height: auto; overflow-y: auto; padding-right: 6px; margin-right: -6px; }
+#appDlg menu { flex: none; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--border); }
+#appDlg .srow2 input[type=number] { width: 80px; flex: none; }
+
+/* On/Off switch: both sides the same width, as in IAM Toolkit */
+.segmented, #appDlg .segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.segmented button, #appDlg .segmented button { min-width: 48px; padding: 0 12px; text-align: center; }
+#appDlg .srow2 #dictLang { width: 200px; }
+
+/* custom slim scrollbar with no arrow buttons (Chrome/Edge); Firefox falls back to a thin one */
+#appDlg .set-panes::-webkit-scrollbar { width: 8px; }
+#appDlg .set-panes::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+#appDlg .set-panes::-webkit-scrollbar-track { background: transparent; }
+#appDlg .set-panes::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 8px; }
+#appDlg .set-panes::-webkit-scrollbar-thumb:hover { background: var(--faint); }
+@supports not selector(::-webkit-scrollbar) { #appDlg .set-panes { scrollbar-width: thin; scrollbar-color: var(--border2) transparent; } }
