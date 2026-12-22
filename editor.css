@@ -556,3 +556,8 @@ a.inl { display: inline !important; width: auto; }
 #annHost .annbar .lblwrap .lblcaret { width: auto; min-width: 22px; padding: 0 6px; }
 #annHost .annbar button.icon:not(.on):not(.active):not(:disabled) { color: var(--text); }
 #expDlg [hidden] { display: none !important; }
+
+/* sidebar row icons (star, trash, restore): no inherited padding, readable size */
+#side .rec button.rdel, #side .rec button.rstar, #side .rec button.rrest { width: 26px; min-width: 26px; height: 26px; padding: 0; margin: 0; }
+#side .rec button.rdel svg, #side .rec button.rstar svg, #side .rec button.rrest svg { flex: none; width: 17px; height: 17px; stroke-width: 1.9; }
+#side .rec button.rdel, #side .rec button.rstar:not(.on), #side .rec button.rrest { color: var(--text); }
