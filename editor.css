@@ -498,3 +498,18 @@ button.primary:hover:not(:disabled) { background: var(--accent); filter: brightn
 dialog[open] { animation: rrFade .16s ease-out; }
 .exp-pane:not([hidden]), .set-pane:not([hidden]), .ddmenu:not([hidden]) { animation: rrFade .14s ease-out; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+
+/* Segmented On/Off switch and settings rows, copied from IAM Toolkit's shared.css so Settings looks the same */
+.segmented { display: inline-flex; flex: none; overflow: hidden; border: 1px solid var(--border2); border-radius: var(--btn-radius); }
+.segmented button, #appDlg .segmented button { height: calc(var(--btn-h) - 2px); padding: 0 12px; border: 0; border-radius: 0; background: none; color: var(--text2); font: var(--fs-ui) system-ui, sans-serif; cursor: pointer; }
+.segmented button + button { border-left: 1px solid var(--border2); }
+.segmented button:hover:not(.on) { background: var(--hover); }
+.segmented button.on { background: var(--accent); color: var(--on-accent); }
+#appDlg .srow2 { padding: 9px 0; border-top: 1px solid var(--border); }
+#appDlg h4 + .srow2 { border-top: 0; }
+#appDlg .srow2 select { width: 150px; margin: 0; flex: none; }
+#appDlg .segmented button.on { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+#appDlg .segmented button:hover:not(.on) { background: var(--hover); }
+#appDlg .segmented button + button { border-left: 1px solid var(--border2); }
+.srow2 .swatches { max-width: none; flex-wrap: nowrap; }

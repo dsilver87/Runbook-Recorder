@@ -311,13 +311,14 @@
         <div class="set-pane" data-pane="general" role="tabpanel">
       <section class="grp">
       <h4>Appearance</h4>
+        <div class="srow2"><div class="st"><b>Theme</b><span class="hint">Follow the system, or pick light or dark.</span></div><select id="theme"><option value="system">System (default)</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
         <div class="srow2"><div class="st"><b>Accent colour</b><span class="hint">Buttons, highlights, the logo and the toolbar icon.</span></div>
           <div class="swatches" id="swatches" role="radiogroup" aria-label="Accent colour"></div></div>
-        <label class="fld">Theme <select id="theme"><option value="system">System (default)</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+        
       </section>
       <section class="grp">
       <h4>Annotation tools</h4>
-        <label class="fld">Show tools as <select id="annTools"><option value="icons">Icons</option><option value="text">Text</option></select></label>
+        <div class="srow2"><div class="st"><b>Show tools as</b><span class="hint">How the draw tools look in the toolbar.</span></div><select id="annTools"><option value="icons">Icons</option><option value="text">Text</option></select></div>
       </section>
       <section class="grp">
       <h4>Backup</h4>
@@ -330,20 +331,20 @@
         <div class="set-pane" data-pane="recording" hidden role="tabpanel">
       <section class="grp">
       <h4>Recording</h4>
-        <label class="chk"><input type="checkbox" id="clickCrop"> Crop each click step around the click</label>
-        <p class="hint sub">New recordings only. Use Reset crop on a step to show the whole screenshot again.</p>
+        <div class="srow2"><div class="st"><b>Crop each click step around the click</b><span class="hint">New recordings only. Use Reset crop on a step to show the whole screenshot again.</span></div><div class="segmented" data-for="clickCrop" role="group" aria-label="Crop each click step around the click"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="clickCrop" hidden></div>
+
       </section>
       <section class="grp">
       <h4>Narration</h4>
-        <label class="chk"><input type="checkbox" id="narrTranscribe"> Transcribe narration</label>
-        <p class="hint sub">Off by default. The audio goes to your browser's speech service (Google in Chrome, Microsoft in Edge). Everything else stays on this computer.</p>
+        <div class="srow2"><div class="st"><b>Transcribe narration</b><span class="hint">Off by default. The audio goes to your browser's speech service (Google in Chrome, Microsoft in Edge). Everything else stays on this computer.</span></div><div class="segmented" data-for="narrTranscribe" role="group" aria-label="Transcribe narration"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="narrTranscribe" hidden></div>
+
         <label class="fld">Seconds before a click that still belong to that step <input id="narrLead" type="number" min="0" max="10" step="0.5"></label>
         <p class="hint">Used when your recording is cut into per-step clips. Narration spoken just before you click (for example "now click Users") stays with that click. Applies to recordings you make from now on.</p>
       </section>
       <section class="grp">
       <h4>Dictation</h4>
-        <label class="chk"><input type="checkbox" id="dictOn"> Show a microphone button on step titles, step text and guide details</label>
-        <p class="hint">Off by default. Your browser sends the audio to its speech service (Google in Chrome, Microsoft in Edge) to transcribe it, so don't dictate anything sensitive. Screenshots and text still stay local. Say "new line" or "new paragraph" to break lines.</p>
+        <div class="srow2"><div class="st"><b>Show a microphone button on step titles, step text and guide details</b><span class="hint">Off by default. Your browser sends the audio to its speech service (Google in Chrome, Microsoft in Edge) to transcribe it, so don't dictate anything sensitive. Screenshots and text still stay local. Say "new line" or "new paragraph" to break lines.</span></div><div class="segmented" data-for="dictOn" role="group" aria-label="Show a microphone button on step titles, step text and guide details"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="dictOn" hidden></div>
+
         <label class="fld">Language
           <select id="dictLang"><option value="en-AU">English (Australia)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-NZ">English (New Zealand)</option></select>
         </label>
@@ -357,9 +358,9 @@
           <button type="button" id="chooseFolder">Choose folder</button>
           <span id="folderName" class="hint" title="Save folder"></span>
         </div>
-        <label class="chk"><input type="checkbox" id="autoSave" checked> Auto-save to this folder when you stop recording</label>
-        <label class="chk"><input type="checkbox" id="expPdf"> Also write a PDF next to the Markdown</label>
-      </section>
+        <div class="srow2"><div class="st"><b>Auto-save to this folder when you stop recording</b></div><div class="segmented" data-for="autoSave" role="group" aria-label="Auto-save to this folder when you stop recording"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="autoSave" checked hidden></div>
+<div class="srow2"><div class="st"><b>Also write a PDF next to the Markdown</b></div><div class="segmented" data-for="expPdf" role="group" aria-label="Also write a PDF next to the Markdown"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expPdf" hidden></div>
+</section>
       <section class="grp">
       <h4>Markdown</h4>
         <label class="fld">Image links
@@ -367,21 +368,21 @@
         </label>
         <label class="fld">Image folder <input id="expDir" type="text" placeholder="images"></label>
         <p class="hint sub">Leave blank to use the guide's own folder.</p>
-        <label class="chk"><input type="checkbox" id="expPrefix"> Prefix image names with the guide name</label>
-        <p class="hint sub">Avoids clashes in a shared attachments folder.</p>
+        <div class="srow2"><div class="st"><b>Prefix image names with the guide name</b><span class="hint">Avoids clashes in a shared attachments folder.</span></div><div class="segmented" data-for="expPrefix" role="group" aria-label="Prefix image names with the guide name"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expPrefix" hidden></div>
+
         <label class="fld">Callouts
           <select id="expCallout"><option value="obsidian">Obsidian callouts: &gt; [!warning]</option><option value="plain">Plain quote: &gt; **Warning:** text (Confluence, GitHub)</option></select>
         </label>
-        <label class="chk"><input type="checkbox" id="expFront"> Add YAML front matter</label>
-        <p class="hint sub">Title, system, tags and date.</p>
+        <div class="srow2"><div class="st"><b>Add YAML front matter</b><span class="hint">Title, system, tags and date.</span></div><div class="segmented" data-for="expFront" role="group" aria-label="Add YAML front matter"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expFront" hidden></div>
+
       </section>
       <section class="grp">
       <h4>Screenshots (all exports)</h4>
         <label class="fld">Maximum width in pixels <input id="expMax" type="number" min="0" step="50" placeholder="Original size"></label>
         <p class="hint sub">Leave blank to keep the original size.</p>
-        <label class="chk"><input type="checkbox" id="expBorder"> Thin border around each screenshot</label>
-        <label class="chk"><input type="checkbox" id="expShadow"> Soft drop shadow</label>
-        <p class="hint sub">Adds transparent padding around the screenshot.</p>
+        <div class="srow2"><div class="st"><b>Thin border around each screenshot</b></div><div class="segmented" data-for="expBorder" role="group" aria-label="Thin border around each screenshot"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expBorder" hidden></div>
+<div class="srow2"><div class="st"><b>Soft drop shadow</b><span class="hint">Adds transparent padding around the screenshot.</span></div><div class="segmented" data-for="expShadow" role="group" aria-label="Soft drop shadow"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expShadow" hidden></div>
+
       </section>
         </div>
       </div>

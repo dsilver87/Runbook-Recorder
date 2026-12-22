@@ -2738,7 +2738,7 @@ function setSettingsTab(t) {
   try { localStorage.setItem('rrSetTab', t); } catch (e) { /* storage unavailable */ }
 }
 async function openAppSettings(tab) {
-  await fillAppSettings();
+  await fillAppSettings(); syncSegs();
   let t = tab;
   if (!t) { try { t = localStorage.getItem('rrSetTab'); } catch (e) { /* storage unavailable */ } }
   setSettingsTab(t);
@@ -3333,3 +3333,22 @@ const folderApi = typeof window.showDirectoryPicker === 'function';
   new ResizeObserver(fit).observe(hd);
   new ResizeObserver(fit).observe(ah);
 }
+
+
+// On/Off switches in Settings drive the hidden checkbox with the same id, so the rest of the code is unchanged
+function syncSegs() {
+  document.querySelectorAll('#appDlg .segmented[data-for]').forEach((g) => {
+    const on = $('#' + g.dataset.for).checked;
+    g.querySelectorAll('button').forEach((b) => { const v = (b.dataset.v === '1') === on; b.classList.toggle('on', v); b.setAttribute('aria-pressed', String(v)); });
+  });
+}
+document.querySelectorAll('#appDlg .segmented[data-for]').forEach((g) => g.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const cb = $('#' + g.dataset.for);
+  cb.checked = b.dataset.v === '1';
+  cb.dispatchEvent(new Event('input', { bubbles: true })); cb.dispatchEvent(new Event('change', { bubbles: true }));
+  syncSegs();
+}));
+$('#appDlg').addEventListener('toggle', syncSegs);
+new MutationObserver(syncSegs).observe($('#appDlg'), { attributes: true, attributeFilter: ['open'] });
+syncSegs();
