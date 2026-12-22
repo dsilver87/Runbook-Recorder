@@ -39,7 +39,7 @@ EXPORT
 
 FEATURES
 • Recordings list with search (Ctrl+K / ⌘K), stars and a Trash you can restore from, plus a step outline for long guides
-• Light, dark or system theme with a choice of accent colour; collapsible sidebar
+• Light, dark or system theme with a choice of accent and section colours (save your own named pairs); collapsible sidebar
 • Press ? in the editor for a card of keyboard shortcuts, shown for Windows, Linux or Mac
 • Typed text is never recorded: the recorder does not read what you type into fields
 • Shortcuts, changeable at chrome://extensions/shortcuts: Alt+Shift+R start/stop, Alt+Shift+S capture a step, Alt+Shift+F capture the full page, Alt+Shift+Z delete the last step
