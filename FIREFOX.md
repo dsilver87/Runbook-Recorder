@@ -42,7 +42,7 @@ FEATURES
 • No account, no analytics, no ads, no network requests, no passwords or credentials stored
 
 WHY IT NEEDS ACCESS TO ALL SITES
-Runbook Recorder has to see your clicks on whichever sites a process spans. It only records while you've started a recording, and does nothing on a page otherwise. It sends no page content anywhere.
+Runbook Recorder has to see your clicks on whichever sites a process spans. It only records while you've started a recording, and by default only in the tab you started in; it does nothing on a page otherwise. It sends no page content anywhere.
 
 Not affiliated with or endorsed by ServiceNow, Microsoft or Obsidian. Product names are used only to describe where guides can be exported.
 

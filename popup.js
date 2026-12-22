@@ -13,6 +13,14 @@ async function refresh() {
   if (active) {
     $('#status').textContent = `${st.paused ? 'Paused' : 'Recording'}${st.insert ? ' into guide' : ''} · ${st.count} ${st.insert ? 'new ' : ''}step${st.count === 1 ? '' : 's'}`;
     $('#pause').textContent = st.paused ? 'Resume' : 'Pause';
+    let hint = '';
+    if (st.scope === 'tab') {
+      const [t] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+      const here = !!(t && (st.tabs || []).includes(t.id));
+      hint = here || !(st.tabs || []).length ? 'Recording this tab only.' : 'Not recording here: only the tab you started in (and tabs it opened) is recorded. Switch back to it, or stop and start again with All tabs and windows.';
+    }
+    $('#scopeState').textContent = hint;
+    $('#scopeState').hidden = !hint;
   }
 }
 
@@ -31,7 +39,14 @@ $('#narrOn').onchange = async () => {
   await chrome.storage.local.set({ narr: { lead: 2, ...(narr || {}), on: $('#narrOn').checked } });
 };
 $('#narrSettings').onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('editor.html#settings') }); window.close(); };
-$('#start').onclick = async () => { await ask({ type: 'start', name: $('#name').value }); window.close(); };
+const scopeNote = () => {
+  $('#scopeNote').textContent = $('#scope').value === 'tab'
+    ? 'Clicks in other tabs and windows are ignored, so you can leave this one without recording by accident.'
+    : 'Records clicks in every tab and window, including other apps in your browser. Check what is open first.';
+};
+chrome.storage.local.get('scope').then(({ scope }) => { $('#scope').value = scope === 'all' ? 'all' : 'tab'; scopeNote(); });
+$('#scope').onchange = () => { chrome.storage.local.set({ scope: $('#scope').value }); scopeNote(); };
+$('#start').onclick = async () => { await ask({ type: 'start', name: $('#name').value, scope: $('#scope').value }); window.close(); };
 $('#stop').onclick = async () => { await ask({ type: 'stop' }); window.close(); };
 $('#pause').onclick = async () => {
   const st = await ask({ type: 'status' });

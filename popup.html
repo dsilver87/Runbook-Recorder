@@ -13,6 +13,8 @@
     <input id="name" type="text" placeholder="Guide title (optional)">
     <label class="hint dl"><input type="checkbox" id="narrOn"> Narrate while recording</label>
     <p class="hint narrnote"><span id="narrState"></span> <button id="narrSettings" class="link inline" type="button">Change in Settings</button></p>
+    <label class="hint dl">Record <select id="scope"><option value="tab">This tab only (and tabs it opens)</option><option value="all">All tabs and windows</option></select></label>
+    <p class="hint narrnote" id="scopeNote"></p>
     <button id="start" class="primary">Start recording</button>
   </div>
 
@@ -27,6 +29,7 @@
 
   <div id="active" hidden>
     <div id="status"></div>
+    <p id="scopeState" class="hint" hidden></p>
     <label class="hint dl">Delay <select id="delay"><option value="0">None</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select> <span>(for menus and tooltips; buttons only, not shortcuts)</span></label>
     <button id="manual">Capture screenshot now</button>
     <button id="fullpage" title="Scrolls the page and stitches one tall screenshot">Capture whole page</button>

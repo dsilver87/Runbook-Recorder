@@ -17,6 +17,7 @@ RECORD
 • Manual screenshots and whole-page (scrolling) capture with keyboard shortcuts
 • Mask parts of the page with black before they are captured, so sensitive values never reach a screenshot
 • Optional narration while you record, with an editable transcript
+• Records just the tab you started in by default, or all tabs and windows if the process spans several
 • Works inside embedded frames as well as the main page
 
 EDIT
@@ -41,7 +42,7 @@ FEATURES
 • The only data that leaves your browser is audio for speech transcription, and only if you turn it on. It uses your browser's own speech service
 
 WHY IT NEEDS ACCESS TO ALL SITES
-Runbook Recorder has to see your clicks on whichever sites a process spans. It only records while you've started a recording, and does nothing on a page otherwise. It sends no page content anywhere.
+Runbook Recorder has to see your clicks on whichever sites a process spans. It only records while you've started a recording, and by default only in the tab you started in; it does nothing on a page otherwise. It sends no page content anywhere.
 
 Not affiliated with or endorsed by ServiceNow, Microsoft or Obsidian. Product names are used only to describe where guides can be exported.
 

@@ -98,11 +98,20 @@ async function openNarration(sessionId, since) {
   } catch (e) { return null; }
 }
 
-async function start(name) {
+// Which tabs a recording listens to. scope 'tab' follows the tab it started in, plus tabs that tab opens
+// (an SSO pop-up, a link that opens in a new tab). Anything else, including recordings started by an
+// older version (no scope), records everywhere.
+const trackedTab = (rec, tabId) => rec.scope !== 'tab' || (rec.tabs || []).includes(tabId);
+
+async function start(name, scope) {
   ins = null;
   await chrome.storage.local.remove(['insState', 'recap']);
   const id = await db.addSession((name || '').trim() || defaultName());
-  await setRec({ active: true, paused: false, sessionId: id });
+  const tabScope = scope !== 'all';
+  const tab = tabScope ? await activeTab() : null;
+  // If the starting page is one of our own (the editor), the first page you click in becomes the tab
+  const tabs = tab && !isOwnPage(tab) ? [tab.id] : [];
+  await setRec({ active: true, paused: false, sessionId: id, scope: tabScope ? 'tab' : 'all', tabs });
   const { narr } = await chrome.storage.local.get('narr');
   if (narr && narr.on) await openNarration(id);
   return id;
@@ -137,7 +146,7 @@ async function startInsert(sessionId, afterId, atStart) {
   await chrome.storage.local.remove('recap');
   await chrome.storage.local.set({ insState: ins });
   const since = Date.now();
-  await setRec({ active: true, paused: false, sessionId, insert: { cursor, limit, since } });
+  await setRec({ active: true, paused: false, sessionId, insert: { cursor, limit, since }, scope: 'tab', tabs: [] });
   const { narr } = await chrome.storage.local.get('narr');
   if (narr && narr.on) await openNarration(sessionId, since);
   return { ok: true };
@@ -243,6 +252,10 @@ async function handleStep(msg, sender) {
   const rec = await getRec();
   if (!rec.active || rec.paused || !rec.sessionId || !sender.tab) return;
   const tab = sender.tab;
+  if (rec.scope === 'tab') {
+    if (!(rec.tabs || []).length) { rec.tabs = [tab.id]; await setRec(rec); } // first page clicked becomes the tab
+    else if (!trackedTab(rec, tab.id)) return;
+  }
   const s = msg.step || {};
   const now = Date.now();
 
@@ -278,6 +291,21 @@ async function countdown(seconds) {
 const recapArmed = async () => { const { recap } = await chrome.storage.local.get('recap'); return !!(recap && recap.until > Date.now()); };
 const isOwnPage = (tab) => !!(tab && tab.url && tab.url.startsWith(chrome.runtime.getURL('')));
 
+// Manual and whole-page captures follow the same tab rule as clicks
+async function allowTab(rec, tab) {
+  if (rec.scope !== 'tab') return true;
+  if (!(rec.tabs || []).length && !isOwnPage(tab)) { rec.tabs = [tab.id]; await setRec(rec); return true; }
+  if (trackedTab(rec, tab.id)) return true;
+  flashError(); // the badge shows "!" so a skipped capture is not silent
+  return false;
+}
+
+chrome.tabs.onCreated.addListener(async (t) => {
+  if (t.openerTabId == null) return;
+  const rec = await getRec();
+  if (rec.active && rec.scope === 'tab' && (rec.tabs || []).includes(t.openerTabId) && !rec.tabs.includes(t.id)) await setRec({ ...rec, tabs: [...rec.tabs, t.id] });
+});
+
 async function manualCapture(delay) {
   const rec = await getRec();
   const recap = await recapArmed();
@@ -286,6 +314,7 @@ async function manualCapture(delay) {
   const tab = await activeTab();
   if (!tab) return;
   if (recap && isOwnPage(tab)) { flashError(); return; } // switch to the page you want to capture first
+  if (!recap && !(await allowTab(rec, tab))) return;
   let blob = null;
   try { blob = await capture(tab.windowId); } catch (e) { flashError(); return; }
   await addStep(rec, { text: '', kind: 'manual', url: tab.url, title: tab.title }, blob);
@@ -355,6 +384,7 @@ async function fullPageCapture(delay) {
   const tab = await activeTab();
   if (!tab) return;
   if (recap && isOwnPage(tab)) { flashError(); return; }
+  if (!recap && !(await allowTab(rec, tab))) return;
   busyFullPage = true;
   await chrome.action.setBadgeBackgroundColor({ color: '#2a5bd7' });
   await chrome.action.setBadgeText({ text: '...' });
@@ -413,7 +443,7 @@ async function fullPageCapture(delay) {
 async function handle(msg, sender) {
   switch (msg && msg.type) {
     case 'step': return handleStep(msg, sender);
-    case 'start': return { id: await start(msg.name) };
+    case 'start': return { id: await start(msg.name, msg.scope) };
     case 'start-insert': return startInsert(msg.sessionId, msg.afterId, msg.atStart);
     case 'narr-stop': return undefined;
     case 'stop': return stop();
