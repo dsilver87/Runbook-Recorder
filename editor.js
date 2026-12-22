@@ -1141,6 +1141,22 @@ async function move(step, dir) {
   if (other) await moveStepSmart(step, other, dir > 0, false);
 }
 
+// Alt+Up / Alt+Down moves the step whose header controls have focus (same as the arrow buttons)
+$('#steps').addEventListener('keydown', async (e) => {
+  if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+  const head = e.target.closest && e.target.closest('.card-head');
+  if (!head) return;
+  const card = head.closest('.card');
+  const step = steps.find((s) => String(s.id) === card.dataset.id);
+  if (!step) return;
+  e.preventDefault();
+  const cls = e.target.className, tag = e.target.tagName;
+  await move(step, e.key === 'ArrowUp' ? -1 : 1);
+  const again = document.querySelector(`#steps .card[data-id="${step.id}"] .card-head`);
+  const back = again && ([...again.querySelectorAll(tag.toLowerCase())].find((n) => n.className === cls && !n.disabled) || again.querySelector('input[type=checkbox]'));
+  if (back) back.focus();
+});
+
 function newStep(order) {
   return normalise({
     sessionId: session.id, order, text: '', kind: 'manual', image: null, vw: 0, vh: 0,
