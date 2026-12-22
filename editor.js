@@ -3660,9 +3660,10 @@ const folderApi = typeof window.showDirectoryPicker === 'function';
   $('#autoSave').checked = autoSaveOn;
   $('#folderName').textContent = dirHandle ? `Folder: ${dirHandle.name}` : 'No folder chosen';
   sessions = await db.listSessions();
-  const m = location.hash.match(/s=(\d+)/);
+  const hash0 = location.hash; // loadSession rewrites the hash, so keep the original for #settings
+  const m = hash0.match(/s=(\d+)/);
   const wanted = m ? Number(m[1]) : null;
-  const auto = /auto=1/.test(location.hash);
+  const auto = /auto=1/.test(hash0);
   const first = recLive().find((x) => x.id === wanted) || recLive()[0];
   await loadSession(first ? first.id : null);
   if (auto && session && autoSaveOn && folderApi) {
@@ -3671,7 +3672,7 @@ const folderApi = typeof window.showDirectoryPicker === 'function';
     else setStatus('Auto-save skipped: click "Save to folder" once to re-allow access to the folder.');
   }
   // The popup's "Change in Settings" link opens the editor with #settings
-  { const m = location.hash.match(/(^|[#&])settings(?:=(\w+))?/); if (m) { history.replaceState(null, '', location.pathname); openAppSettings(m[2]); } }
+  { const m = hash0.match(/(^|[#&])settings(?:=(\w+))?/); if (m) { history.replaceState(null, '', location.pathname); openAppSettings(m[2]); } }
 })();
 
 // Make the header logo the same height as the recording selector next to it
