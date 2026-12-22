@@ -1693,7 +1693,11 @@ function exportIssues() {
 // ---------- Keyboard shortcuts card ----------
 // Show each keycap the way this computer writes it: Alt + Shift + R, or ⌥ ⇧ R on a Mac
 for (const k of document.querySelectorAll('#keysDlg kbd')) {
-  const parts = k.textContent.split('+').map((p) => (isMac ? { Ctrl: '⌘', Alt: '⌥', Shift: '⇧' }[p] || p : p));
+  const raw = k.textContent.split('+');
+  // Hovering a keycap spells it out, for anyone who doesn't know the symbols
+  const word = { Ctrl: isMac ? 'Command' : 'Ctrl', Alt: isMac ? 'Option' : 'Alt', '↑': 'Up arrow', '↓': 'Down arrow', Esc: 'Escape', '?': 'Question mark (Shift + /)' };
+  k.title = raw.map((p) => word[p] || p).join(' + ');
+  const parts = raw.map((p) => (isMac ? { Ctrl: '⌘', Alt: '⌥', Shift: '⇧' }[p] || p : p));
   k.textContent = '';
   parts.forEach((p, i) => {
     if (i && !isMac) k.append(' + ');
