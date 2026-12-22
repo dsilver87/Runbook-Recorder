@@ -116,21 +116,21 @@ export function buildPdf(guide) {
   const info = (guide.details || []).filter(([, v]) => v);
   if (info.length) {
     gap(4);
-    block('Document information', { font: 'F2', size: 13, color: BLUE });
+    block('Document information', { font: 'F2', size: 13 });
     gap(2);
     for (const [k, v] of info) block(`${k}: ${v}`, { size: 10.5, color: GREY });
     gap(6);
   }
   if (guide.description && guide.description.trim()) {
     gap(4);
-    block('Description', { font: 'F2', size: 13, color: BLUE });
+    block('Description', { font: 'F2', size: 13 });
     gap(2);
     md(guide.description);
     gap(6);
   }
   if (guide.prerequisites && guide.prerequisites.trim()) {
     gap(4);
-    block('Prerequisites', { font: 'F2', size: 13, color: BLUE });
+    block('Prerequisites', { font: 'F2', size: 13 });
     gap(2);
     md(guide.prerequisites);
     gap(6);
@@ -155,9 +155,9 @@ export function buildPdf(guide) {
     const coH = co ? 8 + 13 + coLines.length * 13.8 + 4 : 0;
     const need = 34 + est + coH + ih;
     if (room() < Math.min(need, full) && (need <= full || room() < 90)) newPage();
-    if (s.section) { if (room() < 70) newPage(); gap(10); block(s.section, { font: 'F2', size: 16, color: BLUE }); gap(2); }
+    if (s.section) { if (room() < 70) newPage(); gap(10); block(s.section, { font: 'F2', size: 16 }); gap(2); }
     gap(8);
-    block(`Step ${i + 1}${t ? ': ' + t : ''}`, { font: 'F2', size: s.section ? 12.5 : 14, color: BLUE });
+    block(`Step ${i + 1}${t ? ': ' + t : ''}`, { font: 'F2', size: s.section ? 12.5 : 14 });
     gap(3);
     if (s.text && s.text.trim()) { md(s.text); gap(4); }
     if (co) {
@@ -186,7 +186,7 @@ export function buildPdf(guide) {
   if (guide.notes && guide.notes.trim()) {
     if (room() < 60) newPage();
     gap(6);
-    block('Notes', { font: 'F2', size: 13, color: BLUE });
+    block('Notes', { font: 'F2', size: 13 });
     gap(2);
     md(guide.notes);
   }

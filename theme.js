@@ -43,8 +43,8 @@
   }
   function secondaryCss(h, over) {
     var base = over || secondaryBase(h), c = rgb(base), light = c, dark = toward(c, [255, 255, 255], 0.3), k;
-    for (k = 0; k < 40 && contrast(light, [255, 255, 255]) < 4.8; k++) light = toward(light, [0, 0, 0], 0.03);
-    for (k = 0; k < 30 && contrast(dark, [28, 32, 39]) < 5.5; k++) dark = toward(dark, [255, 255, 255], 0.03);
+    for (k = 0; k < 40 && contrast(light, [255, 255, 255]) < 5.7; k++) light = toward(light, [0, 0, 0], 0.03);
+    for (k = 0; k < 30 && contrast(dark, [28, 32, 39]) < 6.4; k++) dark = toward(dark, [255, 255, 255], 0.03);
     return { l: '--accent2:' + base + ';--accent2-text:' + hexOf(light) + ';', d: '--accent2:' + hexOf(dark) + ';--accent2-text:' + hexOf(dark) + ';' };
   }
   function accentCss(hex, secHex) {
