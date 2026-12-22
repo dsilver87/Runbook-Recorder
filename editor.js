@@ -1691,6 +1691,11 @@ function exportIssues() {
 }
 
 // ---------- Keyboard shortcuts card ----------
+// Show each keycap the way this computer writes it: Alt + Shift + R, or ⌥ ⇧ R on a Mac
+for (const k of document.querySelectorAll('#keysDlg kbd')) {
+  const parts = k.textContent.split('+');
+  k.textContent = isMac ? parts.map((p) => ({ Ctrl: '⌘', Alt: '⌥', Shift: '⇧' }[p] || p)).join(' ') : parts.join(' + ');
+}
 function openKeys() { const d = $('#keysDlg'); if (!d.open) d.showModal(); }
 $('#keysClose').addEventListener('click', () => $('#keysDlg').close());
 $('#keysGuide').addEventListener('click', () => $('#keysDlg').close());
