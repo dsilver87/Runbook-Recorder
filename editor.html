@@ -214,13 +214,16 @@
         <div id="expVidOpts" hidden>
           <p class="hint" id="vidIntroTxt">A slideshow video: a title card, then each step's screenshot with a caption, and your narration where you recorded it. <b id="vidFmt"></b></p>
           <label class="fld">Format
-            <select id="vidKind"><option value="video">Video (MP4 or WebM)</option><option value="gif">Animated GIF</option></select>
+            <select id="vidKind"><option value="video">Video (MP4 or WebM)</option><option value="gif">GIF</option></select>
           </label>
           <label class="fld" id="gifWRow" hidden>GIF width
             <select id="gifW"><option value="640">640 px (smallest file)</option><option value="800">800 px</option><option value="1000">1000 px (sharper, larger)</option></select>
           </label>
           <label class="fld" id="vidResRow">Size
             <select id="vidRes"><option value="720">1280 x 720 (HD)</option><option value="1080">1920 x 1080 (Full HD)</option></select>
+          </label>
+          <label class="fld" id="vidNoteSpdRow">Callout slide speed
+            <select id="vidNoteSpd"><option value="fast">Fast</option><option value="normal">Normal</option><option value="slow">Slow</option></select>
           </label>
           <label class="fld">Captions
             <select id="vidCap"><option value="title">Step number and title</option><option value="full">Step number, title and text</option><option value="none">None</option></select>

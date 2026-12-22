@@ -91,9 +91,12 @@ export function noteLineCount(co) {
 }
 export const STRIP_LINES = 5, OWN_SLIDE_FROM = 3, OWN_SLIDE_LINES = 11;
 export const needsNoteSlide = (slide) => !!slide.callout && noteLineCount(slide.callout) >= OWN_SLIDE_FROM;
-export function noteDur(co) {
+// Reading time for a callout slide: base seconds + per word, kept between a minimum and a cap
+const NOTE_SPEEDS = { fast: [1.5, 0.18, 2.5, 7], normal: [2, 0.25, 3, 10], slow: [3, 0.33, 4, 14] };
+export function noteDur(co, speed) {
+  const [base, per, min, max] = NOTE_SPEEDS[speed] || NOTE_SPEEDS.normal;
   const words = String(co.text || '').split(/\s+/).filter(Boolean).length;
-  return Math.min(14, Math.max(4, 3 + words * 0.33));
+  return Math.min(max, Math.max(min, base + words * per));
 }
 
 // The callout on a slide of its own, shown before its step
@@ -213,7 +216,7 @@ export async function exportVideo(cfg) {
       try { buffer = await actx.decodeAudioData(await s.audio.arrayBuffer()); } catch { buffer = null; }
     }
     const own = cfg.noteSlides && needsNoteSlide(s);
-    if (own) items.push({ kind: 'note', slide: s, dur: noteDur(s.callout) });
+    if (own) items.push({ kind: 'note', slide: s, dur: noteDur(s.callout, cfg.noteSpeed) });
     items.push({ kind: 'step', slide: own ? { ...s, noteOwn: true } : s, buffer, dur: buffer ? Math.max(2, buffer.duration + 0.6) : per });
   }
   let t = 0;
@@ -377,7 +380,7 @@ export async function exportGif(cfg) {
   if (cfg.intro) items.push({ kind: 'intro', dur: 2.5 });
   for (const s of cfg.slides) {
     const own = cfg.noteSlides && needsNoteSlide(s);
-    if (own) items.push({ kind: 'note', slide: s, dur: noteDur(s.callout) });
+    if (own) items.push({ kind: 'note', slide: s, dur: noteDur(s.callout, cfg.noteSpeed) });
     items.push({ kind: 'step', slide: own ? { ...s, noteOwn: true } : s, dur: per });
   }
   const parts = [];
