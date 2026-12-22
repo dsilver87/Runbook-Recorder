@@ -67,4 +67,4 @@ See **What's new** in the Settings menu (`changelog.html`).
 
 
 
-**Theme and update dot**: Settings has a Theme option (System by default, Light, Dark). Settings shows a cyan dot when there is a version you haven't looked at yet; opening What's new clears it.
+**Theme and update dot**: Settings has a Theme option (System by default, Light, Dark) and an accent colour (seven presets or your own). Each accent has a matching section colour, used only for section headings; you can change it, reset it, or save up to 8 named pairs (kept in backups). Settings shows a cyan dot when there is a version you haven't looked at yet; opening What's new clears it.
