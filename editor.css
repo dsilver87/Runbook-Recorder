@@ -323,7 +323,6 @@ header { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0
 
 /* header rows share heights with IAM Toolkit (shared.css): title row = brand row, toolbar row = IAM's actions row */
 .hrow:not(.tools) { box-sizing: border-box; min-height: calc(var(--hdr-h) - 1px); padding-top: 6px; padding-bottom: 6px; }
-.hrow.tools { box-sizing: border-box; min-height: var(--bar-h); padding-top: 0; padding-bottom: 0; }
 
 #appDlg menu { gap: 10px; }
 
@@ -436,3 +435,66 @@ button.primary:hover:not(:disabled) { background: var(--accent); filter: brightn
 #appDlg .set-panes { height: min(470px, 58vh); overflow: auto; padding-right: 4px; }
 #appDlg .set-pane[hidden] { display: none; }
 #appDlg .set-pane > .grp:first-child h4 { margin-top: 6px; }
+
+/* Accent colour swatches in Settings (same as IAM Toolkit) */
+#appDlg .srow2 { display: flex; align-items: center; gap: 16px; padding: 4px 0 10px; }
+#appDlg .srow2 .st { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--text); }
+#appDlg .srow2 .st .hint { margin: 0; }
+.srow2 .swatches { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; max-width: 200px; }
+.srow2 .swatches .sw { width: 22px; height: 22px; min-width: 22px; padding: 0; border-radius: 50%; border: 2px solid transparent; background: var(--sw, #00d5ff); cursor: pointer; position: relative; box-shadow: inset 0 0 0 1px #0003; }
+.srow2 .swatches .sw:hover:not(:disabled) { background: var(--sw, #00d5ff); filter: brightness(1.1); }
+.srow2 .swatches .sw.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--surface) inset; }
+.srow2 .swatches .sw.custom { background: conic-gradient(#f43f5e, #f59e0b, #22c55e, #06b6d4, #8b5cf6, #f43f5e); }
+.srow2 .swatches .sw.custom.on { background: var(--sw); }
+.srow2 .swatches .sw.custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; padding: 0; border: 0; }
+
+
+/* ==== Modernised layout (1.1.0): quieter chrome, same shared.css tokens ==== */
+.hgroup { display: inline-flex; gap: 4px; }
+.iconbtn { font-size: 16px; line-height: 1; }
+#moreDd .ddmenu { min-width: 190px; }
+.ddmenu .ddchk { display: flex; align-items: center; gap: 8px; padding: 7px 10px; font-size: var(--fs-ui); cursor: pointer; color: var(--text); }
+.ddmenu .ddchk:hover { background: var(--hover); }
+.toast { position: fixed; right: 18px; bottom: 18px; z-index: 40; max-width: min(460px, 80vw); padding: 9px 14px; font-size: var(--fs-ui); color: var(--text); background: var(--surface); border: 1px solid var(--border2); border-left: 3px solid var(--accent-line); border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+.toast:empty { display: none; }
+#annHost .annrow { gap: 8px; padding: 4px 0; }
+#annHost .annrow > .tsep { height: 22px; }
+#annHost #annDyn { display: contents; }
+#annHost .annrow:has(> #annDyn:empty) { display: flex; }
+#annHost #annDyn:empty + .tsep { display: none; }
+#annHost .annrow:first-child button:not(.annwho) { padding: 0 10px; }
+
+/* step card */
+.card { border-radius: 12px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 14px rgba(0,0,0,.04); transition: box-shadow .15s ease, border-color .15s ease; }
+.card:hover { box-shadow: 0 2px 4px rgba(0,0,0,.06), 0 8px 22px rgba(0,0,0,.07); }
+.card.ann-active { border-color: var(--accent-line); }
+.card.picked { outline: 2px solid var(--accent-line); }
+.card-head { gap: 4px; margin-bottom: 10px; }
+.card-head .num { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font: 700 13px system-ui, sans-serif; margin-right: auto; }
+.card-head button.ico { width: var(--btn-h-sm); padding: 0; display: inline-flex; align-items: center; justify-content: center; background: none; border-color: transparent; color: var(--text2); font-size: 15px; }
+.card-head button.ico:hover:not(:disabled) { background: var(--hover); border-color: var(--border); }
+.card-head button.ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.card-head button.ico.danger:hover:not(:disabled) { color: var(--danger-text); background: var(--danger-bg); }
+.card-head .ddmenu { right: 0; left: auto; min-width: 210px; z-index: 12; }
+.card-head .ddmenu button { width: 100%; justify-content: flex-start; text-align: left; height: auto; padding: 7px 10px; background: none; border-color: transparent; }
+.card-head .ddmenu button:hover { background: var(--hover); }
+
+/* fields read like the finished guide: borders only on hover and focus */
+.card input.steptitle { font: 700 17px system-ui, sans-serif; padding: 5px 8px; border-color: transparent; background: transparent; height: auto; }
+.card input.steptitle, .card textarea.text { border-color: transparent; background: transparent; }
+.card input.steptitle:hover, .card textarea.text:hover { border-color: var(--border); }
+.card input.steptitle:focus, .card textarea.text:focus { border-color: var(--accent-line); background: var(--field); outline: 0; }
+
+/* empty state */
+.empty.hero { max-width: 460px; margin: 8vh auto; text-align: left; color: var(--text2); }
+.empty.hero .herologo { display: block; width: 56px; height: 56px; margin: 0 0 14px; }
+.empty.hero h2 { margin: 0 0 10px; font-size: 20px; color: var(--text); }
+.empty.hero ol { margin: 0 0 16px; padding-left: 20px; line-height: 1.6; }
+#side .empty.hero { margin: 24px 12px; font-size: var(--fs-ui); }
+#side .empty.hero .herologo { width: 36px; height: 36px; }
+
+/* gentle motion */
+@keyframes rrFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+dialog[open] { animation: rrFade .16s ease-out; }
+.exp-pane:not([hidden]), .set-pane:not([hidden]), .ddmenu:not([hidden]) { animation: rrFade .14s ease-out; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

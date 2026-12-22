@@ -46,6 +46,10 @@
         <p id="subtitle"><span id="count"></span><span id="subRest"></span></p>
       </div>
       <span class="spacer"></span>
+      <span class="hgroup">
+        <button id="undoBtn" type="button" class="iconbtn" title="Undo the last change to this guide (edits, delete, move, merge steps, new screenshot). Ctrl/Cmd+Z undoes annotation edits on the active step." aria-label="Undo" disabled>&#x21B6;</button>
+        <button id="redoBtn" type="button" class="iconbtn" title="Redo" aria-label="Redo" disabled>&#x21B7;</button>
+      </span>
       <button id="settingsBtn" title="Description, system, owner, prerequisites, notes and the default template for this guide">Guide details</button>
       <div class="dd" id="exportDd">
       <button id="exportBtn" class="primary" type="button" aria-haspopup="true" aria-expanded="false">Export / Save ▾</button>
@@ -57,27 +61,20 @@
         <button id="recFileBtn" type="button" title="Save this recording as one file that someone else can open and keep editing (use Import in the sidebar)">Editable recording (.runbook)</button>
       </div>
     </div>
-    </div>
-    <div class="hrow tools">
-      <label class="hint" title="Show the step number on each exported screenshot"><input type="checkbox" id="numBadges"> Step badges</label>
-      <button id="mergeBtn" title="Append other recordings to this guide">Merge</button>
-      <button id="toggleMd">Markdown preview</button>
-      <span class="spacer"></span>
-      <span id="status" class="hint"></span>
+      <div class="dd" id="moreDd">
+        <button id="moreBtn" type="button" class="iconbtn" title="More: merge recordings, Markdown preview, step badges" aria-label="More" aria-haspopup="true" aria-expanded="false">&#x22EF;</button>
+        <div class="ddmenu" id="moreMenu" hidden>
+          <button id="mergeBtn" type="button" title="Append other recordings to this guide">Merge recordings&hellip;</button>
+          <button id="toggleMd" type="button">Markdown preview</button>
+          <label class="ddchk" title="Show the step number on each exported screenshot"><input type="checkbox" id="numBadges"> Step badges</label>
+        </div>
+      </div>
     </div>
   </header>
   <div id="annHost" class="annhost">
   <div class="annrow">
-    <button id="undoBtn" type="button" title="Undo the last change to this guide (edits, delete, move, merge steps, new screenshot).. Ctrl/Cmd+Z undoes annotation edits on the active step." disabled>↶ Undo</button>
-    <button id="redoBtn" type="button" title="Redo" disabled>↷ Redo</button>
-    <span class="tsep" aria-hidden="true"></span>
-    <span id="annTail" class="fmtbar">
-      <button id="annCopy" type="button" title="Copy the selected annotation (Cmd/Ctrl+C)" disabled>Copy</button>
-      <button id="annPaste" type="button" title="Paste the copied annotation into the step you are working on" disabled>Paste</button>
-    </span>
-    <span class="tsep" aria-hidden="true"></span>
     <button id="annWho" class="annwho" type="button" title="The step the tools act on. Click to scroll to it."></button>
-  <span id="fmtGroup" class="fmtbar">
+    <span id="fmtGroup" class="fmtbar">
       <button id="fmtB" type="button" class="fmt fb" title="Bold (Ctrl/Cmd+B)" disabled>B</button>
       <button id="fmtI" type="button" class="fmt fi" title="Italic (Ctrl/Cmd+I)" disabled>I</button>
       <button id="fmtS" type="button" class="fmt fs" title="Strikethrough" disabled>S</button>
@@ -85,9 +82,13 @@
       <button id="fmtL" type="button" class="fmt fl" title="Turn the selected text into a link (you will be asked for the web address)" disabled>Link</button>
       <button id="fmtX" type="button" class="fmt fx" title="Remove bold, italic, strikethrough and code from the selected text, or from the whole box if nothing is selected" disabled>Clear</button>
     </span>
-  </div>
-  <div class="annrow">
+    <span class="tsep" aria-hidden="true"></span>
     <span id="annDyn" class="anndyn"></span>
+    <span class="tsep" aria-hidden="true"></span>
+    <span id="annTail" class="fmtbar">
+      <button id="annCopy" type="button" title="Copy the selected annotation (Cmd/Ctrl+C)" disabled>Copy</button>
+      <button id="annPaste" type="button" title="Paste the copied annotation into the step you are working on" disabled>Paste</button>
+    </span>
   </div>
   </div>
   <div id="mergeBar" class="compact" hidden>
@@ -101,6 +102,7 @@
     <button id="mbClear" type="button">Clear</button>
     <span id="mbMsg" class="hint"></span>
   </div>
+  <div id="status" class="toast" role="status" aria-live="polite"></div>
   <div id="bar" hidden><span id="barText"></span> <button id="barBtn" type="button"></button></div>
   <main>
     <div id="steps"></div>
@@ -309,6 +311,8 @@
         <div class="set-pane" data-pane="general" role="tabpanel">
       <section class="grp">
       <h4>Appearance</h4>
+        <div class="srow2"><div class="st"><b>Accent colour</b><span class="hint">Buttons, highlights, the logo and the toolbar icon.</span></div>
+          <div class="swatches" id="swatches" role="radiogroup" aria-label="Accent colour"></div></div>
         <label class="fld">Theme <select id="theme"><option value="system">System (default)</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
       </section>
       <section class="grp">

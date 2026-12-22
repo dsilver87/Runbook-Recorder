@@ -185,6 +185,7 @@ function exportSteps() {
   return out.map((s) => ({ ...s, ...(expOver.shots ? {} : { image: null }), ...(expOver.links ? {} : { includeUrl: false }) }));
 }
 const visNo = (step) => (step.hidden ? 0 : steps.filter((s) => !s.hidden).indexOf(step) + 1);
+const numLabel = (s) => (s.hidden ? '\u2013' : String(visNo(s)));
 const stepLabel = (s) => (s.hidden ? 'Step (hidden)' : `Step ${visNo(s)}`);
 const sectionOf = (s) => (typeof s.section === 'string' && s.section.trim() ? oneLineSimple(s.section) : '');
 const oneLineSimple = (t) => String(t || '').replace(/\s+/g, ' ').trim();
@@ -360,34 +361,35 @@ function buildCard(step) {
       card.classList.toggle('picked', e.target.checked);
       updateMergeBar();
     } }));
+  // Everything that isn't up/down/delete lives in one menu, so the header stays quiet
+  const moreMenu = h('div', { class: 'ddmenu', hidden: true });
+  const closeMore = () => { moreMenu.hidden = true; document.removeEventListener('pointerdown', outMore, true); };
+  const outMore = (e) => { if (!moreMenu.contains(e.target) && e.target !== moreBtn) closeMore(); };
+  const mItem = (t, fn, title) => h('button', { type: 'button', title: title || '', onclick: () => { closeMore(); fn(); } }, t);
+  moreMenu.append(
+    h('div', { class: 'ddh' }, 'Add'),
+    mItem('Section heading here', () => { step.section = step.section == null ? '' : step.section; secRow.hidden = false; secIn.focus(); saveSoon(step); }, 'Start a new section here: adds a heading above this step in the exports'),
+    mItem('Empty step above', () => addAbove(step)),
+    mItem('Empty step below', () => addBelow(step)),
+    h('div', { class: 'ddh' }, 'Record into this guide'),
+    mItem('Record steps above', () => { const k = steps.indexOf(step); k > 0 ? recordAfter(steps[k - 1]) : recordAfter(step, true); }, 'Record new steps into this guide, above this step'),
+    mItem('Record steps below', () => recordAfter(step), 'Record new steps into this guide, below this step'),
+    h('div', { class: 'ddh' }, 'Screenshot'),
+    mItem('Re-capture', () => recapture(step), 'Take a fresh screenshot for this step (keeps its title and text)'),
+    step.image ? mItem('Replace image\u2026', () => pickImage(step), 'Swap this step\'s screenshot for an image file') : null,
+  );
+  const moreBtn = h('button', { class: 'ico more', type: 'button', title: 'More: add a section or step, record into the guide, re-capture or replace the screenshot', 'aria-label': 'More actions for this step', 'aria-haspopup': 'true',
+    onclick: () => { if (moreMenu.hidden) { moreMenu.hidden = false; document.addEventListener('pointerdown', outMore, true); } else closeMore(); } }, '\u22EF');
+  const delBtn = h('button', { class: 'ico danger', type: 'button', title: 'Delete this step (Undo brings it back)', 'aria-label': 'Delete step', onclick: () => removeStep(step) });
+  setSvg(delBtn, TRASH);
   const head = h('div', { class: 'card-head' },
     grip,
     pick,
-    h('span', { class: 'num' }, stepLabel(step)),
-    h('button', { class: 'up', title: 'Move up', disabled: i === 0, onclick: () => move(step, -1) }, '↑'),
-    h('button', { class: 'down', title: 'Move down', disabled: i === steps.length - 1, onclick: () => move(step, 1) }, '↓'),
-    h('button', { class: 'addsec', title: 'Start a new section here: adds a heading above this step in the exports', onclick: () => { step.section = step.section == null ? '' : step.section; secRow.hidden = false; secIn.focus(); saveSoon(step); } }, 'Add section'),
-    (() => {
-      const m = h('div', { class: 'ddmenu', hidden: true, style: 'right:auto;left:0;min-width:120px' });
-      const close = () => { m.hidden = true; document.removeEventListener('pointerdown', out, true); };
-      const out = (e) => { if (!m.contains(e.target)) close(); };
-      const item = (t, fn) => h('button', { type: 'button', onclick: () => { close(); fn(); } }, t);
-      m.append(item('Above', () => addAbove(step)), item('Below', () => addBelow(step)));
-      return h('span', { class: 'dd' }, h('button', { title: 'Add an empty step above or below this one',
-        onclick: () => { if (m.hidden) { m.hidden = false; document.addEventListener('pointerdown', out, true); } else close(); } }, 'Add step ▾'), m);
-    })(),
-    (() => {
-      const m = h('div', { class: 'ddmenu', hidden: true, style: 'right:auto;left:0;min-width:120px' });
-      const close = () => { m.hidden = true; document.removeEventListener('pointerdown', out, true); };
-      const out = (e) => { if (!m.contains(e.target)) close(); };
-      const item = (t, fn) => h('button', { type: 'button', onclick: () => { close(); fn(); } }, t);
-      m.append(item('Above', () => { const k = steps.indexOf(step); k > 0 ? recordAfter(steps[k - 1]) : recordAfter(step, true); }), item('Below', () => recordAfter(step)));
-      return h('span', { class: 'dd' }, h('button', { title: 'Record new steps into this guide, above or below this step',
-        onclick: () => { if (m.hidden) { m.hidden = false; document.addEventListener('pointerdown', out, true); } else close(); } }, 'Record step ▾'), m);
-    })(),
-    h('button', { title: 'Take a fresh screenshot for this step (keeps its title and text)', onclick: () => recapture(step) }, 'Re-capture'),
-    step.image ? h('button', { title: 'Swap this step\'s screenshot for an image file', onclick: () => pickImage(step) }, 'Replace image') : null,
-    h('button', { class: 'danger', onclick: () => removeStep(step) }, 'Delete'),
+    h('span', { class: 'num', title: stepLabel(step) }, numLabel(step)),
+    h('button', { class: 'up ico', title: 'Move up', 'aria-label': 'Move up', disabled: i === 0, onclick: () => move(step, -1) }, '↑'),
+    h('button', { class: 'down ico', title: 'Move down', 'aria-label': 'Move down', disabled: i === steps.length - 1, onclick: () => move(step, 1) }, '↓'),
+    h('span', { class: 'dd' }, moreBtn, moreMenu),
+    delBtn,
   );
 
   grip.addEventListener('dragstart', (e) => {
@@ -1040,7 +1042,16 @@ function renderAll() {
   root.replaceChildren();
   if (!session) {
     ensureActiveCard();
-    root.append(h('div', { class: 'empty' }, 'No recordings yet. Click the extension icon, then Start recording.'));
+    const imp = h('button', { type: 'button', onclick: () => $('#recImport').click() }, 'Import a recording');
+    root.append(h('div', { class: 'empty hero' },
+      h('img', { class: 'herologo', src: 'icons/icon128.png', alt: '' }),
+      h('h2', {}, 'Record your first guide'),
+      h('ol', {},
+        h('li', {}, 'Open the page where the process starts, click the Runbook Recorder icon and press Start recording.'),
+        h('li', {}, 'Click through the process. Each click becomes a step with a screenshot.'),
+        h('li', {}, 'Press Stop & edit to tidy it up, then export or share it.')),
+      h('div', { class: 'row2' }, imp)));
+    if (window.RRTheme) import('./lib/logo.js').then((m) => m.paintImages(window.RRTheme.stored())).catch(() => {});
     updateMd();
     return;
   }
@@ -1063,7 +1074,7 @@ function renumber() {
   const cards = [...stepsRoot().querySelectorAll('.card')];
   cards.forEach((c, i) => {
     const st = steps.find((x) => String(x.id) === c.dataset.id);
-    c.querySelector('.num').textContent = st ? stepLabel(st) : `Step ${i + 1}`;
+    { const nm = c.querySelector('.num'); nm.textContent = st ? numLabel(st) : String(i + 1); nm.title = st ? stepLabel(st) : `Step ${i + 1}`; }
     c.querySelector('.up').disabled = i === 0;
     c.querySelector('.down').disabled = i === cards.length - 1;
     if (session && session.numBadges && c.__redraw) c.__redraw();
@@ -1592,6 +1603,15 @@ chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.ti
   // choosing an action closes the menu; the auto-save checkbox keeps it open
   menu.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setTimeout(() => setOpen(false), 0); });
   document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('#exportDd')) setOpen(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
+}
+
+{
+  const btn = $('#moreBtn'), menu = $('#moreMenu');
+  const setOpen = (open) => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); setOpen(menu.hidden); });
+  menu.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setTimeout(() => setOpen(false), 0); });
+  document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('#moreDd')) setOpen(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
 }
 
@@ -2726,7 +2746,33 @@ async function openAppSettings(tab) {
 }
 $('#setTabs').addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button[data-t]'); if (b) setSettingsTab(b.dataset.t); });
 $('#eoSettings').addEventListener('click', () => openAppSettings('export'));
+// Accent colour: pick a preset or your own. It shows at once; Save keeps it and Cancel puts the saved one back.
+let accentSaved = null, accentPick = null;
+function drawSwatches() {
+  const T = window.RRTheme, box = $('#swatches');
+  if (!T || !box) return;
+  const same = (a, b) => (a || '') === (b || ''), isPreset = T.PRESETS.some((p) => same(p[1], accentPick));
+  const pick = (hex) => { accentPick = hex; T.applyAccent(hex); drawSwatches(); };
+  const mk = (name, hex) => {
+    const b = h('button', { type: 'button', class: `sw${same(hex, accentPick) ? ' on' : ''}`, title: name, role: 'radio', 'aria-checked': String(same(hex, accentPick)), 'aria-label': name, onclick: () => pick(hex) });
+    b.style.setProperty('--sw', hex || '#00d5ff');
+    return b;
+  };
+  const custom = h('label', { class: `sw custom${!isPreset && accentPick ? ' on' : ''}`, title: 'Custom colour' });
+  if (!isPreset && accentPick) custom.style.setProperty('--sw', accentPick);
+  const ci = h('input', { type: 'color', 'aria-label': 'Custom accent colour' });
+  ci.value = accentPick || '#00d5ff';
+  ci.addEventListener('input', () => {
+    accentPick = T.cleanAccent(ci.value); T.applyAccent(accentPick);
+    custom.style.setProperty('--sw', accentPick); custom.classList.add('on');
+    box.querySelectorAll('.sw:not(.custom)').forEach((x) => { x.classList.remove('on'); x.setAttribute('aria-checked', 'false'); });
+  });
+  custom.append(ci);
+  box.replaceChildren(...T.PRESETS.map(([n, hx]) => mk(n, hx)), custom);
+}
 async function fillAppSettings() {
+  accentSaved = accentPick = window.RRTheme ? window.RRTheme.stored() : null;
+  drawSwatches();
   { let t = 'system'; try { t = localStorage.getItem('rrTheme') || 'system'; } catch (e) {} $('#theme').value = t; }
   $('#annTools').value = annIcons ? 'icons' : 'text';
   $('#autoSave').checked = autoSaveOn;
@@ -2756,7 +2802,7 @@ async function fillAppSettings() {
 const guideWanted = () => {
   let v = null;
   try { v = localStorage.getItem('rrGuide'); } catch (e) { /* storage unavailable */ }
-  return v === null ? window.innerWidth >= 1300 : v === '1';
+  return v === null ? false : v === '1'; // closed until you open it (Guide details)
 };
 const rememberGuide = (open) => { try { localStorage.setItem('rrGuide', open ? '1' : '0'); } catch (e) { /* storage unavailable */ } };
 async function showGuidePanel() {
@@ -2815,8 +2861,11 @@ $('#settingsGo').addEventListener('click', async (e) => {
   dlg.addEventListener('focusout', () => saveGuideDetails());
   dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape') e.preventDefault(); }); // the panel stays open; use Close
 }
+// Cancel, Esc or any other way out puts the saved accent back
+$('#appDlg').addEventListener('close', () => { if (window.RRTheme && (accentPick || '') !== (accentSaved || '')) { window.RRTheme.applyAccent(accentSaved); accentPick = accentSaved; } });
 $('#appGo').addEventListener('click', async (e) => {
   e.preventDefault();
+  if (window.RRTheme) { window.RRTheme.setAccent(accentPick); accentSaved = accentPick; } // before close, or the close handler would undo it
   $('#appDlg').close();
   exp = { linkStyle: $('#expStyle').value, imageDir: $('#expDir').value.trim(), prefix: $('#expPrefix').checked, frontmatter: $('#expFront').checked,
     maxWidth: Math.max(0, Math.round(Number($('#expMax').value) || 0)), border: $('#expBorder').checked, shadow: $('#expShadow').checked, pdf: $('#expPdf').checked, callouts: $('#expCallout').value };
