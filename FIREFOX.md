@@ -20,6 +20,7 @@ RECORD
 • Manual screenshots and whole-page (scrolling) capture with keyboard shortcuts
 • Mask parts of the page with black before they are captured, so sensitive values never reach a screenshot
 • Optional voice narration while you record, saved with the step
+• Optionally adds a step each time a new page loads while you record (off by default)
 • Works inside embedded frames as well as the main page
 
 EDIT
@@ -32,13 +33,17 @@ EDIT
 EXPORT
 • Markdown with images (Obsidian or standard), PDF, Word, a single web page, a slideshow video or an animated GIF
 • ServiceNow and Microsoft Loop / Copilot-ready text
+• Preview the guide before you download it, and check each file's size first
+• Copy the guide as Markdown, or with its screenshots to paste into Confluence, Word or Loop
+• Choose an image size, and leave page addresses out of every export if you prefer
 • Save one recording as an editable file that a colleague can import and keep working on
 • Everything downloads through your browser's normal download flow
 
 FEATURES
 • Recordings list with search (Ctrl+K / ⌘K) and a step outline for long guides
 • Light, dark or system theme with a choice of accent colour; collapsible sidebar
-• Press ? in the editor for a card of keyboard shortcuts
+• Press ? in the editor for a card of keyboard shortcuts, shown for Windows, Linux or Mac
+• Typed text is never recorded: the recorder does not read what you type into fields
 • Shortcuts, changeable in Add-ons Manager > Manage Extension Shortcuts: Alt+Shift+R start/stop, Alt+Shift+S capture a step, Alt+Shift+F capture the full page, Alt+Shift+Z delete the last step
 • No account, no analytics, no ads, no network requests, no passwords or credentials stored
 

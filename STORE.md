@@ -18,6 +18,7 @@ RECORD
 • Mask parts of the page with black before they are captured, so sensitive values never reach a screenshot
 • Optional narration while you record, with an editable transcript
 • Records just the tab you started in by default, or all tabs and windows if the process spans several
+• Optionally adds a step each time a new page loads while you record (off by default)
 • Works inside embedded frames as well as the main page
 
 EDIT
@@ -31,13 +32,16 @@ EXPORT
 • Markdown (Obsidian or standard), PDF, Word, a single web page, a slideshow video or an animated GIF
 • ServiceNow and Microsoft Loop / Copilot-ready text
 • Save straight to a folder on your computer
-• Preview the guide, or a playable slideshow of the video, before you download it
+• Preview the guide as a web page or as real PDF pages before you download it, and check each file's size first
+• Copy the guide as Markdown, or with its screenshots to paste into Confluence, Word or Loop
+• Choose an image size, and leave page addresses out of every export if you prefer
 • Save one recording as an editable file that a colleague can import and keep working on
 
 FEATURES
 • Recordings list with search (Ctrl+K / ⌘K), stars and a Trash you can restore from, plus a step outline for long guides
 • Light, dark or system theme with a choice of accent colour; collapsible sidebar
-• Press ? in the editor for a card of keyboard shortcuts
+• Press ? in the editor for a card of keyboard shortcuts, shown for Windows, Linux or Mac
+• Typed text is never recorded: the recorder does not read what you type into fields
 • Shortcuts, changeable at chrome://extensions/shortcuts: Alt+Shift+R start/stop, Alt+Shift+S capture a step, Alt+Shift+F capture the full page, Alt+Shift+Z delete the last step
 • No account, no analytics, no ads, no passwords or credentials stored
 • The only data that leaves your browser is audio for speech transcription, and only if you turn it on. It uses your browser's own speech service
