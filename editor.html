@@ -335,6 +335,27 @@
         <div class="srow2"><div class="st"><b>Theme</b><span class="hint">Follow the system, or pick light or dark.</span></div><select id="theme"><option value="system">System (default)</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
         <div class="srow2"><div class="st"><b>Accent colour</b><span class="hint">Buttons, highlights, the logo and the toolbar icon.</span></div>
           <div class="swatches" id="swatches" role="radiogroup" aria-label="Accent colour"></div></div>
+        <details id="accPanel" class="accpanel">
+          <summary><span class="pairchip" id="accChip" aria-hidden="true"></span><span id="accSum">Section colour</span></summary>
+          <div class="accbody">
+            <p class="hint">The primary colour is for buttons and selection. The section colour is for section headings in the sidebar and the Section bar on a step.</p>
+            <div class="accfields">
+              <label class="accfield"><span class="lab">Primary</span><span class="row"><input type="color" id="accPriC" aria-label="Primary colour"><input type="text" id="accPriT" maxlength="7" spellcheck="false" aria-label="Primary colour hex"></span></label>
+              <label class="accfield"><span class="lab">Section colour</span><span class="row"><input type="color" id="accSecC" aria-label="Section colour"><input type="text" id="accSecT" maxlength="7" spellcheck="false" aria-label="Section colour hex"></span></label>
+            </div>
+            <div class="accprev" aria-hidden="true">
+              <div class="mini">
+                <div class="h1">Recordings</div><div class="t">Reset a user's MFA</div>
+                <div class="h1">Steps</div><div class="h2">Find the user</div><div class="t2">2&nbsp; Open Users</div>
+              </div>
+              <div class="side">
+                <div class="secbar"><b>Section</b> Find the user</div>
+                <span class="pbtn">Export / Save</span>
+              </div>
+            </div>
+            <div class="accact"><button type="button" id="accReset">Reset section colour</button><span class="hint" id="accNote"></span></div>
+          </div>
+        </details>
         
       </section>
       <section class="grp">
