@@ -676,3 +676,9 @@ a.inl { display: inline !important; width: auto; }
 #expCopyMd, #expCopyRich, #expHtml, #expPdf, #expDocx, #expZip, #expRunbook, #copFile, #copImgs { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; text-align: left; padding: 7px 10px; }
 #expCopyMd b, #expCopyRich b, #expHtml b, #expPdf b, #expDocx b, #expZip b, #expRunbook b, #copFile b, #copImgs b { font-weight: 600; }
 #expCopyMd small, #expCopyRich small, #expHtml small, #expPdf small, #expDocx small, #expZip small, #expRunbook small, #copFile small, #copImgs small { font-size: 11px; color: var(--muted); font-weight: 400; white-space: nowrap; }
+
+#exportMenu button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; text-align: left; height: auto; padding: 7px 10px; }
+#exportMenu b { font-weight: 600; }
+#exportMenu small { font-size: 11px; color: var(--muted); font-weight: 400; text-align: left; white-space: normal; }
+#exportMenu { min-width: 310px; }
+#exportMenu #saveBtn { border-top: 1px solid var(--border); border-radius: 0; margin-top: 4px; padding-top: 11px; }
