@@ -2831,7 +2831,7 @@ async function removeCustomColor(c) {
 }
 
 // ---------- backup / restore (all recordings) ----------
-const META_KEYS = ['tpl', 'exp', 'colors', 'ann', 'dict', 'vid', 'cop', 'snow', 'clickCrop', 'navSteps'];
+const META_KEYS = ['tpl', 'exp', 'colors', 'ann', 'dict', 'vid', 'cop', 'snow', 'clickCrop', 'navSteps', 'accents'];
 
 // With a session id, writes just that recording (no settings) as a file someone else can restore.
 async function exportBackup(onlyId, handle) {
@@ -3030,9 +3030,16 @@ $('#setTabs').addEventListener('click', (e) => { const b = e.target.closest && e
 $('#eoSettings').addEventListener('click', (e) => { e.preventDefault(); openAppSettings('export'); });
 // Accent colour: pick a preset or your own, with the section colour that goes with it. It shows at once; Save keeps it and Cancel puts the saved one back.
 let accentSaved = null, accentPick = null, secSaved = null, secPick = null; // secPick null = the pairing that goes with the primary
+let savedPairs = [], selPair = -1; // named pairs kept with the settings (up to 8); selPair is the index of the one in use
+const MAX_PAIRS = 8;
 const PAIR_NAMES = { Cyan: 'violet', Blue: 'pink', Violet: 'teal', Pink: 'teal', Red: 'indigo', Orange: 'blue', Green: 'violet' };
 const sameHex = (a, b) => (a || '') === (b || '');
-function applyAccentNow() { window.RRTheme.applyAccent(accentPick, secPick); drawSwatches(); syncAccPanel(); }
+function applyAccentNow() {
+  if (selPair >= 0 && savedPairs[selPair]) Object.assign(savedPairs[selPair], { p: accentPick, s: secPick }); // edits update the pair in use
+  window.RRTheme.applyAccent(accentPick, secPick); drawSwatches(); syncAccPanel();
+}
+const pairIndex = () => savedPairs.findIndex((q) => sameHex(q.p, accentPick) && sameHex(q.s, secPick));
+const cleanName = (v) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 24);
 function syncAccPanel() {
   const T = window.RRTheme; if (!T) return;
   const sec = secPick || T.pairFor(accentPick), pri = accentPick || '#00d5ff';
@@ -3043,15 +3050,21 @@ function syncAccPanel() {
   $('#accSum').textContent = secPick ? `Section colour: ${secPick}` : `Section colour: ${preset ? PAIR_NAMES[preset[0]] : sec} (automatic)`;
   $('#accNote').textContent = secPick ? 'Your own section colour.' : 'Goes with the primary colour.';
   $('#accReset').disabled = !secPick;
+  const nm = $('#accName'), sel = selPair >= 0 ? savedPairs[selPair] : null;
+  if (nm !== document.activeElement) nm.value = sel ? sel.name : (nm.value || '');
+  $('#accSave').hidden = !!sel; $('#accDel').hidden = !sel;
+  $('#accSave').disabled = !!sel || !cleanName(nm.value) || savedPairs.length >= MAX_PAIRS || savedPairs.some((q) => q.name.toLowerCase() === cleanName(nm.value).toLowerCase());
+  if (!sel && savedPairs.length >= MAX_PAIRS) $('#accNote').textContent = 'You can save up to 8 pairs. Delete one to add another.';
+  else if (sel) $('#accNote').textContent = 'Saved. Changes you make here update it.';
 }
 function drawSwatches() {
   const T = window.RRTheme, box = $('#swatches');
   if (!T || !box) return;
   const isPreset = T.PRESETS.some((p) => sameHex(p[1], accentPick));
-  const pick = (hex) => { accentPick = hex; secPick = null; applyAccentNow(); };
+  const pick = (hex) => { selPair = -1; accentPick = hex; secPick = null; applyAccentNow(); };
   const mk = (name, hex) => {
     const label = `${name}, with ${PAIR_NAMES[name]} section headings`;
-    const b = h('button', { type: 'button', class: `sw${sameHex(hex, accentPick) ? ' on' : ''}`, title: label, role: 'radio', 'aria-checked': String(sameHex(hex, accentPick)), 'aria-label': label, onclick: () => pick(hex) });
+    const b = h('button', { type: 'button', class: `sw${sameHex(hex, accentPick) && selPair < 0 ? ' on' : ''}`, title: label, role: 'radio', 'aria-checked': String(sameHex(hex, accentPick) && selPair < 0), 'aria-label': label, onclick: () => pick(hex) });
     b.style.setProperty('--sw', hex || '#00d5ff'); b.style.setProperty('--sw2', T.pairFor(hex));
     return b;
   };
@@ -3059,9 +3072,18 @@ function drawSwatches() {
   if (!isPreset && accentPick) custom.style.setProperty('--sw', accentPick);
   const ci = h('input', { type: 'color', 'aria-label': 'Custom accent colour' });
   ci.value = accentPick || '#00d5ff';
-  ci.addEventListener('input', () => { accentPick = T.cleanAccent(ci.value); applyAccentNow(); });
+  ci.addEventListener('input', () => { selPair = -1; accentPick = T.cleanAccent(ci.value); applyAccentNow(); });
   custom.append(ci);
-  box.replaceChildren(...T.PRESETS.map(([n, hx]) => mk(n, hx)), custom);
+  const mkSaved = (q, i) => {
+    const label = `${q.name}, saved colour pair`, on = i === selPair;
+    const b = h('button', { type: 'button', class: `sw${on ? ' on' : ''}`, title: q.name, role: 'radio', 'aria-checked': String(on), 'aria-label': label,
+      onclick: () => { selPair = i; accentPick = q.p; secPick = q.s; applyAccentNow(); $('#accPanel').open = true; } });
+    b.style.setProperty('--sw', q.p || '#00d5ff'); b.style.setProperty('--sw2', q.s || T.pairFor(q.p));
+    return b;
+  };
+  const add = h('button', { type: 'button', class: 'sw add', title: savedPairs.length >= MAX_PAIRS ? 'You can save up to 8 pairs' : 'Save this colour pair with a name', 'aria-label': 'Save this colour pair with a name', disabled: savedPairs.length >= MAX_PAIRS,
+    onclick: () => { selPair = -1; $('#accPanel').open = true; $('#accName').value = ''; syncAccPanel(); $('#accName').focus(); } }, '+');
+  box.replaceChildren(...T.PRESETS.map(([n, hx]) => mk(n, hx)), ...savedPairs.map(mkSaved), custom, add);
 }
 // The primary / section colour panel: colour boxes and hex fields both work; a bad hex is flagged and ignored.
 function wireAccPanel() {
@@ -3079,10 +3101,31 @@ function wireAccPanel() {
   bind('#accPriC', '#accPriT', (v) => { accentPick = v; applyAccentNow(); });
   bind('#accSecC', '#accSecT', (v) => { secPick = v; applyAccentNow(); });
   $('#accReset').addEventListener('click', () => { secPick = null; applyAccentNow(); });
+  $('#accName').addEventListener('input', () => {
+    const v = cleanName($('#accName').value);
+    if (selPair >= 0 && savedPairs[selPair]) { // renaming the pair in use
+      if (v && !savedPairs.some((q, i) => i !== selPair && q.name.toLowerCase() === v.toLowerCase())) { savedPairs[selPair].name = v; drawSwatches(); }
+      $('#accName').classList.toggle('bad', !v || savedPairs.some((q, i) => i !== selPair && q.name.toLowerCase() === v.toLowerCase()));
+    } else {
+      $('#accName').classList.toggle('bad', !!v && savedPairs.some((q) => q.name.toLowerCase() === v.toLowerCase()));
+      syncAccPanel();
+    }
+  });
+  $('#accName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#accSave').click(); } });
+  $('#accSave').addEventListener('click', () => {
+    const v = cleanName($('#accName').value);
+    if (!v || savedPairs.length >= MAX_PAIRS || savedPairs.some((q) => q.name.toLowerCase() === v.toLowerCase())) return;
+    savedPairs.push({ name: v, p: accentPick, s: secPick }); selPair = savedPairs.length - 1; drawSwatches(); syncAccPanel();
+  });
+  $('#accDel').addEventListener('click', () => {
+    if (selPair < 0) return;
+    savedPairs.splice(selPair, 1); selPair = -1; $('#accName').value = ''; drawSwatches(); syncAccPanel();
+  });
 }
 async function fillAppSettings() {
   accentSaved = accentPick = window.RRTheme ? window.RRTheme.stored() : null;
   secSaved = secPick = window.RRTheme ? window.RRTheme.stored2() : null;
+  { const a = await db.getMeta('accents'); savedPairs = Array.isArray(a) ? a.filter((q) => q && typeof q.name === 'string').slice(0, MAX_PAIRS).map((q) => ({ name: cleanName(q.name), p: window.RRTheme.cleanAccent(q.p), s: window.RRTheme.cleanAccent(q.s) })) : []; selPair = pairIndex(); }
   wireAccPanel(); drawSwatches(); syncAccPanel();
   $('#accPanel').open = !!secPick || (!!accentPick && !window.RRTheme.PRESETS.some((x) => sameHex(x[1], accentPick)));
   { let t = 'system'; try { t = localStorage.getItem('rrTheme') || 'system'; } catch (e) {} $('#theme').value = t; }
@@ -3179,7 +3222,8 @@ $('#settingsGo').addEventListener('click', async (e) => {
 $('#appDlg').addEventListener('close', () => { if (window.RRTheme && (!sameHex(accentPick, accentSaved) || !sameHex(secPick, secSaved))) { window.RRTheme.applyAccent(accentSaved, secSaved); accentPick = accentSaved; secPick = secSaved; } });
 $('#appGo').addEventListener('click', async (e) => {
   e.preventDefault();
-  if (window.RRTheme) { window.RRTheme.setAccent(accentPick, secPick); accentSaved = accentPick; secSaved = secPick; } // before close, or the close handler would undo it
+  if (window.RRTheme) { window.RRTheme.setAccent(accentPick, secPick); accentSaved = accentPick; secSaved = secPick; }
+  await db.setMeta('accents', savedPairs); // before close, or the close handler would undo it
   $('#appDlg').close();
   exp = { linkStyle: $('#expStyle').value, imageDir: $('#expDir').value.trim(), prefix: $('#expPrefix').checked, frontmatter: $('#expFront').checked,
     maxWidth: Math.max(0, Math.round(Number($('#expMax').value) || 0)), border: $('#expBorder').checked, shadow: $('#expShadow').checked, pdf: $('#expPdfSave').checked, callouts: $('#expCallout').value, noUrls: $('#expNoUrls').checked };

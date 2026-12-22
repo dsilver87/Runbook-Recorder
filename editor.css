@@ -649,3 +649,9 @@ a.inl { display: inline !important; width: auto; }
 .accprev .pbtn { align-self: flex-start; padding: 4px 12px; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 12px; }
 .accact { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .accact .hint { margin: 0; }
+
+.accname { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.accname input { flex: 1; max-width: 240px; }
+.srow2 .swatches .sw.add { background: var(--surface2); border: 2px dashed var(--border2); color: var(--muted); font-size: 15px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+.srow2 .swatches .sw.add:hover:not(:disabled) { background: var(--hover); border-color: var(--accent-line); }
+.srow2 .swatches .sw.add:disabled { opacity: .45; cursor: not-allowed; }
