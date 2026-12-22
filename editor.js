@@ -1178,8 +1178,22 @@ const selected = new Set();
 function pickedSteps() { return steps.filter((x) => selected.has(x.id)); }
 const contiguous = (list) => list.every((x, k) => k === 0 || steps.indexOf(x) === steps.indexOf(list[k - 1]) + 1);
 
+// Keeps the card ticks and the sidebar rows in step with the selection
+function syncPicked() {
+  for (const c of document.querySelectorAll('.card[data-id]')) {
+    const on = selected.has(Number(c.dataset.id));
+    c.classList.toggle('picked', on);
+    const box = c.querySelector('.pick input');
+    if (box && box.checked !== on) box.checked = on;
+  }
+  for (const r of document.querySelectorAll('#outline .srow[data-id], #outline .srow[data-sec]')) {
+    r.classList.toggle('picked', selected.has(Number(r.dataset.id || r.dataset.sec)));
+  }
+}
+
 function updateMergeBar() {
   for (const id of [...selected]) if (!steps.some((x) => x.id === id)) selected.delete(id);
+  syncPicked();
   const list = pickedSteps();
   const bar = $('#mergeBar');
   bar.hidden = list.length === 0;
@@ -1321,7 +1335,7 @@ async function mergeSelected() {
 }
 $('#mbBoxes').addEventListener('change', () => { $('#mbNums').disabled = !$('#mbBoxes').checked; if (!$('#mbBoxes').checked) $('#mbNums').checked = false; });
 $('#mbGo').addEventListener('click', mergeSelected);
-$('#mbClear').addEventListener('click', () => { selected.clear(); document.querySelectorAll('.card.picked').forEach((c) => { c.classList.remove('picked'); const i = c.querySelector('.pick input'); if (i) i.checked = false; }); updateMergeBar(); });
+$('#mbClear').addEventListener('click', () => { selAnchor = null; selected.clear(); document.querySelectorAll('.card.picked').forEach((c) => { c.classList.remove('picked'); const i = c.querySelector('.pick input'); if (i) i.checked = false; }); updateMergeBar(); });
 
 // ---------- guide-level undo / redo ----------
 // Whole-guide snapshots (blobs are shared, not copied). Taken after each change; edits are grouped.
@@ -2761,6 +2775,7 @@ function renderOutline() {
   }
   box.scrollTop = keep;
   markOutline();
+  syncPicked();
 }
 function markOutline() {
   const box = $('#outline');
@@ -2786,11 +2801,31 @@ function goStep(s) {
   viewId = String(s.id);
   markOutline();
 }
+// Click a step to go to it. Shift+click selects the range from the last step you clicked, Ctrl/Cmd+click ticks or unticks one.
+let selAnchor = null;
+$('#outline').addEventListener('mousedown', (e) => { if (e.shiftKey) e.preventDefault(); }); // no text highlighting on a range click
 $('#outline').addEventListener('click', (e) => {
   const row = e.target.closest && e.target.closest('.srow');
   if (!row) return;
   const s = steps.find((x) => String(x.id) === (row.dataset.id || row.dataset.sec));
-  if (s) goStep(s);
+  if (!s) return;
+  if (e.shiftKey) {
+    const from = steps.findIndex((x) => x.id === (selAnchor != null ? selAnchor : Number(viewId)));
+    const to = steps.indexOf(s);
+    const a = from < 0 ? to : from;
+    if (!(e.ctrlKey || e.metaKey)) selected.clear();
+    for (let i = Math.min(a, to); i <= Math.max(a, to); i++) selected.add(steps[i].id);
+    updateMergeBar();
+    return;
+  }
+  if (e.ctrlKey || e.metaKey) {
+    if (selected.has(s.id)) selected.delete(s.id); else selected.add(s.id);
+    selAnchor = s.id;
+    updateMergeBar();
+    return;
+  }
+  selAnchor = s.id;
+  goStep(s);
 });
 {
   let raf = 0;
