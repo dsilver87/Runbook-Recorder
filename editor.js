@@ -472,7 +472,7 @@ function buildCard(step) {
   else {
     card.append(h('div', { class: 'noimg' }, 'No screenshot for this step.',
       h('button', { onclick: () => pickImage(step) }, 'Add image'),
-      h('span', { class: 'hint' }, 'or paste one with Ctrl/Cmd+V')));
+      h('span', { class: 'hint' }, RRKeys.t('or paste one with Ctrl/Cmd+V'))));
   }
 
   const urlInput = h('input', { type: 'text', value: step.url || '', placeholder: 'URL', oninput: () => { step.url = urlInput.value; saveSoon(step); updateMd(); } });
@@ -1065,7 +1065,7 @@ function renderAll() {
   updateAnnBtns();
   root.append(h('div', { class: 'addrow' }, h('button', { onclick: () => addBelow(steps[steps.length - 1]) }, 'Add step'),
     h('button', { title: 'Record more steps onto the end of this guide', onclick: () => recordAfter(steps[steps.length - 1] || null) }, 'Record more steps'),
-    h('p', { class: 'hint' }, 'Tip: paste a screenshot (Ctrl/Cmd+V) to add it as a step.')));
+    h('p', { class: 'hint' }, RRKeys.t('Tip: paste a screenshot (Ctrl/Cmd+V) to add it as a step.'))));
   updateMd();
 }
 
