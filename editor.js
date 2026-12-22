@@ -2539,7 +2539,7 @@ async function openExport(tab) {
   expCache.clear();
   $('#eoBadges').checked = !!session.numBadges;
   $('#expViewRow').hidden = !pdfViewOk;
-  $('#expPdfView').checked = false;
+  $('#expPdfView').checked = false; $('#expViewHint').hidden = true;
   syncSegs();
   fillMaxSel();
   sizeReset();
@@ -2550,7 +2550,7 @@ async function openExport(tab) {
   $('#vidIntro').checked = vid.intro; $('#vidNotes').checked = vid.notes !== false; $('#vidNoteSpd').value = vid.noteSpd || 'normal';
   $('#vidKind').value = vid.kind === 'gif' ? 'gif' : 'video'; $('#gifW').value = String(vid.gifW || '800'); vidKindUi();
   const anyAudio = exportSteps().some((s) => s.audio);
-  $('#vidAudio').checked = vid.audio && anyAudio; $('#vidAudio').disabled = !anyAudio;
+  $('#vidAudio').checked = vid.audio && anyAudio; $('#vidAudio').disabled = !anyAudio; $('#vidAudioHint').textContent = anyAudio ? 'Play what you said while recording.' : 'No narration was recorded for this guide.';
   $('#vidGo').disabled = (!fmt && !isGif()) || !exportSteps().length;
   $('#vidProg').hidden = true; $('#vidMsg').textContent = '';
   snow = { ...snow, ...((await db.getMeta('snow')) || {}) };
@@ -2637,7 +2637,7 @@ async function buildPdfPreview() {
     if (my === expToken && $('#expDocBusy').textContent.startsWith('Building')) $('#expDocBusy').hidden = true;
   }
 }
-$('#expPdfView').addEventListener('change', () => { showDocView(); docPreviewSoon(); });
+$('#expPdfView').addEventListener('change', () => { $('#expViewHint').hidden = !$('#expPdfView').checked; showDocView(); docPreviewSoon(); });
 
 function fillMaxSel() {
   const sel = $('#eoMax');
@@ -2662,7 +2662,7 @@ function sizeReset() {
   $('#sizeList').hidden = true;
   $('#sizeList').textContent = '';
   $('#sizeBtn').disabled = false;
-  $('#sizeBtn').textContent = 'Check file sizes';
+  $('#sizeBtn').textContent = 'Check';
 }
 $('#sizeBtn').addEventListener('click', async () => {
   if (!session) return;

@@ -604,14 +604,12 @@ a.inl { display: inline !important; width: auto; }
 .segmented.wide { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-top: 4px; }
 .segmented.wide button { min-width: 0; }
 #expPdfFrame { flex: 1; width: 100%; border: 0; background: var(--surface2); }
-#expSizes button { margin-top: 4px; }
 .sizelist { list-style: none; margin: 8px 0 0; padding: 0; }
 .sizelist li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 5px 0; border-top: 1px solid var(--border); font-size: var(--fs-sm); }
 .sizelist li:first-child { border-top: 0; }
 .sizelist small { grid-column: 1 / -1; color: var(--warn); }
 .exp-foot { flex-wrap: wrap; }
 .exp-foot .fsep { width: 1px; align-self: stretch; margin: 2px 4px; background: var(--border); }
-#expSizes { display: flex; flex-direction: column; align-items: flex-start; }
 
 /* Secondary colour, for section headings only. theme.js overrides these for every accent except the default cyan. */
 :root { --accent2: #6d4fd6; --accent2-text: #6d4fd6; }
@@ -668,3 +666,9 @@ a.inl { display: inline !important; width: auto; }
 #expDlg #vidNoteSpdRow select { flex: none; width: 104px; }
 .segmented.wide { display: flex; margin-top: 4px; }
 .segmented.wide button { flex: 1; }
+
+.fldhead { display: flex !important; align-items: center; justify-content: space-between; gap: 8px; }
+.exp-col .hint { margin: 0; }
+#expSizes button { flex: none; }
+#expDlg .sizelist { margin: 0 0 8px; }
+#copReset { height: 26px; padding: 0 10px; font-size: 12px; }
