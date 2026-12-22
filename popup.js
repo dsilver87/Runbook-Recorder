@@ -38,7 +38,7 @@ $('#narrOn').onchange = async () => {
   const { narr } = await chrome.storage.local.get('narr');
   await chrome.storage.local.set({ narr: { lead: 2, ...(narr || {}), on: $('#narrOn').checked } });
 };
-$('#narrSettings').onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('editor.html#settings') }); window.close(); };
+$('#narrSettings').onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('editor.html#settings=recording') }); window.close(); };
 const scopeNote = () => {
   $('#scopeNote').textContent = $('#scope').value === 'tab'
     ? 'Clicks in other tabs and windows are ignored, so you can leave this one without recording by accident.'

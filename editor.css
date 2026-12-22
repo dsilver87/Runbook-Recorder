@@ -430,3 +430,9 @@ button.primary:hover:not(:disabled) { background: var(--accent); filter: brightn
 #expCopOpts button { margin: 4px 0 8px; }
 .exp-tabs { width: auto; }
 .exp-tabs button { padding: 0 12px; white-space: nowrap; }
+
+/* Settings tabs */
+#appDlg .set-tabs { margin: 0 0 6px; }
+#appDlg .set-panes { height: min(470px, 58vh); overflow: auto; padding-right: 4px; }
+#appDlg .set-pane[hidden] { display: none; }
+#appDlg .set-pane > .grp:first-child h4 { margin-top: 6px; }

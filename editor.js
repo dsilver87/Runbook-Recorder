@@ -1656,7 +1656,7 @@ function exportIssues() {
   const btn = $('#prefBtn'), menu = $('#prefMenu');
   const setOpen = (open) => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
   btn.addEventListener('click', (e) => { e.stopPropagation(); setOpen(menu.hidden); });
-  $('#prefSettings').addEventListener('click', async () => { setOpen(false); await fillAppSettings(); $('#appDlg').showModal(); });
+  $('#prefSettings').addEventListener('click', () => { setOpen(false); openAppSettings(); });
   $('#helpLink').addEventListener('click', () => setOpen(false));
   // A cyan dot on the cog means this version hasn't been looked at yet. Opening What's new clears it.
   const curVer = chrome.runtime.getManifest().version_name || chrome.runtime.getManifest().version;
@@ -2709,6 +2709,23 @@ function fillGuideSettings() {
   $('#docReviewed').classList.remove('bad');
 }
 
+// Settings are grouped into tabs; it opens on the last one used unless a tab is asked for
+const SET_TABS = ['general', 'recording', 'export'];
+function setSettingsTab(t) {
+  if (!SET_TABS.includes(t)) t = 'general';
+  for (const b of $('#setTabs').querySelectorAll('button')) { const on = b.dataset.t === t; b.classList.toggle('a', on); b.setAttribute('aria-selected', String(on)); }
+  for (const p of $('#appDlg').querySelectorAll('.set-pane')) p.hidden = p.dataset.pane !== t;
+  try { localStorage.setItem('rrSetTab', t); } catch (e) { /* storage unavailable */ }
+}
+async function openAppSettings(tab) {
+  await fillAppSettings();
+  let t = tab;
+  if (!t) { try { t = localStorage.getItem('rrSetTab'); } catch (e) { /* storage unavailable */ } }
+  setSettingsTab(t);
+  if (!$('#appDlg').open) $('#appDlg').showModal();
+}
+$('#setTabs').addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button[data-t]'); if (b) setSettingsTab(b.dataset.t); });
+$('#eoSettings').addEventListener('click', () => openAppSettings('export'));
 async function fillAppSettings() {
   { let t = 'system'; try { t = localStorage.getItem('rrTheme') || 'system'; } catch (e) {} $('#theme').value = t; }
   $('#annTools').value = annIcons ? 'icons' : 'text';
@@ -3244,7 +3261,7 @@ const folderApi = typeof window.showDirectoryPicker === 'function';
     else setStatus('Auto-save skipped: click "Save to folder" once to re-allow access to the folder.');
   }
   // The popup's "Change in Settings" link opens the editor with #settings
-  if (/(^|[#&])settings\b/.test(location.hash)) { history.replaceState(null, '', location.pathname); $('#prefSettings').click(); }
+  { const m = location.hash.match(/(^|[#&])settings(?:=(\w+))?/); if (m) { history.replaceState(null, '', location.pathname); openAppSettings(m[2]); } }
 })();
 
 // Make the header logo the same height as the recording selector next to it

@@ -197,7 +197,7 @@
           <label class="chk"><input type="checkbox" id="eoShots" checked> Screenshots<span class="hint">Turn off for a text-only guide.</span></label>
           <label class="chk"><input type="checkbox" id="eoLinks" checked> Step links<span class="hint">Show the page address on steps where it is switched on.</span></label>
           <label class="chk"><input type="checkbox" id="eoBadges"> Step numbers on screenshots<span class="hint">Same as Step badges in the editor.</span></label>
-          <p class="hint">These apply to every download on this tab. Image and file options are in Settings.</p>
+          <p class="hint">These apply to every download on this tab. Image sizes and Markdown options are in <button type="button" class="linkbtn" id="eoSettings">Save &amp; export settings</button>.</p>
         </div>
         <div id="expVidOpts" hidden>
           <p class="hint">A slideshow video: a title card, then each step's screenshot with a caption, and your narration where you recorded it. <b id="vidFmt"></b></p>
@@ -300,6 +300,13 @@
   <dialog id="appDlg">
     <form method="dialog">
       <h3>Settings</h3>
+      <div class="rtabs set-tabs" id="setTabs" role="tablist" aria-label="Settings sections">
+        <button type="button" role="tab" data-t="general" class="a" aria-selected="true">General</button>
+        <button type="button" role="tab" data-t="recording" aria-selected="false">Recording</button>
+        <button type="button" role="tab" data-t="export" aria-selected="false">Save &amp; export</button>
+      </div>
+      <div class="set-panes">
+        <div class="set-pane" data-pane="general" role="tabpanel">
       <section class="grp">
       <h4>Appearance</h4>
         <label class="fld">Theme <select id="theme"><option value="system">System (default)</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
@@ -309,24 +316,45 @@
         <label class="fld">Show tools as <select id="annTools"><option value="icons">Icons</option><option value="text">Text</option></select></label>
       </section>
       <section class="grp">
-      <h4>Saving</h4>
+      <h4>Backup</h4>
         <div class="row2">
-          <button type="button" id="chooseFolder">Choose folder</button>
-          <span id="folderName" class="hint" title="Save folder"></span>
+          <button type="button" id="backupBtn" title="Back up or restore all recordings">Back up or restore</button>
         </div>
-        <label class="chk"><input type="checkbox" id="autoSave" checked> Auto-save to this folder when you stop recording</label>
+        <p class="hint">Backs up every recording to one file, or restores them from one. Recordings live only in this browser profile.</p>
       </section>
+        </div>
+        <div class="set-pane" data-pane="recording" hidden role="tabpanel">
       <section class="grp">
       <h4>Recording</h4>
         <label class="chk"><input type="checkbox" id="clickCrop"> Crop each click step around the click</label>
         <p class="hint sub">New recordings only. Use Reset crop on a step to show the whole screenshot again.</p>
       </section>
       <section class="grp">
-      <h4>Backup</h4>
-        <div class="row2">
-          <button type="button" id="backupBtn" title="Back up or restore all recordings">Back up or restore</button>
+      <h4>Narration</h4>
+        <label class="chk"><input type="checkbox" id="narrTranscribe"> Transcribe narration</label>
+        <p class="hint sub">Off by default. The audio goes to your browser's speech service (Google in Chrome, Microsoft in Edge). Everything else stays on this computer.</p>
+        <label class="fld">Seconds before a click that still belong to that step <input id="narrLead" type="number" min="0" max="10" step="0.5"></label>
+        <p class="hint">Used when your recording is cut into per-step clips. Narration spoken just before you click (for example "now click Users") stays with that click. Applies to recordings you make from now on.</p>
+      </section>
+      <section class="grp">
+      <h4>Dictation</h4>
+        <label class="chk"><input type="checkbox" id="dictOn"> Show a microphone button on step titles, step text and guide details</label>
+        <p class="hint">Off by default. Your browser sends the audio to its speech service (Google in Chrome, Microsoft in Edge) to transcribe it, so don't dictate anything sensitive. Screenshots and text still stay local. Say "new line" or "new paragraph" to break lines.</p>
+        <label class="fld">Language
+          <select id="dictLang"><option value="en-AU">English (Australia)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-NZ">English (New Zealand)</option></select>
+        </label>
+        <p id="dictNote" class="hint"></p>
+      </section>
         </div>
-        <p class="hint">Backs up every recording to one file, or restores them from one. Recordings live only in this browser profile.</p>
+        <div class="set-pane" data-pane="export" hidden role="tabpanel">
+      <section class="grp">
+      <h4>Save folder</h4>
+        <div class="row2">
+          <button type="button" id="chooseFolder">Choose folder</button>
+          <span id="folderName" class="hint" title="Save folder"></span>
+        </div>
+        <label class="chk"><input type="checkbox" id="autoSave" checked> Auto-save to this folder when you stop recording</label>
+        <label class="chk"><input type="checkbox" id="expPdf"> Also write a PDF next to the Markdown</label>
       </section>
       <section class="grp">
       <h4>Markdown</h4>
@@ -351,25 +379,8 @@
         <label class="chk"><input type="checkbox" id="expShadow"> Soft drop shadow</label>
         <p class="hint sub">Adds transparent padding around the screenshot.</p>
       </section>
-      <section class="grp">
-      <h4>When saving to a folder</h4>
-        <label class="chk"><input type="checkbox" id="expPdf"> Also write a PDF next to the Markdown</label>
-      </section>
-      <section class="grp">
-      <h4>Narration</h4>
-        <label class="chk"><input type="checkbox" id="narrTranscribe"> Transcribe narration (the audio goes to your browser's speech service: Google in Chrome, Microsoft in Edge)</label>
-        <label class="fld">Seconds before a click that still belong to that step <input id="narrLead" type="number" min="0" max="10" step="0.5"></label>
-        <p class="hint">Used when your recording is cut into per-step clips. Narration spoken just before you click (for example "now click Users") stays with that click. Applies to recordings you make from now on.</p>
-      </section>
-      <section class="grp">
-      <h4>Dictation</h4>
-        <label class="chk"><input type="checkbox" id="dictOn"> Show a microphone button on step titles, step text and guide details</label>
-        <p class="hint">Off by default. Your browser sends the audio to its speech service (Google in Chrome, Microsoft in Edge) to transcribe it, so don't dictate anything sensitive. Screenshots and text still stay local. Say "new line" or "new paragraph" to break lines.</p>
-        <label class="fld">Language
-          <select id="dictLang"><option value="en-AU">English (Australia)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-NZ">English (New Zealand)</option></select>
-        </label>
-        <p id="dictNote" class="hint"></p>
-      </section>
+        </div>
+      </div>
       <menu>
         <button value="cancel">Cancel</button>
         <button id="appGo" class="primary" value="go">Save</button>
