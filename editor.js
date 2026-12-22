@@ -185,7 +185,6 @@ function exportSteps() {
   return out.map((s) => ({ ...s, ...(expOver.shots ? {} : { image: null }), ...(expOver.links ? {} : { includeUrl: false }) }));
 }
 const visNo = (step) => (step.hidden ? 0 : steps.filter((s) => !s.hidden).indexOf(step) + 1);
-const numLabel = (s) => (s.hidden ? '\u2013' : String(visNo(s)));
 const stepLabel = (s) => (s.hidden ? 'Step (hidden)' : `Step ${visNo(s)}`);
 const sectionOf = (s) => (typeof s.section === 'string' && s.section.trim() ? oneLineSimple(s.section) : '');
 const oneLineSimple = (t) => String(t || '').replace(/\s+/g, ' ').trim();
@@ -367,6 +366,9 @@ function buildCard(step) {
   const outMore = (e) => { if (!moreMenu.contains(e.target) && e.target !== moreBtn) closeMore(); };
   const mItem = (t, fn, title) => h('button', { type: 'button', title: title || '', onclick: () => { closeMore(); fn(); } }, t);
   moreMenu.append(
+    h('div', { class: 'ddh' }, 'Move'),
+    h('button', { class: 'up', type: 'button', disabled: i === 0, onclick: () => { closeMore(); move(step, -1); } }, 'Move up'),
+    h('button', { class: 'down', type: 'button', disabled: i === steps.length - 1, onclick: () => { closeMore(); move(step, 1); } }, 'Move down'),
     h('div', { class: 'ddh' }, 'Add'),
     mItem('Section heading here', () => { step.section = step.section == null ? '' : step.section; secRow.hidden = false; secIn.focus(); saveSoon(step); }, 'Start a new section here: adds a heading above this step in the exports'),
     mItem('Empty step above', () => addAbove(step)),
@@ -379,15 +381,14 @@ function buildCard(step) {
     step.image ? mItem('Replace image\u2026', () => pickImage(step), 'Swap this step\'s screenshot for an image file') : null,
   );
   const moreBtn = h('button', { class: 'ico more', type: 'button', title: 'More: add a section or step, record into the guide, re-capture or replace the screenshot', 'aria-label': 'More actions for this step', 'aria-haspopup': 'true',
-    onclick: () => { if (moreMenu.hidden) { moreMenu.hidden = false; document.addEventListener('pointerdown', outMore, true); } else closeMore(); } }, '\u22EF');
+    onclick: () => { if (moreMenu.hidden) { moreMenu.hidden = false; document.addEventListener('pointerdown', outMore, true); } else closeMore(); } });
+  setSvg(moreBtn, ICON('<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></g>'));
   const delBtn = h('button', { class: 'ico danger', type: 'button', title: 'Delete this step (Undo brings it back)', 'aria-label': 'Delete step', onclick: () => removeStep(step) });
   setSvg(delBtn, TRASH);
   const head = h('div', { class: 'card-head' },
     grip,
     pick,
-    h('span', { class: 'num', title: stepLabel(step) }, numLabel(step)),
-    h('button', { class: 'up ico', title: 'Move up', 'aria-label': 'Move up', disabled: i === 0, onclick: () => move(step, -1) }, '↑'),
-    h('button', { class: 'down ico', title: 'Move down', 'aria-label': 'Move down', disabled: i === steps.length - 1, onclick: () => move(step, 1) }, '↓'),
+    h('span', { class: 'num' }, stepLabel(step)),
     h('span', { class: 'dd' }, moreBtn, moreMenu),
     delBtn,
   );
@@ -1074,7 +1075,7 @@ function renumber() {
   const cards = [...stepsRoot().querySelectorAll('.card')];
   cards.forEach((c, i) => {
     const st = steps.find((x) => String(x.id) === c.dataset.id);
-    { const nm = c.querySelector('.num'); nm.textContent = st ? numLabel(st) : String(i + 1); nm.title = st ? stepLabel(st) : `Step ${i + 1}`; }
+    c.querySelector('.num').textContent = st ? stepLabel(st) : `Step ${i + 1}`;
     c.querySelector('.up').disabled = i === 0;
     c.querySelector('.down').disabled = i === cards.length - 1;
     if (session && session.numBadges && c.__redraw) c.__redraw();

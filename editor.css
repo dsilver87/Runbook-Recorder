@@ -561,3 +561,16 @@ a.inl { display: inline !important; width: auto; }
 #side .rec button.rdel, #side .rec button.rstar, #side .rec button.rrest { width: 26px; min-width: 26px; height: 26px; padding: 0; margin: 0; }
 #side .rec button.rdel svg, #side .rec button.rstar svg, #side .rec button.rrest svg { flex: none; width: 17px; height: 17px; stroke-width: 1.9; }
 #side .rec button.rdel, #side .rec button.rstar:not(.on), #side .rec button.rrest { color: var(--text); }
+
+/* step header: "Step N" pill, drag handle, tick, then the menu and delete */
+.card-head .num { min-width: 0; padding: 0 12px; height: 24px; font-size: 12px; letter-spacing: .01em; }
+.card-head .ddmenu .ddh:first-child { margin-top: 2px; }
+.card-head .ddmenu button:disabled { color: var(--faint); cursor: default; }
+
+/* header and step icons: real SVGs, full size, normal text colour */
+.iconbtn svg { width: 19px; height: 19px; stroke-width: 1.9; }
+.iconbtn:disabled { opacity: .45; }
+.card-head button.ico { color: var(--text); }
+.card-head button.ico svg { width: 18px; height: 18px; stroke-width: 1.9; flex: none; }
+.card-head .grip { font-size: 22px; color: var(--text2); padding: 0 8px 0 2px; }
+.card-head .grip:hover { color: var(--text); }
