@@ -2867,7 +2867,7 @@ async function fillAppSettings() {
   $('#expMax').value = exp.maxWidth || '';
   $('#expBorder').checked = !!exp.border;
   $('#expShadow').checked = !!exp.shadow;
-  $('#expPdf').checked = !!exp.pdf;
+  $('#expPdfSave').checked = !!exp.pdf;
   $('#clickCrop').checked = !!(await db.getMeta('clickCrop'));
   const { narr } = await chrome.storage.local.get('narr');
   $('#narrLead').value = narr && narr.lead !== undefined ? narr.lead : 2;
@@ -2950,7 +2950,7 @@ $('#appGo').addEventListener('click', async (e) => {
   if (window.RRTheme) { window.RRTheme.setAccent(accentPick); accentSaved = accentPick; } // before close, or the close handler would undo it
   $('#appDlg').close();
   exp = { linkStyle: $('#expStyle').value, imageDir: $('#expDir').value.trim(), prefix: $('#expPrefix').checked, frontmatter: $('#expFront').checked,
-    maxWidth: Math.max(0, Math.round(Number($('#expMax').value) || 0)), border: $('#expBorder').checked, shadow: $('#expShadow').checked, pdf: $('#expPdf').checked, callouts: $('#expCallout').value };
+    maxWidth: Math.max(0, Math.round(Number($('#expMax').value) || 0)), border: $('#expBorder').checked, shadow: $('#expShadow').checked, pdf: $('#expPdfSave').checked, callouts: $('#expCallout').value };
   const { narr } = await chrome.storage.local.get('narr');
   await chrome.storage.local.set({ narr: { on: false, transcribe: false, ...(narr || {}), lead: Math.min(10, Math.max(0, Number($('#narrLead').value) || 0)), transcribe: $('#narrTranscribe').checked } });
   const dict = { enabled: $('#dictOn').checked, lang: $('#dictLang').value };
@@ -3366,7 +3366,7 @@ function hideFolderUi() {
   hide($('#saveBtn'));
   hide($('#saveBtn').previousElementSibling); // the "Save" menu heading
   hide($('#chooseFolder').closest('.grp'));
-  hide($('#expPdf').closest('.grp'));
+  hide($('#expPdfSave').closest('.grp'));
 }
 const folderApi = typeof window.showDirectoryPicker === 'function';
 

@@ -30,14 +30,15 @@ EDIT
 • Markdown step text, callouts, undo and redo
 
 EXPORT
-• Markdown with images (Obsidian or standard), PDF, Word, a single web page, or a slideshow video
+• Markdown with images (Obsidian or standard), PDF, Word, a single web page, a slideshow video or an animated GIF
 • ServiceNow and Microsoft Loop / Copilot-ready text
 • Save one recording as an editable file that a colleague can import and keep working on
 • Everything downloads through your browser's normal download flow
 
 FEATURES
 • Recordings list with search (Ctrl+K / ⌘K) and a step outline for long guides
-• Light, dark or system theme; collapsible sidebar
+• Light, dark or system theme with a choice of accent colour; collapsible sidebar
+• Press ? in the editor for a card of keyboard shortcuts
 • Shortcuts, changeable in Add-ons Manager > Manage Extension Shortcuts: Alt+Shift+R start/stop, Alt+Shift+S capture a step, Alt+Shift+F capture the full page, Alt+Shift+Z delete the last step
 • No account, no analytics, no ads, no network requests, no passwords or credentials stored
 

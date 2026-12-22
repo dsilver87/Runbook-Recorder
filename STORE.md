@@ -28,7 +28,7 @@ EDIT
 • Markdown step text, callouts, undo and redo
 
 EXPORT
-• Markdown (Obsidian or standard), PDF, Word, a single web page, or a slideshow video
+• Markdown (Obsidian or standard), PDF, Word, a single web page, a slideshow video or an animated GIF
 • ServiceNow and Microsoft Loop / Copilot-ready text
 • Save straight to a folder on your computer
 • Preview the guide, or a playable slideshow of the video, before you download it
@@ -36,7 +36,8 @@ EXPORT
 
 FEATURES
 • Recordings list with search (Ctrl+K / ⌘K), stars and a Trash you can restore from, plus a step outline for long guides
-• Light, dark or system theme; collapsible sidebar
+• Light, dark or system theme with a choice of accent colour; collapsible sidebar
+• Press ? in the editor for a card of keyboard shortcuts
 • Shortcuts, changeable at chrome://extensions/shortcuts: Alt+Shift+R start/stop, Alt+Shift+S capture a step, Alt+Shift+F capture the full page, Alt+Shift+Z delete the last step
 • No account, no analytics, no ads, no passwords or credentials stored
 • The only data that leaves your browser is audio for speech transcription, and only if you turn it on. It uses your browser's own speech service
