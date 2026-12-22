@@ -1650,7 +1650,7 @@ function exportIssues() {
   return out;
 }
 {
-  const ids = ['#saveBtn', '#saveAsBtn', '#expHtml', '#expPdf', '#expDocx', '#expZip', '#vidGo', '#snowCopy', '#snowFile', '#copCopy', '#copFile', '#copImgs'];
+  const ids = ['#saveBtn', '#expHtml', '#expPdf', '#expDocx', '#expZip', '#vidGo', '#snowCopy', '#snowFile', '#copCopy', '#copFile', '#copImgs'];
   let bypass = false, pending = null;
   const goTo = (step) => {
     $('#checkDlg').close();
@@ -2486,7 +2486,6 @@ async function loadSession(id) {
   $('#sessionName').disabled = !session;
   $('#saveBtn').disabled = !session;
   $('#recFileBtn').disabled = !session;
-  $('#saveAsBtn').disabled = !session;
   $('#mergeBtn').disabled = !session;
   $('#settingsBtn').disabled = !session;
   setTimeout(updateBar, 0);
@@ -2547,20 +2546,19 @@ $('#numBadges').addEventListener('change', async (e) => {
 $('#autoSave').addEventListener('change', (e) => { autoSaveOn = e.target.checked; db.setMeta('autosave', autoSaveOn); });
 $('#toggleMd').addEventListener('click', () => { $('#mdPane').hidden = !$('#mdPane').hidden; updateMd(); });
 $('#saveBtn').addEventListener('click', () => saveToFolder());
-$('#saveAsBtn').addEventListener('click', async () => {
-  try {
-    const opts = { mode: 'readwrite', id: 'step-recorder' };
-    if (dirHandle) opts.startIn = dirHandle;
-    const handle = await window.showDirectoryPicker(opts);
-    await saveToFolder(handle);
-  } catch (e) {
-    if (e.name !== 'AbortError') setStatus(`Could not choose folder: ${e.message}`);
-  }
-});
 $('#recFileBtn').addEventListener('click', async () => {
   if (!session) return;
-  try { await exportBackup(session.id); setStatus('Saved the recording file. To open it, use Import in the sidebar or drop the file into the window.'); }
-  catch (e) { setStatus(`Could not save the recording file: ${e.message}`); }
+  try {
+    // Ask where to save first, while the click still counts, then build the file. Browsers without the picker download it.
+    let handle = null;
+    if (window.showSaveFilePicker) {
+      try {
+        handle = await window.showSaveFilePicker({ id: 'runbook-file', suggestedName: `${slug(session.name) || 'guide'}.runbook`, types: [{ description: 'Runbook Recorder recording', accept: { 'application/zip': ['.runbook'] } }] });
+      } catch (e) { if (e.name === 'AbortError') return; handle = null; }
+    }
+    await exportBackup(session.id, handle);
+    setStatus(handle ? `Saved ${handle.name}. To open it, use Import in the sidebar or drop the file into the window.` : 'Saved the recording file. To open it, use Import in the sidebar or drop the file into the window.');
+  } catch (e) { setStatus(`Could not save the recording file: ${e.message}`); }
 });
 $('#chooseFolder').addEventListener('click', chooseFolder);
 $('#deleteSession').addEventListener('click', () => { if (session) trashSession(session); });
@@ -2595,7 +2593,7 @@ async function removeCustomColor(c) {
 const META_KEYS = ['tpl', 'exp', 'colors', 'ann', 'dict', 'vid', 'cop', 'snow', 'clickCrop'];
 
 // With a session id, writes just that recording (no settings) as a file someone else can restore.
-async function exportBackup(onlyId) {
+async function exportBackup(onlyId, handle) {
   await Promise.all([...dirty.values()].map(save));
   const list = (await db.listSessions()).filter((s) => onlyId == null || s.id === onlyId);
   const files = [];
@@ -2623,6 +2621,11 @@ async function exportBackup(onlyId) {
   }
   if (onlyId == null) for (const k of META_KEYS) { const v = await db.getMeta(k); if (v !== undefined) out.meta[k] = v; }
   files.unshift({ name: 'backup.json', data: new TextEncoder().encode(JSON.stringify(out)) });
+  if (handle) {
+    const w = await handle.createWritable();
+    try { await w.write(makeZip(files)); } finally { await w.close(); }
+    return list.length;
+  }
   const url = URL.createObjectURL(makeZip(files));
   const a = h('a', { href: url, download: onlyId == null ? `runbook-recorder-backup-${new Date().toLocaleDateString('en-CA')}.zip` : `${slug(list[0].name) || 'guide'}.runbook` });
   document.body.append(a);
@@ -3319,7 +3322,7 @@ outBox.addEventListener('keydown', async (e) => {
 // Browsers without the folder picker (Firefox) get downloads only: hide the folder controls
 function hideFolderUi() {
   const hide = (el) => { if (el) { el.hidden = true; el.style.display = 'none'; } };
-  hide($('#saveBtn')); hide($('#saveAsBtn'));
+  hide($('#saveBtn'));
   hide($('#saveBtn').previousElementSibling); // the "Save" menu heading
   hide($('#chooseFolder').closest('.grp'));
   hide($('#expPdf').closest('.grp'));
