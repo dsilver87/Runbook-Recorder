@@ -574,3 +574,6 @@ a.inl { display: inline !important; width: auto; }
 .card-head button.ico svg { width: 18px; height: 18px; stroke-width: 1.9; flex: none; }
 .card-head .grip { font-size: 22px; color: var(--text2); padding: 0 8px 0 2px; }
 .card-head .grip:hover { color: var(--text); }
+
+.card-head button.ico.up, .card-head button.ico.down { font-size: 17px; font-weight: 600; }
+.card-head button.ico:disabled { color: var(--faint); }

@@ -366,9 +366,6 @@ function buildCard(step) {
   const outMore = (e) => { if (!moreMenu.contains(e.target) && e.target !== moreBtn) closeMore(); };
   const mItem = (t, fn, title) => h('button', { type: 'button', title: title || '', onclick: () => { closeMore(); fn(); } }, t);
   moreMenu.append(
-    h('div', { class: 'ddh' }, 'Move'),
-    h('button', { class: 'up', type: 'button', disabled: i === 0, onclick: () => { closeMore(); move(step, -1); } }, 'Move up'),
-    h('button', { class: 'down', type: 'button', disabled: i === steps.length - 1, onclick: () => { closeMore(); move(step, 1); } }, 'Move down'),
     h('div', { class: 'ddh' }, 'Add'),
     mItem('Section heading here', () => { step.section = step.section == null ? '' : step.section; secRow.hidden = false; secIn.focus(); saveSoon(step); }, 'Start a new section here: adds a heading above this step in the exports'),
     mItem('Empty step above', () => addAbove(step)),
@@ -389,6 +386,8 @@ function buildCard(step) {
     grip,
     pick,
     h('span', { class: 'num' }, stepLabel(step)),
+    h('button', { class: 'up ico', type: 'button', title: 'Move up', 'aria-label': 'Move up', disabled: i === 0, onclick: () => move(step, -1) }, '↑'),
+    h('button', { class: 'down ico', type: 'button', title: 'Move down', 'aria-label': 'Move down', disabled: i === steps.length - 1, onclick: () => move(step, 1) }, '↓'),
     h('span', { class: 'dd' }, moreBtn, moreMenu),
     delBtn,
   );
