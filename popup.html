@@ -7,47 +7,57 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <h1><img class="logo" src="icons/icon48.png" alt=""> Runbook Recorder</h1>
+  <header class="top">
+    <h1><img class="logo" src="icons/icon48.png" alt=""> Runbook Recorder</h1>
+    <div class="tools">
+      <button id="keysBtn" class="ico" type="button" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
+      <button id="guide" class="ico" type="button" title="User guide" aria-label="User guide"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg></button>
+      <button id="gear" class="ico" type="button" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+  </header>
+  <div id="keysTip" class="keys" hidden>
+    <div><kbd>Alt+Shift+S</kbd> Screenshot</div>
+    <div><kbd>Alt+Shift+F</kbd> Whole page</div>
+    <div><kbd>Alt+Shift+Z</kbd> Undo last step</div>
+    <div><kbd>Alt+Shift+R</kbd> Start or stop</div>
+    <button id="shortcuts" class="link" type="button">Change shortcuts</button>
+  </div>
 
   <div id="idle">
     <input id="name" type="text" placeholder="Guide title (optional)">
-    <label class="hint dl"><input type="checkbox" id="narrOn"> Narrate while recording</label>
-    <p class="hint narrnote"><span id="narrState"></span> <button id="narrSettings" class="link inline" type="button">Change in Settings</button></p>
-    <label class="hint dl">Record <select id="scope"><option value="tab">This tab only (and tabs it opens)</option><option value="all">All tabs and windows</option></select></label>
-    <p class="hint narrnote" id="scopeNote"></p>
-    <button id="start" class="primary">Start recording</button>
+    <div class="card">
+      <div class="srow2"><div class="st"><b>Narrate</b><span class="hint" id="narrState"></span></div>
+        <div class="segmented" data-for="narrOn" role="group" aria-label="Narrate while recording"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div>
+        <input type="checkbox" id="narrOn" hidden></div>
+      <div class="srow2"><div class="st"><b>Record</b><span class="hint" id="scopeNote"></span></div>
+        <select id="scope"><option value="tab">This tab</option><option value="all">All tabs</option></select></div>
+    </div>
+    <button id="start" class="primary"><span class="dot"></span> Start recording</button>
+    <button id="editor">Open editor</button>
   </div>
 
   <div id="recap" hidden>
-    <div id="recapStatus"></div>
+    <div id="recapStatus" class="status"></div>
     <p class="hint">Switch to the page you want to capture, then use a button below or the shortcut. (Opening this popup from the editor tab would capture the editor, so pick a delay and switch tabs.)</p>
-    <label class="hint dl">Delay <select id="recapDelay"><option value="3">3 seconds</option><option value="0">None</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></label>
+    <div class="card"><div class="srow2"><div class="st"><b>Delay</b></div><select id="recapDelay"><option value="3">3 seconds</option><option value="0">None</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div></div>
     <button id="recapShot" class="primary">Capture screenshot now</button>
     <button id="recapFull">Capture whole page</button>
     <button id="recapCancel">Cancel re-capture</button>
   </div>
 
   <div id="active" hidden>
-    <div id="status"></div>
+    <div class="status"><span class="dot live" id="liveDot"></span><span id="status"></span></div>
     <p id="scopeState" class="hint" hidden></p>
-    <label class="hint dl">Delay <select id="delay"><option value="0">None</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select> <span>(for menus and tooltips; buttons only, not shortcuts)</span></label>
+    <div class="card">
+      <div class="srow2"><div class="st"><b>Delay</b><span class="hint">For menus and tooltips. Buttons only, not shortcuts.</span></div><select id="delay"><option value="0">None</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div>
+    </div>
     <button id="manual">Capture screenshot now</button>
     <button id="fullpage" title="Scrolls the page and stitches one tall screenshot">Capture whole page</button>
     <button id="maskBtn" title="Click parts of the page to cover them with black before they are captured">Mask areas on this page</button>
     <p id="maskMsg" class="hint" hidden></p>
-    <button id="undo">Undo last step</button>
-    <button id="pause">Pause</button>
+    <div class="pair"><button id="undo">Undo last step</button><button id="pause">Pause</button></div>
     <button id="stop" class="primary">Stop &amp; edit</button>
-  </div>
-
-  <button id="editor">Open editor</button>
-  <div class="links"><button id="guide" class="link">User guide</button></div>
-  <div class="keys">
-    <div><kbd>Alt+Shift+S</kbd> Capture screenshot</div>
-    <div><kbd>Alt+Shift+F</kbd> Capture whole page</div>
-    <div><kbd>Alt+Shift+Z</kbd> Undo last step</div>
-    <div><kbd>Alt+Shift+R</kbd> Start or stop</div>
-    <button id="shortcuts" class="link">Change shortcuts</button>
+    <p class="keyline"><kbd>Alt+Shift+S</kbd> screenshot · <kbd>Alt+Shift+R</kbd> stop</p>
   </div>
   <script type="module" src="popup.js"></script>
 </body>

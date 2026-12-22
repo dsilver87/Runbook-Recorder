@@ -13,6 +13,7 @@ async function refresh() {
   if (active) {
     $('#status').textContent = `${st.paused ? 'Paused' : 'Recording'}${st.insert ? ' into guide' : ''} · ${st.count} ${st.insert ? 'new ' : ''}step${st.count === 1 ? '' : 's'}`;
     $('#pause').textContent = st.paused ? 'Resume' : 'Pause';
+    $('#liveDot').classList.toggle('paused', !!st.paused);
     let hint = '';
     if (st.scope === 'tab') {
       const [t] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
@@ -30,19 +31,28 @@ const narrNote = (narr) => {
     ? "Records your microphone and transcribes it (the audio goes to your browser's speech service: Google in Chrome, Microsoft in Edge)."
     : 'Records your microphone. Not transcribed.';
 };
+const syncSeg = () => document.querySelectorAll('.segmented[data-for]').forEach((g) => {
+  const on = $('#' + g.dataset.for).checked;
+  g.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.v === '1') === on));
+});
+document.querySelectorAll('.segmented[data-for]').forEach((g) => g.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const cb = $('#' + g.dataset.for); cb.checked = b.dataset.v === '1'; cb.dispatchEvent(new Event('change')); syncSeg();
+}));
 chrome.storage.local.get('narr').then(({ narr }) => {
   $('#narrOn').checked = !!(narr && narr.on);
-  narrNote(narr);
+  narrNote(narr); syncSeg();
 });
 $('#narrOn').onchange = async () => {
   const { narr } = await chrome.storage.local.get('narr');
   await chrome.storage.local.set({ narr: { lead: 2, ...(narr || {}), on: $('#narrOn').checked } });
 };
-$('#narrSettings').onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('editor.html#settings=recording') }); window.close(); };
+$('#gear').onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('editor.html#settings=general') }); window.close(); };
+$('#keysBtn').onclick = () => { const t = $('#keysTip'); t.hidden = !t.hidden; $('#keysBtn').setAttribute('aria-expanded', String(!t.hidden)); };
 const scopeNote = () => {
   $('#scopeNote').textContent = $('#scope').value === 'tab'
-    ? 'Clicks in other tabs and windows are ignored, so you can leave this one without recording by accident.'
-    : 'Records clicks in every tab and window, including other apps in your browser. Check what is open first.';
+    ? 'Plus tabs it opens. Other tabs and windows are ignored.'
+    : 'Every tab and window. Check what is open first.';
 };
 chrome.storage.local.get('scope').then(({ scope }) => { $('#scope').value = scope === 'all' ? 'all' : 'tab'; scopeNote(); });
 $('#scope').onchange = () => { chrome.storage.local.set({ scope: $('#scope').value }); scopeNote(); };
