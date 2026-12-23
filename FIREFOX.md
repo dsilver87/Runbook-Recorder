@@ -31,7 +31,7 @@ EDIT
 • Markdown step text, callouts, undo and redo
 
 EXPORT
-• Markdown with images (Obsidian or standard), PDF, Word, a single web page, a slideshow video or an animated GIF
+• Markdown with images (Obsidian or standard), PDF, Word, a single web page, a slideshow video or a GIF. Long callouts get their own slide in videos and GIFs, so nothing is cut off
 • ServiceNow and Microsoft Loop / Copilot-ready text
 • Preview the guide before you download it, and check each file's size first
 • Copy the guide as Markdown, or with its screenshots to paste into Confluence, Word or Loop
@@ -41,7 +41,7 @@ EXPORT
 
 FEATURES
 • Recordings list with search (Ctrl+K / ⌘K) and a step outline for long guides
-• Light, dark or system theme with a choice of accent colour; collapsible sidebar
+• Light, dark or system theme with a choice of accent and section colours (save your own named pairs); collapsible sidebar
 • Press ? in the editor for a card of keyboard shortcuts, shown for Windows, Linux or Mac
 • Typed text is never recorded: the recorder does not read what you type into fields
 • Shortcuts, changeable in Add-ons Manager > Manage Extension Shortcuts: Alt+Shift+R start/stop, Alt+Shift+S capture a step, Alt+Shift+F capture the full page, Alt+Shift+Z delete the last step

@@ -29,7 +29,7 @@ EDIT
 • Markdown step text, callouts, undo and redo
 
 EXPORT
-• Markdown (Obsidian or standard), PDF, Word, a single web page, a slideshow video or an animated GIF
+• Markdown (Obsidian or standard), PDF, Word, a single web page, a slideshow video or a GIF. Long callouts get their own slide in videos and GIFs, so nothing is cut off
 • ServiceNow and Microsoft Loop / Copilot-ready text
 • Save straight to a folder on your computer
 • Preview the guide as a web page or in print layout (real PDF pages) before you download it, and check each file's size first
