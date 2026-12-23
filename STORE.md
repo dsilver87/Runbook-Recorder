@@ -13,7 +13,7 @@ Productivity
 Runbook Recorder turns any process you click through into a clean step-by-step guide, in one editor inside your browser. Recordings stay in your browser. Nothing is uploaded unless you turn on speech transcription.
 
 RECORD
-• A screenshot at every click, with an automatic description of what you clicked, typed or selected. Double clicks count as one step
+• A screenshot at every click, with an automatic description of what you clicked, selected or which field you used. Double clicks count as one step
 • Manual screenshots and whole-page (scrolling) capture with keyboard shortcuts
 • Mask parts of the page with black before they are captured, so sensitive values never reach a screenshot
 • Optional narration while you record, with an editable transcript
