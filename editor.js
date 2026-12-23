@@ -1935,12 +1935,12 @@ const gtSet = (id, v) => { $(id).value = v; };
 function gtFill() {
   const t = gtEdit, lock = t.builtin;
   $('#gtList').replaceChildren(...allThemes().map((x) => h('option', { value: x.id, selected: x.id === t.id }, x.name)));
-  $('#gtLock').hidden = !lock; $('#gtForm').classList.toggle('locked', lock);
+  $('#gtLock').classList.toggle('off', !lock); $('#gtForm').classList.toggle('locked', lock);
   $('#gtDel').disabled = lock; $('#gtSave').disabled = lock; $('#gtExport').disabled = false;
   gtSet('#gtName', t.name); $('#gtName').disabled = lock;
   for (const [id, key] of GT_SEGS) for (const b of $(id).querySelectorAll('button')) { const on = b.dataset.k === t[key]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
-  gtSet('#gtHead', t.headingColor || '#1d2433'); gtSet('#gtAcc', t.accent || '#2b5ad7');
-  $('#gtHeadX').hidden = !t.headingColor; $('#gtAccX').hidden = !t.accent;
+  gtSet('#gtHead', t.headingColor || '#1d2433'); gtSet('#gtAcc', t.accent || '#2b5ad7'); gtSet('#gtAcc2', t.accent2 || '#6b7387');
+  $('#gtHeadX').hidden = !t.headingColor; $('#gtAccX').hidden = !t.accent; $('#gtAcc2X').hidden = !t.accent2;
   for (const [k, v] of [['Hl', t.header.l], ['Hc', t.header.c], ['Hr', t.header.r], ['Fl', t.footer.l], ['Fc', t.footer.c], ['Fr', t.footer.r]]) gtSet('#gt' + k, v);
   $('#gtLogoImg').hidden = !t.logo; if (t.logo) $('#gtLogoImg').src = t.logo;
   $('#gtLogoX').hidden = !t.logo; $('#gtLogoPosRow').hidden = !t.logo;
@@ -1948,7 +1948,7 @@ function gtFill() {
   gtSet('#gtVer', t.coverVersion); gtSet('#gtNote', t.coverNote);
   gtSet('#gtSub', t.coverSubtitle); gtSet('#gtAuthor', t.coverAuthor);
   $('#gtCoverOpts').hidden = !t.coverOn;
-  syncSegs();
+  syncSegs(); gtPreview();
 }
 function openThemeMgr(id) {
   const t = themeById(id || (session && session.themeId) || gthemes.def) || DEFAULT_THEME;
@@ -1961,6 +1961,7 @@ function gtRead() {
   t.name = $('#gtName').value.trim().slice(0, 40) || 'Untitled theme';
   t.headingColor = $('#gtHeadX').hidden ? '' : $('#gtHead').value;
   t.accent = $('#gtAccX').hidden ? '' : $('#gtAcc').value;
+  t.accent2 = $('#gtAcc2X').hidden ? '' : $('#gtAcc2').value;
   t.header = { l: $('#gtHl').value, c: $('#gtHc').value, r: $('#gtHr').value };
   t.footer = { l: $('#gtFl').value, c: $('#gtFc').value, r: $('#gtFr').value };
   t.footerDefault = !(t.footer.l || t.footer.c || t.footer.r);
@@ -1968,6 +1969,25 @@ function gtRead() {
   t.coverVersion = $('#gtVer').value; t.coverNote = $('#gtNote').value;
   t.coverSubtitle = $('#gtSub').value; t.coverAuthor = $('#gtAuthor').value;
 }
+// Live preview of the header and footer with sample values (page 2 of 5)
+function gtPreview() {
+  const ctx = { ...themeCtx(), page: '2', pages: '5' };
+  const sub = (str) => String(str || '').replace(/\{(title|date|system|owner|page|pages)\}/g, (m, k) => ctx[k] || '');
+  const fill = (el, spec, logo, pos) => {
+    const cells = ['l', 'c', 'r'].map((k) => { const sp = h('span', {}, sub(spec[k])); if (logo && pos === ({ l: 'left', c: 'center', r: 'right' })[k]) sp.prepend(h('img', { src: logo, alt: '' })); return sp; });
+    el.replaceChildren(...cells);
+  };
+  const g = (id) => $(id).value;
+  const col = $('#gtAcc2X').hidden ? '' : g('#gtAcc2');
+  $('#gtPrev').style.setProperty('--sec', col);
+  const lg = gtEdit && gtEdit.logo, pos = gtEdit && gtEdit.logoPos;
+  fill($('#gtPrevH'), { l: g('#gtHl'), c: g('#gtHc'), r: g('#gtHr') }, lg, pos);
+  const fl = { l: g('#gtFl'), c: g('#gtFc'), r: g('#gtFr') };
+  const dflt = !(fl.l || fl.c || fl.r);
+  fill($('#gtPrevF'), dflt ? { l: '', c: `${ctx.title}  -  page 2 of 5`, r: '' } : fl, null, '');
+  for (const el of [$('#gtPrevH'), $('#gtPrevF')]) el.style.color = col || '';
+}
+for (const el of document.querySelectorAll('#gtDlg [data-slot]')) el.addEventListener('input', gtPreview);
 // tabs, and the buttons that insert a variable into the header or footer box you last clicked
 function gtTab(t) {
   for (const b of $('#gtTabs').querySelectorAll('button')) { const on = b.dataset.t === t; b.classList.toggle('a', on); b.setAttribute('aria-selected', String(on)); }
@@ -1994,6 +2014,8 @@ $('#gtHead').addEventListener('input', () => { $('#gtHeadX').hidden = false; });
 $('#gtAcc').addEventListener('input', () => { $('#gtAccX').hidden = false; });
 $('#gtHeadX').addEventListener('click', () => { $('#gtHeadX').hidden = true; });
 $('#gtAccX').addEventListener('click', () => { $('#gtAccX').hidden = true; });
+$('#gtAcc2').addEventListener('input', () => { $('#gtAcc2X').hidden = false; gtPreview(); });
+$('#gtAcc2X').addEventListener('click', () => { $('#gtAcc2X').hidden = true; gtPreview(); });
 $('#gtCover').addEventListener('change', () => { $('#gtCoverOpts').hidden = !$('#gtCover').checked; });
 $('#gtLogoPick').addEventListener('click', () => $('#gtLogoFile').click());
 $('#gtLogoX').addEventListener('click', () => { gtRead(); gtEdit.logo = ''; gtEdit.logoPos = 'none'; gtFill(); });

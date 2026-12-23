@@ -87,6 +87,7 @@ export function buildPdf(guide) {
   bodyFam = FONT.measure;
   const HEAD = th.headingColor ? hexRgb(th.headingColor) : INK;
   const ACC = th.accent ? hexRgb(th.accent) : null;
+  const SEC = th.accent2 ? hexRgb(th.accent2) : GREY;
   const ctx = guide.themeCtx || { title: guide.title };
   const pages = []; // { ops: string[], imgs: Set<number> }
   const images = []; // { bytes, w, h }
@@ -104,7 +105,7 @@ export function buildPdf(guide) {
     wrap(s, font, size, w).forEach((l, i) => {
       if (room() < ln) newPage();
       if (i === 0 && bullet) text(bullet, M + indent - (bullet.length > 1 ? 15 : 10), font, size, color, y + size);
-      if (l) text(l, align === 'c' ? M + (w - measure(l, font, size)) / 2 : M + indent, font, size, color, y + size);
+      if (l) text(l, align === 'c' ? M + (w - measure(l, font, size)) / 2 : align === 'r' ? M + w - measure(l, font, size) : M + indent, font, size, color, y + size);
       y += ln;
     });
   };
@@ -121,22 +122,22 @@ export function buildPdf(guide) {
   const drawImg = (img, x, top, w, h) => { const idx = addImage(img); page.ops.push(`q ${num(w)} 0 0 ${num(h)} ${num(x)} ${num(PH - top - h)} cm /Im${idx} Do Q`); };
   newPage();
   if (th.coverOn) {
-    const L = coverLines(th, ctx), al = th.coverAlign === 'center' ? 'c' : 'l';
-    y = Math.round(PH * (th.coverPos === 'top' ? 0.14 : 0.28));
+    const L = coverLines(th, ctx), al = th.coverAlign === 'center' ? 'c' : th.coverAlign === 'right' ? 'r' : 'l';
+    y = Math.round(PH * (th.coverPos === 'top' ? 0.12 : th.coverPos === 'bottom' ? 0.5 : 0.28));
     if (guide.logo && th.logo && th.coverLogo) {
       const k = Math.min(200 / guide.logo.w, 90 / guide.logo.h);
       const lw = guide.logo.w * k, lh = guide.logo.h * k;
-      drawImg(guide.logo, al === 'c' ? (PW - lw) / 2 : M, y, lw, lh); y += lh + 34;
+      drawImg(guide.logo, al === 'c' ? (PW - lw) / 2 : al === 'r' ? PW - M - lw : M, y, lw, lh); y += lh + 34;
     }
     block(guide.title || 'Guide', { font: 'F2', size: 34 * K, lead: 1.2, color: HEAD, align: al });
     gap(6);
     if (th.coverBar) {
-      const bx = al === 'c' ? (PW - 90) / 2 : M;
+      const bx = al === 'c' ? (PW - 90) / 2 : al === 'r' ? PW - M - 90 : M;
       page.ops.push(`${(ACC || HEAD).map(num).join(' ')} RG 2 w ${num(bx)} ${num(PH - y)} m ${num(bx + 90)} ${num(PH - y)} l S`); y += 18;
     }
-    if (L.sub) { block(L.sub, { size: 16, color: GREY, align: al }); gap(8); }
-    for (const line of L.by) block(line, { size: 11.5, color: GREY, align: al });
-    if (L.note) { const sv = y; y = PH - 90; block(L.note, { size: 10, color: GREY, align: al }); y = sv; }
+    if (L.sub) { block(L.sub, { size: 16, color: SEC, align: al }); gap(8); }
+    for (const line of L.by) block(line, { size: 11.5, color: SEC, align: al });
+    if (L.note) { const sv = y; y = PH - 90; block(L.note, { size: 10, color: SEC, align: al }); y = sv; }
     newPage();
   } else {
     block(guide.title || 'Guide', { font: 'F2', size: 21 * K, lead: 1.25, color: HEAD });
@@ -239,9 +240,9 @@ export function buildPdf(guide) {
     if (i < firstBody) return;
     page = p;
     if (th.footerDefault && !th.footer.l && !th.footer.c && !th.footer.r) slots({ l: '', c: `${guide.title || 'Guide'}  -  page ${i + 1} of ${total}`, r: '' }, i, PH - 28, GREY);
-    else slots(th.footer, i, PH - 28, GREY);
+    else slots(th.footer, i, PH - 28, SEC);
     const hasLogo = !!(guide.logo && th.logo && th.logoPos !== 'none');
-    if (th.header.l || th.header.c || th.header.r) slots(th.header, i, hasLogo ? 42 : 30, GREY);
+    if (th.header.l || th.header.c || th.header.r) slots(th.header, i, hasLogo ? 42 : 30, SEC);
     if (hasLogo) {
       const k = Math.min(110 / guide.logo.w, 22 / guide.logo.h);
       const lw = guide.logo.w * k, lh = guide.logo.h * k;

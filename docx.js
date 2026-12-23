@@ -14,6 +14,7 @@ const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/mai
 export function buildDocx(o) {
   const th = o.theme ? cleanTheme(o.theme) : DEFAULT_THEME;
   const FONT = FONTS[th.font], K = SIZES[th.headingSize];
+  const SECC = th.accent2 ? th.accent2.slice(1).toUpperCase() : '5C6577';
   const HEADC = th.headingColor ? th.headingColor.slice(1).toUpperCase() : '1D2433';
   const ACCC = th.accent ? th.accent.slice(1).toUpperCase() : '';
   const ctx = o.themeCtx || { title: o.title };
@@ -121,9 +122,9 @@ export function buildDocx(o) {
   // ---- body ----
   const b = [];
   if (th.coverOn) {
-    const L = coverLines(th, ctx), jc = th.coverAlign === 'center' ? '<w:jc w:val="center"/>' : '';
+    const L = coverLines(th, ctx), jc = th.coverAlign === 'center' ? '<w:jc w:val="center"/>' : th.coverAlign === 'right' ? '<w:jc w:val="right"/>' : '';
     const P = (inner, sp) => `<w:p><w:pPr><w:spacing ${sp}/>${jc}</w:pPr>${inner}</w:p>`;
-    b.push(P('', `w:before="${th.coverPos === 'top' ? 1200 : 2600}" w:after="0"`));
+    b.push(P('', `w:before="${th.coverPos === 'top' ? 1200 : th.coverPos === 'bottom' ? 6000 : 2600}" w:after="0"`));
     if (logoOk && th.coverLogo) {
       const id = `rId${relN++}`; imgN++;
       media.push({ name: 'word/media/logo.png', data: o.logo.bytes });
@@ -132,10 +133,10 @@ export function buildDocx(o) {
       b.push(P(drawing(id, lw, lh, imgN, 'Logo', 'Logo'), 'w:before="0" w:after="480"'));
     }
     b.push(P(run(o.title || 'Guide', { bold: true, color: HEADC, size: Math.round(72 * K), font: FONT.docx }), 'w:before="0" w:after="160"'));
-    if (th.coverBar) b.push(`<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="18" w:space="1" w:color="${ACCC || HEADC}"/></w:pBdr><w:spacing w:before="0" w:after="240"/>${th.coverAlign === 'center' ? '<w:ind w:left="3600" w:right="3600"/>' : '<w:ind w:right="7200"/>'}</w:pPr></w:p>`);
-    if (L.sub) b.push(P(run(L.sub, { color: '5C6577', size: 32 }), 'w:before="0" w:after="240"'));
-    for (const line of L.by) b.push(P(run(line, { color: '5C6577', size: 23 }), 'w:before="0" w:after="40"'));
-    if (L.note) b.push(P(run(L.note, { color: '8A93A6', size: 20 }), 'w:before="4200" w:after="0"'));
+    if (th.coverBar) b.push(`<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="18" w:space="1" w:color="${ACCC || HEADC}"/></w:pBdr><w:spacing w:before="0" w:after="240"/>${th.coverAlign === 'center' ? '<w:ind w:left="3600" w:right="3600"/>' : th.coverAlign === 'right' ? '<w:ind w:left="7200"/>' : '<w:ind w:right="7200"/>'}</w:pPr></w:p>`);
+    if (L.sub) b.push(P(run(L.sub, { color: SECC, size: 32 }), 'w:before="0" w:after="240"'));
+    for (const line of L.by) b.push(P(run(line, { color: SECC, size: 23 }), 'w:before="0" w:after="40"'));
+    if (L.note) b.push(P(run(L.note, { color: SECC, size: 20 }), `w:before="${th.coverPos === 'bottom' ? 1600 : 4200}" w:after="0"`));
     b.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
   } else b.push(para(run(o.title || 'Guide'), { style: 'Title' }));
   const det = (o.details || []).filter(([, v]) => v && String(v).trim());
@@ -160,9 +161,9 @@ export function buildDocx(o) {
   // header and footer parts: three slots (left, centre, right) with page-number fields
   const hasHead = !!(th.header.l || th.header.c || th.header.r || (logoOk && th.logoPos !== 'none'));
   const hasFoot = !(th.footerDefault && !th.footer.l && !th.footer.c && !th.footer.r) && !!(th.footer.l || th.footer.c || th.footer.r);
-  const FR = '<w:rPr><w:color w:val="6B7387"/><w:sz w:val="16"/></w:rPr>';
+  const FR = '<w:rPr><w:color w:val="' + (th.accent2 ? SECC : '6B7387') + '"/><w:sz w:val="16"/></w:rPr>';
   const fld = (code) => `<w:r>${FR}<w:fldChar w:fldCharType="begin"/></w:r><w:r>${FR}<w:instrText xml:space="preserve"> ${code} </w:instrText></w:r><w:r>${FR}<w:fldChar w:fldCharType="separate"/></w:r><w:r>${FR}<w:t>1</w:t></w:r><w:r>${FR}<w:fldChar w:fldCharType="end"/></w:r>`;
-  const slotRuns = (str) => expandTokens(str, ctx).split(/(\{pages?\})/).map((part) => (part === '{page}' ? fld('PAGE') : part === '{pages}' ? fld('NUMPAGES') : part ? run(part, { color: '6B7387', size: 16 }) : '')).join('');
+  const slotRuns = (str) => expandTokens(str, ctx).split(/(\{pages?\})/).map((part) => (part === '{page}' ? fld('PAGE') : part === '{pages}' ? fld('NUMPAGES') : part ? run(part, { color: th.accent2 ? SECC : '6B7387', size: 16 }) : '')).join('');
   const slotPara = (spec, logoRun, logoPos) => {
     const cell = { l: slotRuns(spec.l), c: slotRuns(spec.c), r: slotRuns(spec.r) };
     if (logoRun) cell[logoPos === 'left' ? 'l' : logoPos === 'right' ? 'r' : 'c'] = logoRun + cell[logoPos === 'left' ? 'l' : logoPos === 'right' ? 'r' : 'c'];

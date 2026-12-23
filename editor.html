@@ -176,7 +176,7 @@
       <select id="gtList" aria-label="Theme to edit"></select>
       <button type="button" id="gtNew">New</button><button type="button" id="gtDup">Duplicate</button><button type="button" id="gtDel">Delete</button>
     </div>
-    <p id="gtLock" class="hint" hidden>The Default theme can't be changed. Duplicate it to make your own.</p>
+    <p id="gtLock" class="hint gt-lock">The Default theme can't be changed. Duplicate it to make your own.</p>
     <label class="fld gt-name"><span class="gt-l">Name</span><input id="gtName" type="text" maxlength="40"></label>
     <div class="rtabs gt-tabs" id="gtTabs" role="tablist" aria-label="Theme sections"><button type="button" role="tab" data-t="style" class="a" aria-selected="true">Style</button><button type="button" role="tab" data-t="hf" aria-selected="false">Header &amp; footer</button><button type="button" role="tab" data-t="cover" aria-selected="false">Cover page</button></div>
     <div id="gtForm" class="gt-form">
@@ -187,7 +187,9 @@
         <div class="gt-cols">
           <div class="fld"><span class="gt-l">Heading colour</span><span class="gt-col"><input id="gtHead" type="color" value="#1d2433"><button type="button" id="gtHeadX" class="small">Default</button></span></div>
           <div class="fld"><span class="gt-l">Accent colour</span><span class="gt-col"><input id="gtAcc" type="color" value="#2b5ad7"><button type="button" id="gtAccX" class="small">None</button></span></div>
+          <div class="fld"><span class="gt-l">Secondary colour</span><span class="gt-col"><input id="gtAcc2" type="color" value="#6b7387"><button type="button" id="gtAcc2X" class="small">Default</button></span></div>
         </div>
+        <span class="hint gt-sub">Accent: links and lines. Secondary: subtitle, author, header and footer text.</span>
         <div class="fld"><span class="gt-l">Logo</span>
           <div class="gt-logo"><img id="gtLogoImg" alt="" hidden><button type="button" id="gtLogoPick">Choose image…</button><button type="button" id="gtLogoX" class="small" hidden>Remove</button><input id="gtLogoFile" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></div>
           <span class="hint" id="gtLogoMsg">PNG, JPEG or SVG. It is shrunk to fit and stays in your browser.</span>
@@ -201,6 +203,9 @@
         <div class="fld"><span class="gt-l">Footer</span>
           <div class="gt-slots"><input id="gtFl" data-slot type="text" placeholder="Left" aria-label="Footer left"><input id="gtFc" data-slot type="text" placeholder="Centre" aria-label="Footer centre"><input id="gtFr" data-slot type="text" placeholder="Right" aria-label="Footer right"></div>
         </div>
+        <div class="fld"><span class="gt-l">Preview</span>
+          <div class="gt-prev" id="gtPrev" aria-label="Header and footer preview"><div class="gt-ph" id="gtPrevH"></div><div class="gt-pb">Page content</div><div class="gt-pf" id="gtPrevF"></div></div>
+        </div>
         <div class="fld"><span class="gt-l">Insert into the selected box</span>
           <div class="gt-chips" id="gtChips"><button type="button" data-tok="{title}">Title</button><button type="button" data-tok="{date}">Date</button><button type="button" data-tok="{system}">System</button><button type="button" data-tok="{owner}">Owner</button><button type="button" data-tok="{page}">Page number</button><button type="button" data-tok="{pages}">Page count</button></div>
           <span class="hint">Click a box above, then a button. Page numbers appear in PDF and Word only. With no footer text, the PDF keeps its standard footer and Word has none. The header and footer don't appear on the cover page.</span>
@@ -213,8 +218,8 @@
           <label class="fld"><span class="gt-l">Author or team</span><input id="gtAuthor" type="text" maxlength="80"></label>
           <label class="fld"><span class="gt-l">Version or document ID</span><input id="gtVer" type="text" maxlength="60" placeholder="e.g. Version 1.0"></label>
           <label class="fld"><span class="gt-l">Note at the bottom</span><input id="gtNote" type="text" maxlength="120" placeholder="e.g. Internal use only"></label>
-          <div class="fld"><span class="gt-l">Alignment</span><div class="segmented wide" id="gtAlign" role="group" aria-label="Alignment"><button type="button" data-k="left">Left</button><button type="button" data-k="center">Centre</button></div></div>
-          <div class="fld"><span class="gt-l">Position</span><div class="segmented wide" id="gtPos" role="group" aria-label="Position"><button type="button" data-k="top">Near the top</button><button type="button" data-k="middle">Lower down</button></div></div>
+          <div class="fld"><span class="gt-l">Horizontal alignment</span><div class="segmented wide" id="gtAlign" role="group" aria-label="Horizontal alignment"><button type="button" data-k="left">Left</button><button type="button" data-k="center">Centre</button><button type="button" data-k="right">Right</button></div></div>
+          <div class="fld"><span class="gt-l">Vertical position</span><div class="segmented wide" id="gtPos" role="group" aria-label="Vertical position"><button type="button" data-k="top">Top</button><button type="button" data-k="middle">Middle</button><button type="button" data-k="bottom">Bottom</button></div></div>
           <div class="gt-sw"><span>Accent line under the title</span><div class="segmented" data-for="gtBar" role="group" aria-label="Accent line under the title"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="gtBar" hidden></div>
           <div class="gt-sw"><span>Logo on the cover</span><div class="segmented" data-for="gtCoverLogo" role="group" aria-label="Logo on the cover"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="gtCoverLogo" hidden></div>
           <div class="gt-sw"><span>Show system and owner</span><div class="segmented" data-for="gtDetails" role="group" aria-label="Show system and owner"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="gtDetails" hidden></div>
