@@ -1,5 +1,6 @@
 // Minimal client-side PDF writer for guides: A4, Helvetica text, JPEG screenshots. No dependencies.
 const PW = 595.28, PH = 841.89, M = 48, CW = PW - M * 2;
+import { FONTS, SIZES, DEFAULT_THEME, cleanTheme, hexRgb, expandTokens } from './gtheme.js';
 const BLUE = [0.165, 0.357, 0.843], INK = [0.114, 0.141, 0.2], GREY = [0.42, 0.45, 0.53];
 
 const WIN = { '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '–': 0x96, '—': 0x97, '…': 0x85, '•': 0x95, '€': 0x80, '™': 0x99, '→': 0x2D, '←': 0x2D, '✓': 0x2A, '×': 0xD7 };
@@ -21,9 +22,10 @@ const ascii = (s) => Array.from(s, (c) => c.charCodeAt(0));
 const num = (n) => (Math.round(n * 100) / 100).toString();
 
 let mctx;
+let bodyFam = FONTS.sans.measure;
 function measure(text, font, size) {
   if (!mctx) mctx = document.createElement('canvas').getContext('2d');
-  const fam = font === 'F3' ? 'Courier New, Courier, monospace' : 'Helvetica, Arial, sans-serif';
+  const fam = font === 'F3' ? 'Courier New, Courier, monospace' : bodyFam;
   mctx.font = `${font === 'F2' ? 'bold ' : ''}${size}px ${fam}`;
   return mctx.measureText(text).width;
 }
@@ -80,6 +82,12 @@ class Writer {
  *          steps: [{ title, text, url, image: { bytes: Uint8Array(jpeg), w, h } | null }] }
  */
 export function buildPdf(guide) {
+  const th = guide.theme ? cleanTheme(guide.theme) : DEFAULT_THEME;
+  const FONT = FONTS[th.font], K = SIZES[th.headingSize];
+  bodyFam = FONT.measure;
+  const HEAD = th.headingColor ? hexRgb(th.headingColor) : INK;
+  const ACC = th.accent ? hexRgb(th.accent) : null;
+  const ctx = guide.themeCtx || { title: guide.title };
   const pages = []; // { ops: string[], imgs: Set<number> }
   const images = []; // { bytes, w, h }
   let page, y;
@@ -100,7 +108,7 @@ export function buildPdf(guide) {
       y += ln;
     });
   };
-  const rule = () => { page.ops.push(`0.85 0.87 0.92 RG 0.6 w ${num(M)} ${num(PH - y)} m ${num(PW - M)} ${num(PH - y)} l S`); y += 8; };
+  const rule = () => { page.ops.push(`${ACC ? ACC.map(num).join(' ') : '0.85 0.87 0.92'} RG ${ACC ? 1.6 : 0.6} w ${num(M)} ${num(PH - y)} m ${num(PW - M)} ${num(PH - y)} l S`); y += 8; };
   const gap = (g) => { y += g; };
   const md = (src, opts = {}) => {
     for (const it of mdLines(src)) {
@@ -109,28 +117,47 @@ export function buildPdf(guide) {
     }
   };
 
+  const addImage = (img) => { let idx = images.indexOf(img); if (idx < 0) { images.push(img); idx = images.length - 1; } page.imgs.add(idx); return idx; };
+  const drawImg = (img, x, top, w, h) => { const idx = addImage(img); page.ops.push(`q ${num(w)} 0 0 ${num(h)} ${num(x)} ${num(PH - top - h)} cm /Im${idx} Do Q`); };
   newPage();
-  block(guide.title || 'Guide', { font: 'F2', size: 21, lead: 1.25 });
-  gap(4);
-  rule();
+  if (th.coverOn) {
+    y = Math.round(PH * 0.28);
+    if (guide.logo && th.logo && th.coverLogo) {
+      const k = Math.min(200 / guide.logo.w, 90 / guide.logo.h);
+      const lw = guide.logo.w * k, lh = guide.logo.h * k;
+      drawImg(guide.logo, M, y, lw, lh); y += lh + 34;
+    }
+    block(guide.title || 'Guide', { font: 'F2', size: 34 * K, lead: 1.2, color: HEAD });
+    gap(6);
+    if (th.coverSubtitle.trim()) { block(expandTokens(th.coverSubtitle, ctx), { size: 16, color: GREY }); gap(8); }
+    page.ops.push(`${(ACC || HEAD).map(num).join(' ')} RG 2 w ${num(M)} ${num(PH - y)} m ${num(M + 90)} ${num(PH - y)} l S`); y += 16;
+    const au = expandTokens(th.coverAuthor, ctx);
+    if (au.trim()) block(au, { size: 11.5, color: GREY });
+    if (th.coverDate && ctx.date) block(ctx.date, { size: 11.5, color: GREY });
+    newPage();
+  } else {
+    block(guide.title || 'Guide', { font: 'F2', size: 21 * K, lead: 1.25, color: HEAD });
+    gap(4);
+    rule();
+  }
   const info = (guide.details || []).filter(([, v]) => v);
   if (info.length) {
     gap(4);
-    block('Document information', { font: 'F2', size: 13 });
+    block('Document information', { font: 'F2', size: 13 * K, color: HEAD });
     gap(2);
     for (const [k, v] of info) block(`${k}: ${v}`, { size: 10.5, color: GREY });
     gap(6);
   }
   if (guide.description && guide.description.trim()) {
     gap(4);
-    block('Description', { font: 'F2', size: 13 });
+    block('Description', { font: 'F2', size: 13 * K, color: HEAD });
     gap(2);
     md(guide.description);
     gap(6);
   }
   if (guide.prerequisites && guide.prerequisites.trim()) {
     gap(4);
-    block('Prerequisites', { font: 'F2', size: 13 });
+    block('Prerequisites', { font: 'F2', size: 13 * K, color: HEAD });
     gap(2);
     md(guide.prerequisites);
     gap(6);
@@ -155,9 +182,9 @@ export function buildPdf(guide) {
     const coH = co ? 8 + 13 + coLines.length * 13.8 + 4 : 0;
     const need = 34 + est + coH + ih;
     if (room() < Math.min(need, full) && (need <= full || room() < 90)) newPage();
-    if (s.section) { if (room() < 70) newPage(); gap(10); block(s.section, { font: 'F2', size: 16 }); gap(2); }
+    if (s.section) { if (room() < 70) newPage(); gap(10); block(s.section, { font: 'F2', size: 16 * K, color: HEAD }); gap(2); }
     gap(8);
-    block(`Step ${i + 1}${t ? ': ' + t : ''}`, { font: 'F2', size: s.section ? 12.5 : 14 });
+    block(`Step ${i + 1}${t ? ': ' + t : ''}`, { font: 'F2', size: (s.section ? 12.5 : 14) * K, color: HEAD });
     gap(3);
     if (s.text && s.text.trim()) { md(s.text); gap(4); }
     if (co) {
@@ -186,18 +213,38 @@ export function buildPdf(guide) {
   if (guide.notes && guide.notes.trim()) {
     if (room() < 60) newPage();
     gap(6);
-    block('Notes', { font: 'F2', size: 13 });
+    block('Notes', { font: 'F2', size: 13 * K, color: HEAD });
     gap(2);
     md(guide.notes);
   }
 
-  // footers
+  // headers and footers (never on the cover page)
   const total = pages.length;
+  const slotText = (str, i) => expandTokens(str, ctx).replace(/\{pages\}/g, String(total)).replace(/\{page\}/g, String(i + 1));
+  const slots = (spec, i, baseline, color) => {
+    const draw = (str, where) => {
+      const t = slotText(str, i).trim();
+      if (!t) return;
+      const w = measure(t, 'F1', 8);
+      const x = where === 'l' ? M : where === 'r' ? PW - M - w : (PW - w) / 2;
+      text(t, x, 'F1', 8, color, baseline);
+    };
+    draw(spec.l, 'l'); draw(spec.c, 'c'); draw(spec.r, 'r');
+  };
+  const firstBody = th.coverOn ? 1 : 0;
   pages.forEach((p, i) => {
+    if (i < firstBody) return;
     page = p;
-    const label = `${guide.title || 'Guide'}  -  page ${i + 1} of ${total}`;
-    const w = measure(label, 'F1', 8);
-    text(label, (PW - w) / 2, 'F1', 8, GREY, PH - 28);
+    if (th.footerDefault && !th.footer.l && !th.footer.c && !th.footer.r) slots({ l: '', c: `${guide.title || 'Guide'}  -  page ${i + 1} of ${total}`, r: '' }, i, PH - 28, GREY);
+    else slots(th.footer, i, PH - 28, GREY);
+    const hasLogo = !!(guide.logo && th.logo && th.logoPos !== 'none');
+    if (th.header.l || th.header.c || th.header.r) slots(th.header, i, hasLogo ? 42 : 30, GREY);
+    if (hasLogo) {
+      const k = Math.min(110 / guide.logo.w, 22 / guide.logo.h);
+      const lw = guide.logo.w * k, lh = guide.logo.h * k;
+      const x = th.logoPos === 'left' ? M : th.logoPos === 'right' ? PW - M - lw : (PW - lw) / 2;
+      drawImg(guide.logo, x, 12, lw, lh);
+    }
   });
 
   // ---- serialise ----
@@ -211,8 +258,8 @@ export function buildPdf(guide) {
   w.str('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
   obj(1, () => w.str('<< /Type /Catalog /Pages 2 0 R >>'));
   obj(2, () => w.str(`<< /Type /Pages /Count ${total} /Kids [${pages.map((_, i) => `${pageId(i)} 0 R`).join(' ')}] >>`));
-  obj(3, () => w.str('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'));
-  obj(4, () => w.str('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'));
+  obj(3, () => w.str(`<< /Type /Font /Subtype /Type1 /BaseFont /${FONT.pdfReg} /Encoding /WinAnsiEncoding >>`));
+  obj(4, () => w.str(`<< /Type /Font /Subtype /Type1 /BaseFont /${FONT.pdfBold} /Encoding /WinAnsiEncoding >>`));
   obj(5, () => w.str('<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>'));
   const d = new Date();
   const stamp = `D:${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}00`;

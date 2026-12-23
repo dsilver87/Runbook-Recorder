@@ -35,7 +35,8 @@ function frameCanvas(W, H) {
   return { c, g };
 }
 
-export function introFrame(W, H, title, subtitle) {
+export function introFrame(W, H, title, subtitle, look) {
+  const acc = (look && look.accent) || CYAN;
   const { c, g } = frameCanvas(W, H);
   const gr = g.createLinearGradient(0, 0, W, H);
   gr.addColorStop(0, '#2b2f36'); gr.addColorStop(1, '#14171c');
@@ -44,7 +45,12 @@ export function introFrame(W, H, title, subtitle) {
   g.fillStyle = INK; g.font = `700 ${Math.round(H * 0.075)}px system-ui, Helvetica, Arial, sans-serif`;
   const tl = wrapLines(g, title, W * 0.8, 3);
   let y = H * 0.43 - (tl.length - 1) * H * 0.09;
-  g.fillStyle = CYAN; g.fillRect(W * 0.1, y - H * 0.075 - H * 0.04, W * 0.06, 6);
+  g.fillStyle = acc; g.fillRect(W * 0.1, y - H * 0.075 - H * 0.04, W * 0.06, 6);
+  if (look && look.logoImg && look.logoImg.naturalWidth) {
+    const li = look.logoImg, k = Math.min(W * 0.22 / li.naturalWidth, H * 0.12 / li.naturalHeight);
+    g.fillStyle = '#fff'; const lw = li.naturalWidth * k, lh = li.naturalHeight * k, px = H * 0.015;
+    g.fillRect(W * 0.1 - px, H * 0.08 - px, lw + 2 * px, lh + 2 * px); g.drawImage(li, W * 0.1, H * 0.08, lw, lh);
+  }
   g.fillStyle = INK;
   tl.forEach((l, i) => g.fillText(l, W * 0.1, y + i * H * 0.09));
   if (subtitle) {
@@ -229,7 +235,7 @@ export async function exportVideo(cfg) {
     if (i < 0 || i >= items.length) return null;
     if (!cache.has(i)) {
       const it = items[i];
-      cache.set(i, it.kind === 'intro' ? Promise.resolve(introFrame(W, H, cfg.title, cfg.subtitle)) : it.kind === 'note' ? Promise.resolve(noteFrame(W, H, it.slide)) : stepFrame(W, H, it.slide, mode));
+      cache.set(i, it.kind === 'intro' ? Promise.resolve(introFrame(W, H, cfg.title, cfg.subtitle, cfg.look)) : it.kind === 'note' ? Promise.resolve(noteFrame(W, H, it.slide)) : stepFrame(W, H, it.slide, mode));
     }
     return cache.get(i);
   };
@@ -395,7 +401,7 @@ export async function exportGif(cfg) {
     if (cfg.onProgress) cfg.onProgress(i / items.length, `frame ${i + 1} of ${items.length}`);
     await new Promise((r) => setTimeout(r, 0)); // let the page breathe and the progress bar move
     const it = items[i];
-    const f = it.kind === 'intro' ? introFrame(W, H, cfg.title, cfg.subtitle) : it.kind === 'note' ? noteFrame(W, H, it.slide) : await stepFrame(W, H, it.slide, mode);
+    const f = it.kind === 'intro' ? introFrame(W, H, cfg.title, cfg.subtitle, cfg.look) : it.kind === 'note' ? noteFrame(W, H, it.slide) : await stepFrame(W, H, it.slide, mode);
     g.fillStyle = BG; g.fillRect(0, 0, W, H); g.drawImage(f, 0, 0, W, H);
     const img = g.getImageData(0, 0, W, H);
     const { pal, count } = medianCut(img, 256);

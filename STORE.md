@@ -35,6 +35,7 @@ EXPORT
 • Preview the guide as a web page or in print layout (real PDF pages) before you download it, and check each file's size first
 • Copy the guide as Markdown, or with its screenshots to paste into Confluence, Word or Loop
 • Choose an image size, and leave page addresses out of every export if you prefer
+• Style exports with reusable themes: font, colours, header and footer with page numbers, logo and cover page. Share a theme with your team as a file
 • Save one recording as an editable file that a colleague can import and keep working on
 
 FEATURES

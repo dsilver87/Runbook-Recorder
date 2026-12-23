@@ -1,6 +1,7 @@
 // Word (.docx) export. Writes the OOXML by hand (no libraries) so it works offline in the extension.
 // Real headings, real lists and embedded PNG screenshots, so Confluence's "Import Word document" and Loop/SharePoint keep them.
 import { makeZip } from './zip.js';
+import { FONTS, SIZES, DEFAULT_THEME, cleanTheme, expandTokens } from './gtheme.js';
 
 const enc = new TextEncoder();
 const esc = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -11,6 +12,12 @@ const MAX_H = 8600000;            // keep tall screenshots inside one page
 const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
 
 export function buildDocx(o) {
+  const th = o.theme ? cleanTheme(o.theme) : DEFAULT_THEME;
+  const FONT = FONTS[th.font], K = SIZES[th.headingSize];
+  const HEADC = th.headingColor ? th.headingColor.slice(1).toUpperCase() : '1D2433';
+  const ACCC = th.accent ? th.accent.slice(1).toUpperCase() : '';
+  const ctx = o.themeCtx || { title: o.title };
+  const logoOk = !!(o.logo && th.logo);
   const rels = [];      // { id, type, target, external }
   const media = [];     // { name, data }
   let relN = 3;         // rId1 styles, rId2 numbering
@@ -88,6 +95,8 @@ export function buildDocx(o) {
     return out.join('');
   };
 
+  const drawing = (rid, w, h, id, name, alt) => `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${w}" cy="${h}"/><wp:docPr id="${id}" name="${name}" descr="${esc(alt)}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="${name}" descr="${esc(alt)}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+  const logoSize = (maxW, maxH) => { const k = Math.min(maxW / o.logo.w, maxH / o.logo.h); return [Math.round(o.logo.w * k * EMU), Math.round(o.logo.h * k * EMU)]; };
   const image = (im, alt) => {
     imgN++;
     const name = `image${imgN}.${im.ext === 'jpg' ? 'jpg' : 'png'}`;
@@ -111,7 +120,22 @@ export function buildDocx(o) {
 
   // ---- body ----
   const b = [];
-  b.push(para(run(o.title || 'Guide'), { style: 'Title' }));
+  if (th.coverOn) {
+    b.push(para('', { spacing: 'w:before="2600" w:after="0"' }));
+    if (logoOk && th.coverLogo) {
+      const id = `rId${relN++}`; imgN++;
+      media.push({ name: 'word/media/logo.png', data: o.logo.bytes });
+      rels.push({ id, type: 'image', target: 'media/logo.png' });
+      const [lw, lh] = logoSize(200, 90);
+      b.push(`<w:p><w:pPr><w:spacing w:before="0" w:after="480"/></w:pPr>${drawing(id, lw, lh, imgN, 'Logo', 'Logo')}</w:p>`);
+    }
+    b.push(para(run(o.title || 'Guide', { bold: true, color: HEADC, size: Math.round(72 * K), font: FONT.docx }), { spacing: 'w:before="0" w:after="160"' }));
+    if (th.coverSubtitle.trim()) b.push(para(run(expandTokens(th.coverSubtitle, ctx), { color: '5C6577', size: 32 }), { spacing: 'w:before="0" w:after="240"' }));
+    const au = expandTokens(th.coverAuthor, ctx);
+    if (au.trim()) b.push(para(run(au, { color: '5C6577', size: 23 }), { spacing: 'w:before="0" w:after="40"' }));
+    if (th.coverDate && ctx.date) b.push(para(run(ctx.date, { color: '5C6577', size: 23 }), { spacing: 'w:before="0" w:after="40"' }));
+    b.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
+  } else b.push(para(run(o.title || 'Guide'), { style: 'Title' }));
   const det = (o.details || []).filter(([, v]) => v && String(v).trim());
   if (det.length) {
     b.push(para(run('Document information'), { style: 'Heading1' }));
@@ -131,17 +155,42 @@ export function buildDocx(o) {
     if (s.url) b.push(para(run(`Page: ${s.url}`, { italic: true, color: '666666', size: 18 })));
   });
   if (o.notes && o.notes.trim()) { b.push(para(run('Notes'), { style: 'Heading1' })); b.push(md(o.notes)); }
-  const sect = '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr>';
+  // header and footer parts: three slots (left, centre, right) with page-number fields
+  const hasHead = !!(th.header.l || th.header.c || th.header.r || (logoOk && th.logoPos !== 'none'));
+  const hasFoot = !(th.footerDefault && !th.footer.l && !th.footer.c && !th.footer.r) && !!(th.footer.l || th.footer.c || th.footer.r);
+  const FR = '<w:rPr><w:color w:val="6B7387"/><w:sz w:val="16"/></w:rPr>';
+  const fld = (code) => `<w:r>${FR}<w:fldChar w:fldCharType="begin"/></w:r><w:r>${FR}<w:instrText xml:space="preserve"> ${code} </w:instrText></w:r><w:r>${FR}<w:fldChar w:fldCharType="separate"/></w:r><w:r>${FR}<w:t>1</w:t></w:r><w:r>${FR}<w:fldChar w:fldCharType="end"/></w:r>`;
+  const slotRuns = (str) => expandTokens(str, ctx).split(/(\{pages?\})/).map((part) => (part === '{page}' ? fld('PAGE') : part === '{pages}' ? fld('NUMPAGES') : part ? run(part, { color: '6B7387', size: 16 }) : '')).join('');
+  const slotPara = (spec, logoRun, logoPos) => {
+    const cell = { l: slotRuns(spec.l), c: slotRuns(spec.c), r: slotRuns(spec.r) };
+    if (logoRun) cell[logoPos === 'left' ? 'l' : logoPos === 'right' ? 'r' : 'c'] = logoRun + cell[logoPos === 'left' ? 'l' : logoPos === 'right' ? 'r' : 'c'];
+    return `<w:p><w:pPr><w:tabs><w:tab w:val="center" w:pos="4819"/><w:tab w:val="right" w:pos="9638"/></w:tabs><w:spacing w:before="0" w:after="0"/></w:pPr>${cell.l}<w:r><w:tab/></w:r>${cell.c}<w:r><w:tab/></w:r>${cell.r}</w:p>`;
+  };
+  const NSP = NS;
+  let headerXml = '', footerXml = '', headRels = '';
+  if (hasHead) {
+    let logoRun = '';
+    if (logoOk && th.logoPos !== 'none') {
+      media.push({ name: 'word/media/hlogo.png', data: o.logo.bytes });
+      headRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/hlogo.png"/></Relationships>`;
+      const [lw, lh] = logoSize(110, 26);
+      logoRun = drawing('rId1', lw, lh, 900, 'Logo', 'Logo');
+    }
+    headerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ${NSP}>${slotPara(th.header, logoRun, th.logoPos)}</w:hdr>`;
+  }
+  if (hasFoot) footerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr ${NSP}>${slotPara(th.footer, '', 'center')}</w:ftr>`;
+  const refs = (hasHead ? `<w:headerReference w:type="default" r:id="rIdH"/>` : '') + (hasFoot ? `<w:footerReference w:type="default" r:id="rIdF"/>` : '');
+  const sect = `<w:sectPr>${refs}<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/>${th.coverOn ? '<w:titlePg/>' : ''}</w:sectPr>`;
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document ${NS}><w:body>${b.join('')}${sect}</w:body></w:document>`;
 
   // ---- styles ----
   const hs = (id, name, size, color, before, after) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="${before}" w:after="${after}"/><w:outlineLvl w:val="${id === 'Heading1' ? 0 : 1}"/></w:pPr><w:rPr><w:b/><w:color w:val="${color}"/><w:sz w:val="${size}"/></w:rPr></w:style>`;
-  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri" w:eastAsia="Calibri"/><w:sz w:val="22"/><w:lang w:val="en-AU"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${FONT.docx}" w:hAnsi="${FONT.docx}" w:cs="${FONT.docx}" w:eastAsia="${FONT.docx}"/><w:sz w:val="22"/><w:lang w:val="en-AU"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`
     + '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>'
-    + '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="0" w:after="160"/></w:pPr><w:rPr><w:b/><w:sz w:val="48"/></w:rPr></w:style>'
-    + hs('Heading1', 'heading 1', 32, '1D2433', 320, 100) + hs('Heading2', 'heading 2', 26, '1D2433', 240, 80) + hs('Heading3', 'heading 3', 23, '1D2433', 200, 60)
+    + '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="0" w:after="160"/></w:pPr><w:rPr><w:b/>' + (th.headingColor ? '<w:color w:val="' + HEADC + '"/>' : '') + '<w:sz w:val="' + Math.round(48 * K) + '"/></w:rPr></w:style>'
+    + hs('Heading1', 'heading 1', Math.round(32 * K), HEADC, 320, 100) + hs('Heading2', 'heading 2', Math.round(26 * K), HEADC, 240, 80) + hs('Heading3', 'heading 3', Math.round(23 * K), HEADC, 200, 60)
     + '<w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="40"/></w:pPr></w:style>'
-    + '<w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr></w:style></w:styles>';
+    + '<w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="' + (ACCC || '0563C1') + '"/><w:u w:val="single"/></w:rPr></w:style></w:styles>';
 
   // ---- numbering: id 1 = bullets, 100+ = decimal lists that each restart at 1 ----
   const lvl = (fmt, text) => `<w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="${fmt}"/><w:lvlText w:val="${text}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl>`;
@@ -155,9 +204,10 @@ export function buildDocx(o) {
   const RT = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   const docRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`
     + `<Relationship Id="rId1" Type="${RT}/styles" Target="styles.xml"/><Relationship Id="rId2" Type="${RT}/numbering" Target="numbering.xml"/>`
+    + (hasHead ? `<Relationship Id="rIdH" Type="${RT}/header" Target="header1.xml"/>` : '') + (hasFoot ? `<Relationship Id="rIdF" Type="${RT}/footer" Target="footer1.xml"/>` : '')
     + rels.map((r) => `<Relationship Id="${r.id}" Type="${RT}/${r.type}" Target="${esc(r.target)}"${r.external ? ' TargetMode="External"' : ''}/>`).join('') + '</Relationships>';
   const types = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/>'
-    + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>';
+    + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>' + (hasHead ? '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' : '') + (hasFoot ? '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' : '') + '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>';
   const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RT}/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`;
   const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
   const core = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${esc(o.title || 'Guide')}</dc:title><dc:creator>Runbook Recorder</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created></cp:coreProperties>`;
@@ -166,6 +216,7 @@ export function buildDocx(o) {
   const zip = makeZip([
     f('[Content_Types].xml', types), f('_rels/.rels', rootRels), f('docProps/core.xml', core),
     f('word/document.xml', document), f('word/styles.xml', styles), f('word/numbering.xml', numbering), f('word/_rels/document.xml.rels', docRels),
+    ...(hasHead ? [f('word/header1.xml', headerXml)] : []), ...(headRels ? [f('word/_rels/header1.xml.rels', headRels)] : []), ...(hasFoot ? [f('word/footer1.xml', footerXml)] : []),
     ...media,
   ]);
   return new Blob([zip], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });

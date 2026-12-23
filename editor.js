@@ -7,6 +7,7 @@ import { buildPdf } from './pdf.js';
 import { buildSnowHtml, buildPageHtml, snowFile } from './snow.js';
 import { calloutOf, calloutKey, CALLOUTS } from './callouts.js';
 import { buildDocx } from './docx.js';
+import { DEFAULT_THEME, cleanTheme, newThemeId, themeToFile, themeFromFile, MAX_LOGO_CHARS } from './gtheme.js';
 import { exportVideo, exportGif, pickVideoMime, introFrame, stepFrame, noteFrame, noteLineCount, needsNoteSlide, noteDur, STRIP_LINES, OWN_SLIDE_LINES } from './video.js';
 import { openPicker } from './colorpicker.js';
 import { micButton, setDictation, getDictation, dictationSupported } from './dictate.js';
@@ -1871,6 +1872,179 @@ async function finalCanvas(list, i) {
   return finishImage(canvas, { maxWidth: Number(exp.maxWidth) || 0, border: !!exp.border, shadow: !!exp.shadow });
 }
 
+
+// ---------- Guide themes: fonts, colours, header/footer, logo and cover for exported guides ----------
+let gthemes = { list: [], def: 'default' };
+const allThemes = () => [DEFAULT_THEME, ...gthemes.list];
+const themeById = (id) => allThemes().find((t) => t.id === id) || null;
+const curTheme = () => {
+  const t = themeById(session && session.themeId) || themeById(gthemes.def) || DEFAULT_THEME;
+  return t;
+};
+async function loadThemes() {
+  const g = (await db.getMeta('gthemes')) || {};
+  gthemes = { list: (Array.isArray(g.list) ? g.list : []).map((t) => ({ ...cleanTheme(t), id: String(t.id || newThemeId()), builtin: false })), def: g.def || 'default' };
+  if (!themeById(gthemes.def)) gthemes.def = 'default';
+}
+const saveThemes = () => db.setMeta('gthemes', { list: gthemes.list, def: gthemes.def });
+function themeCtx() {
+  const d = (session && session.doc) || {};
+  return { title: session ? session.name : '', date: new Date().toLocaleDateString('en-CA'), system: oneLine(d.system), owner: oneLine(d.owner) };
+}
+const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('That image could not be read.')); i.src = src; });
+// Logo bytes for the formats that embed them: PNG (Word) and JPEG on white (PDF), at most 600 px wide
+async function themeLogo(t, kind) {
+  if (!t.logo) return null;
+  const im = await loadImg(t.logo);
+  const k = Math.min(1, 600 / im.naturalWidth);
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+  const g = c.getContext('2d');
+  if (kind === 'jpeg') { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
+  g.drawImage(im, 0, 0, c.width, c.height);
+  const blob = await new Promise((r) => (kind === 'jpeg' ? c.toBlob(r, 'image/jpeg', 0.92) : c.toBlob(r, 'image/png')));
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height };
+}
+async function themeOpts(kind) {
+  const theme = curTheme();
+  const out = { theme, themeCtx: themeCtx() };
+  if (kind && theme.logo) out.logo = await themeLogo(theme, kind);
+  return out;
+}
+function fillThemeSelects() {
+  const sel = $('#gtSel'), def = $('#gtDef');
+  const opts = (cur) => allThemes().map((t) => h('option', { value: t.id, selected: t.id === cur }, t.name + (t.id === gthemes.def && t.id !== 'default' ? ' (default)' : '')));
+  sel.replaceChildren(...opts(curTheme().id), h('option', { value: '__edit' }, 'Edit themes…'));
+  def.replaceChildren(...allThemes().map((t) => h('option', { value: t.id, selected: t.id === gthemes.def }, t.name)));
+}
+$('#gtSel').addEventListener('change', async (e) => {
+  if (e.target.value === '__edit') { fillThemeSelects(); openThemeMgr(); return; }
+  if (!session) return;
+  session.themeId = e.target.value;
+  await db.putSession(session);
+  expCache.clear(); sizeReset();
+  if (expTab === 'doc') docPreviewSoon(); else if (expTab === 'snow') snowPreviewSoon(); else if (expTab === 'vid') buildVidPreview();
+});
+$('#gtDef').addEventListener('change', async (e) => { gthemes.def = e.target.value; await saveThemes(); fillThemeSelects(); });
+$('#gtOpen').addEventListener('click', () => openThemeMgr());
+
+// manager dialog
+let gtEdit = null; // working copy of the theme being edited
+const gtSet = (id, v) => { $(id).value = v; };
+function gtFill() {
+  const t = gtEdit, lock = t.builtin;
+  $('#gtList').replaceChildren(...allThemes().map((x) => h('option', { value: x.id, selected: x.id === t.id }, x.name)));
+  $('#gtLock').hidden = !lock; $('#gtForm').classList.toggle('locked', lock);
+  $('#gtDel').disabled = lock; $('#gtSave').disabled = lock; $('#gtExport').disabled = false;
+  gtSet('#gtName', t.name);
+  for (const [id, key] of [['#gtFont', 'font'], ['#gtSize', 'headingSize'], ['#gtLogoPos', 'logoPos']]) for (const b of $(id).querySelectorAll('button')) { const on = b.dataset.k === t[key]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+  gtSet('#gtHead', t.headingColor || '#1d2433'); gtSet('#gtAcc', t.accent || '#2b5ad7');
+  $('#gtHeadX').hidden = !t.headingColor; $('#gtAccX').hidden = !t.accent;
+  for (const [k, v] of [['Hl', t.header.l], ['Hc', t.header.c], ['Hr', t.header.r], ['Fl', t.footer.l], ['Fc', t.footer.c], ['Fr', t.footer.r]]) gtSet('#gt' + k, v);
+  $('#gtLogoImg').hidden = !t.logo; if (t.logo) $('#gtLogoImg').src = t.logo;
+  $('#gtLogoX').hidden = !t.logo; $('#gtLogoPosRow').hidden = !t.logo;
+  $('#gtCover').checked = t.coverOn; $('#gtDate').checked = t.coverDate; $('#gtCoverLogo').checked = t.coverLogo;
+  gtSet('#gtSub', t.coverSubtitle); gtSet('#gtAuthor', t.coverAuthor);
+  $('#gtCoverOpts').hidden = !t.coverOn;
+  syncSegs();
+}
+function openThemeMgr(id) {
+  const t = themeById(id || (session && session.themeId) || gthemes.def) || DEFAULT_THEME;
+  gtEdit = JSON.parse(JSON.stringify(t)); $('#gtMsg').textContent = '';
+  gtFill();
+  if (!$('#gtDlg').open) $('#gtDlg').showModal();
+}
+function gtRead() {
+  const t = gtEdit;
+  t.name = $('#gtName').value.trim().slice(0, 40) || 'Untitled theme';
+  t.headingColor = $('#gtHeadX').hidden ? '' : $('#gtHead').value;
+  t.accent = $('#gtAccX').hidden ? '' : $('#gtAcc').value;
+  t.header = { l: $('#gtHl').value, c: $('#gtHc').value, r: $('#gtHr').value };
+  t.footer = { l: $('#gtFl').value, c: $('#gtFc').value, r: $('#gtFr').value };
+  t.footerDefault = !(t.footer.l || t.footer.c || t.footer.r);
+  t.coverOn = $('#gtCover').checked; t.coverDate = $('#gtDate').checked; t.coverLogo = $('#gtCoverLogo').checked;
+  t.coverSubtitle = $('#gtSub').value; t.coverAuthor = $('#gtAuthor').value;
+}
+$('#gtList').addEventListener('change', (e) => { openThemeMgr(e.target.value); });
+for (const [id, key] of [['#gtFont', 'font'], ['#gtSize', 'headingSize'], ['#gtLogoPos', 'logoPos']]) $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || gtEdit.builtin) return; gtRead(); gtEdit[key] = b.dataset.k; gtFill(); });
+$('#gtHead').addEventListener('input', () => { $('#gtHeadX').hidden = false; });
+$('#gtAcc').addEventListener('input', () => { $('#gtAccX').hidden = false; });
+$('#gtHeadX').addEventListener('click', () => { $('#gtHeadX').hidden = true; });
+$('#gtAccX').addEventListener('click', () => { $('#gtAccX').hidden = true; });
+$('#gtCover').addEventListener('change', () => { $('#gtCoverOpts').hidden = !$('#gtCover').checked; });
+$('#gtLogoPick').addEventListener('click', () => $('#gtLogoFile').click());
+$('#gtLogoX').addEventListener('click', () => { gtRead(); gtEdit.logo = ''; gtEdit.logoPos = 'none'; gtFill(); });
+$('#gtLogoFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f || gtEdit.builtin) return;
+  try {
+    const src = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(new Error('That file could not be read.')); fr.readAsDataURL(f); });
+    const im = await loadImg(src);
+    let out = '';
+    for (const maxW of [600, 420, 300, 200]) {
+      const k = Math.min(1, maxW / (im.naturalWidth || maxW), 240 / (im.naturalHeight || 240));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round((im.naturalWidth || maxW) * k)); c.height = Math.max(1, Math.round((im.naturalHeight || 240) * k));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      out = c.toDataURL('image/png');
+      if (out.length <= MAX_LOGO_CHARS) break;
+      out = '';
+    }
+    if (!out) throw new Error('That logo is too detailed to store. Try a simpler or smaller image.');
+    gtRead(); gtEdit.logo = out; if (gtEdit.logoPos === 'none') gtEdit.logoPos = 'left';
+    gtFill(); $('#gtMsg').textContent = '';
+  } catch (err) { $('#gtMsg').textContent = err.message; }
+});
+$('#gtNew').addEventListener('click', () => { gtEdit = { ...JSON.parse(JSON.stringify(DEFAULT_THEME)), id: newThemeId(), name: 'New theme', builtin: false }; gtFill(); $('#gtList').append(h('option', { value: gtEdit.id }, gtEdit.name)); $('#gtList').value = gtEdit.id; $('#gtName').focus(); });
+$('#gtDup').addEventListener('click', () => { gtRead(); gtEdit = { ...JSON.parse(JSON.stringify(gtEdit)), id: newThemeId(), builtin: false, name: (gtEdit.name + ' copy').slice(0, 40) }; gtFill(); $('#gtList').append(h('option', { value: gtEdit.id }, gtEdit.name)); $('#gtList').value = gtEdit.id; });
+$('#gtDel').addEventListener('click', async () => {
+  if (gtEdit.builtin) return;
+  gthemes.list = gthemes.list.filter((x) => x.id !== gtEdit.id);
+  if (gthemes.def === gtEdit.id) gthemes.def = 'default';
+  await saveThemes();
+  const all = await db.listSessions();
+  for (const x of all) if (x.themeId === gtEdit.id) { x.themeId = ''; await db.putSession(x); if (session && session.id === x.id) session.themeId = ''; }
+  fillThemeSelects(); openThemeMgr('default'); themeChanged();
+});
+$('#gtSave').addEventListener('click', async () => {
+  if (gtEdit.builtin) return;
+  gtRead();
+  const clean = { ...cleanTheme(gtEdit), id: gtEdit.id, builtin: false };
+  const i = gthemes.list.findIndex((x) => x.id === clean.id);
+  if (i < 0) gthemes.list.push(clean); else gthemes.list[i] = clean;
+  await saveThemes();
+  if (session && $('#expDlg').open) { session.themeId = clean.id; await db.putSession(session); }
+  fillThemeSelects(); $('#gtDlg').close(); themeChanged();
+});
+$('#gtCancel').addEventListener('click', () => { $('#gtDlg').close(); fillThemeSelects(); });
+$('#gtExport').addEventListener('click', () => {
+  gtRead();
+  const url = URL.createObjectURL(new Blob([themeToFile(gtEdit)], { type: 'application/json' }));
+  const a = h('a', { href: url, download: `${slug(gtEdit.name) || 'theme'}.theme.json` }); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+});
+$('#gtImport').addEventListener('click', () => $('#gtFile').click());
+$('#gtFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const t = themeFromFile(await f.text());
+    gthemes.list.push(t); await saveThemes();
+    fillThemeSelects(); openThemeMgr(t.id); $('#gtMsg').textContent = `Imported "${t.name}".`;
+  } catch (err) { $('#gtMsg').textContent = err.message; }
+});
+// Title card look: the theme's accent colour and logo
+async function videoLook() {
+  const t = curTheme();
+  let logoImg = null;
+  if (t.logo) { try { logoImg = await loadImg(t.logo); } catch (e) { /* no logo */ } }
+  return { accent: t.accent || '', logoImg };
+}
+function themeChanged() {
+  expCache.clear();
+  if ($('#expDlg').open) { sizeReset(); if (expTab === 'doc') docPreviewSoon(); else if (expTab === 'snow') snowPreviewSoon(); else if (expTab === 'vid') buildVidPreview(); }
+}
+
 async function makePdfBlob() {
   const d = session.doc || {};
   const date = new Date().toLocaleDateString('en-CA');
@@ -1895,7 +2069,9 @@ async function makePdfBlob() {
     const co = calloutOf(s);
     pdfSteps.push({ section: sectionOf(s), title: s.title, text: s.text, url: s.includeUrl ? s.url : '', image, callout: co ? { label: co.label, text: co.text, rgb: co.rgb, bgRgb: co.bgRgb } : null });
   }
+  const to = await themeOpts('jpeg');
   return buildPdf({
+    ...to,
     title: session.name,
     details: [['System', oneLine(d.system)], ['Owner', oneLine(d.owner)], ['Tags', tagList(d.tags).join(', ')], ['Last reviewed', d.reviewed || '']],
     description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: pdfSteps,
@@ -1972,7 +2148,9 @@ async function buildDocxBlob(q) {
       }
       list.push({ section: sectionOf(s), title: s.title, text: s.text, url: s.includeUrl ? s.url : '', image, callout: calloutOf(s) });
     }
+    const to = await themeOpts('png');
     const blob = buildDocx({
+      ...to,
       title: session.name,
       details: [['System', oneLine(d.system)], ['Owner', oneLine(d.owner)], ['Tags', tagList(d.tags).join(', ')], ['Last reviewed', d.reviewed || '']],
       description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
@@ -2008,6 +2186,7 @@ async function makeHtml({ maxW = 1400, jpeg = false, cache = null } = {}) {
     list.push({ section: sectionOf(s), title: s.title, text: s.text, url: s.includeUrl ? s.url : '', image, callout: calloutOf(s) });
   }
   return buildPageHtml({
+    theme: curTheme(), themeCtx: themeCtx(),
     title: session.name,
     details: [['System', oneLine(d.system)], ['Owner', oneLine(d.owner)], ['Tags', tagList(d.tags).join(', ')], ['Last reviewed', d.reviewed || '']],
     description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
@@ -2270,6 +2449,7 @@ async function snowHtml() {
     list.push({ section: sectionOf(s), title: s.title, text: s.text, url: snow.url && s.includeUrl ? s.url : '', image, callout: calloutOf(s) });
   }
   return buildSnowHtml({
+    theme: curTheme(), themeCtx: themeCtx(),
     title: session.name, includeTitle: snow.title,
     details: [['System', oneLine(d.system)], ['Owner', oneLine(d.owner)], ['Last reviewed', d.reviewed || '']],
     description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
@@ -2389,6 +2569,7 @@ $('#vidGo').addEventListener('click', async () => {
     const gif = vid.kind === 'gif';
     const res = await (gif ? exportGif : exportVideo)({
       width: gif ? Number(vid.gifW) || 800 : undefined,
+      look: await videoLook(),
       title: session.name, subtitle: [oneLine(d.system), oneLine(d.description).replace(/[*_`~]/g, '').slice(0, 140)].filter(Boolean).join('  -  '),
       ...(gif ? {} : { width: Math.round(h720 * 16 / 9), height: h720 }), secondsPerStep: vid.secs, captions: vid.captions, intro: vid.intro, noteSlides: vid.notes !== false, noteSpeed: vid.noteSpd, withAudio: vid.audio,
       slides: exportSteps().map((s, i, all) => ({ n: i + 1, title: s.title, text: s.text, callout: calloutOf(s), audio: s.audio || null, getCanvas: () => videoCanvas(all, i) })),
@@ -2475,11 +2656,11 @@ function planVideo() {
 async function frameFor(i) {
   const it = expPlan[i];
   const mode = $('#vidCap').value;
-  const key = `${i}|${mode}|${session.numBadges ? 1 : 0}|${it.kind}|${it.slide && it.slide.noteOwn ? 1 : 0}`;
+  const key = `${i}|${mode}|${curTheme().id}|${session.numBadges ? 1 : 0}|${it.kind}|${it.slide && it.slide.noteOwn ? 1 : 0}`;
   if (expFrames.has(key)) return expFrames.get(key);
   const d = session.doc || {};
   const c = it.kind === 'intro'
-    ? introFrame(640, 360, session.name, [oneLine(d.system), oneLine(d.description).replace(/[*_`~]/g, '').slice(0, 140)].filter(Boolean).join('  -  '))
+    ? introFrame(640, 360, session.name, [oneLine(d.system), oneLine(d.description).replace(/[*_`~]/g, '').slice(0, 140)].filter(Boolean).join('  -  '), await videoLook())
     : it.kind === 'note' ? noteFrame(640, 360, it.slide)
     : await stepFrame(640, 360, it.slide, mode);
   expFrames.set(key, c);
@@ -2574,6 +2755,7 @@ async function openExport(tab) {
   $('#copNarr').checked = cop.narr !== false;
   $('#copMsg').textContent = '';
   syncSegs();
+  fillThemeSelects();
   if (!$('#expDlg').open) $('#expDlg').showModal();
   setExpTab(tab || 'doc');
 }
@@ -2877,7 +3059,7 @@ async function removeCustomColor(c) {
 }
 
 // ---------- backup / restore (all recordings) ----------
-const META_KEYS = ['tpl', 'exp', 'colors', 'ann', 'dict', 'vid', 'cop', 'snow', 'clickCrop', 'navSteps', 'accents'];
+const META_KEYS = ['tpl', 'exp', 'colors', 'ann', 'dict', 'vid', 'cop', 'snow', 'clickCrop', 'navSteps', 'accents', 'gthemes'];
 
 // With a session id, writes just that recording (no settings) as a file someone else can restore.
 async function exportBackup(onlyId, handle) {
@@ -2906,6 +3088,7 @@ async function exportBackup(onlyId, handle) {
     }
     out.sessions.push({ session: sess, steps: rows });
   }
+  if (onlyId != null && list[0] && list[0].themeId) { const th = themeById(list[0].themeId); if (th && !th.builtin) out.themes = [th]; }
   if (onlyId == null) for (const k of META_KEYS) { const v = await db.getMeta(k); if (v !== undefined) out.meta[k] = v; }
   files.unshift({ name: 'backup.json', data: new TextEncoder().encode(JSON.stringify(out)) });
   if (handle) {
@@ -2956,6 +3139,14 @@ async function importBackup(file, parsed) {
     added++;
   }
   for (const k of META_KEYS) if (data.meta && data.meta[k] !== undefined && (await db.getMeta(k)) === undefined) await db.setMeta(k, data.meta[k]);
+  // themes that came with the file: add the ones missing here (same id means the same theme, so the local copy wins)
+  {
+    const inc = [...(Array.isArray(data.themes) ? data.themes : []), ...((data.meta && data.meta.gthemes && data.meta.gthemes.list) || [])];
+    await loadThemes();
+    let any = false;
+    for (const t of inc) if (t && t.id && !themeById(t.id)) { gthemes.list.push({ ...cleanTheme(t), id: String(t.id), builtin: false }); any = true; }
+    if (any) { await saveThemes(); fillThemeSelects(); }
+  }
   customColors = (await db.getMeta('colors')) || customColors;
   exp = { ...exp, ...((await db.getMeta('exp')) || {}) };
   sessions = await db.listSessions();
@@ -3698,6 +3889,7 @@ const folderApi = typeof window.showDirectoryPicker === 'function';
   dirHandle = (await db.getMeta('dir')) || null;
   autoSaveOn = (await db.getMeta('autosave')) !== false;
   customColors = (await db.getMeta('colors')) || [];
+  await loadThemes(); fillThemeSelects();
   exp = { ...exp, ...((await db.getMeta('exp')) || {}) };
   setDictation({ ...getDictation(), ...((await db.getMeta('dict')) || {}) });
   vid = { ...vid, ...((await db.getMeta('vid')) || {}) };

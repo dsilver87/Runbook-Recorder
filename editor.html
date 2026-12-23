@@ -169,6 +169,52 @@
     <p id="delBody">"<b id="delName"></b>" and all its steps will be deleted. This can't be undone.</p>
     <div class="dlgbtns"><button type="button" id="delCancel">Cancel</button><button type="button" id="delGo" class="danger">Delete for good</button></div>
   </dialog>
+  <dialog id="gtDlg" class="gtdlg">
+    <h3>Guide themes</h3>
+    <p class="hint">A theme sets the fonts, colours, header, footer, logo and cover page of exported guides. Your guide text is never changed.</p>
+    <div class="gt-pick">
+      <select id="gtList" aria-label="Theme to edit"></select>
+      <button type="button" id="gtNew">New</button><button type="button" id="gtDup">Duplicate</button><button type="button" id="gtDel">Delete</button>
+    </div>
+    <p id="gtLock" class="hint" hidden>The Default theme can't be changed. Duplicate it to make your own.</p>
+    <div id="gtForm" class="gt-form">
+      <label class="fld">Name <input id="gtName" type="text" maxlength="40"></label>
+      <div class="fld">Font
+        <div class="segmented wide" id="gtFont" role="group" aria-label="Font"><button type="button" data-k="sans">Sans-serif</button><button type="button" data-k="serif">Serif</button><button type="button" data-k="mono">Monospace</button></div>
+        <span class="hint">PDF uses the standard PDF fonts. Word and web pages use the matching font on the reader's computer.</span>
+      </div>
+      <div class="fld">Heading size
+        <div class="segmented wide" id="gtSize" role="group" aria-label="Heading size"><button type="button" data-k="compact">Compact</button><button type="button" data-k="normal">Normal</button><button type="button" data-k="large">Large</button></div>
+      </div>
+      <div class="gt-cols">
+        <div class="fld">Heading colour <span class="gt-col"><input id="gtHead" type="color" value="#1d2433"><button type="button" id="gtHeadX" class="small">Default</button></span></div>
+        <div class="fld">Accent colour <span class="gt-col"><input id="gtAcc" type="color" value="#2b5ad7"><button type="button" id="gtAccX" class="small">None</button></span></div>
+      </div>
+      <div class="fld">Header (PDF and Word)
+        <div class="gt-slots"><input id="gtHl" type="text" placeholder="Left" aria-label="Header left"><input id="gtHc" type="text" placeholder="Centre" aria-label="Header centre"><input id="gtHr" type="text" placeholder="Right" aria-label="Header right"></div>
+      </div>
+      <div class="fld">Footer (PDF and Word)
+        <div class="gt-slots"><input id="gtFl" type="text" placeholder="Left" aria-label="Footer left"><input id="gtFc" type="text" placeholder="Centre" aria-label="Footer centre"><input id="gtFr" type="text" placeholder="Right" aria-label="Footer right"></div>
+        <span class="hint">Use {title} {date} {system} {owner} {page} {pages}. {page} and {pages} work in PDF and Word only.</span>
+      </div>
+      <div class="fld">Logo
+        <div class="gt-logo"><img id="gtLogoImg" alt="" hidden><button type="button" id="gtLogoPick">Choose image…</button><button type="button" id="gtLogoX" class="small" hidden>Remove</button><input id="gtLogoFile" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></div>
+        <span class="hint" id="gtLogoMsg">PNG, JPEG or SVG. It is shrunk to fit and stays in your browser.</span>
+      </div>
+      <div class="fld" id="gtLogoPosRow">Logo in the header
+        <div class="segmented wide" id="gtLogoPos" role="group" aria-label="Logo in the header"><button type="button" data-k="none">None</button><button type="button" data-k="left">Left</button><button type="button" data-k="center">Centre</button><button type="button" data-k="right">Right</button></div>
+      </div>
+      <div class="srow2"><div class="st"><b>Cover page</b><span class="hint">A first page with the title, in PDF, Word and web pages.</span></div><div class="segmented" data-for="gtCover" role="group" aria-label="Cover page"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="gtCover" hidden></div>
+      <div id="gtCoverOpts">
+        <label class="fld">Subtitle <input id="gtSub" type="text" maxlength="120"></label>
+        <label class="fld">Author or team <input id="gtAuthor" type="text" maxlength="80"></label>
+        <div class="srow2"><div class="st"><b>Show the date</b></div><div class="segmented" data-for="gtDate" role="group" aria-label="Show the date"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="gtDate" hidden></div>
+        <div class="srow2"><div class="st"><b>Logo on the cover</b></div><div class="segmented" data-for="gtCoverLogo" role="group" aria-label="Logo on the cover"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="gtCoverLogo" hidden></div>
+      </div>
+    </div>
+    <p id="gtMsg" class="hint"></p>
+    <div class="dlgbtns"><button type="button" id="gtImport">Import…</button><button type="button" id="gtExport">Export…</button><input id="gtFile" type="file" accept=".json,application/json" hidden><span class="grow"></span><button type="button" id="gtCancel">Cancel</button><button type="button" id="gtSave" class="primary">Save</button></div>
+  </dialog>
   <dialog id="docxDlg">
     <h3>Export to Word</h3>
     <p class="hint">Confluence limits a Word import to 5 MB, so smaller images help when you plan to import there.</p>
@@ -193,6 +239,10 @@
       <div class="exp-opts">
         <div id="expDocOpts">
           <p class="hint">The guide as a web page, PDF, Word file or Markdown. Nothing is sent anywhere.</p>
+          <label class="fld">Theme
+            <select id="gtSel" aria-label="Guide theme"></select>
+            <span class="hint">Fonts, colours, header, footer, logo and cover page for this guide's exports.</span>
+          </label>
           <div class="fld" id="expViewRow" hidden>Preview as
             <div class="segmented wide" data-for="expPdfView" role="group" aria-label="Preview as"><button type="button" data-v="0">Web page</button><button type="button" data-v="1">Print layout</button></div>
             <span class="hint" id="expViewHint" hidden>Print layout shows where the pages break in the PDF.</span>
@@ -425,6 +475,11 @@
         <div class="srow2"><div class="st"><b>Auto-save to this folder when you stop recording</b></div><div class="segmented" data-for="autoSave" role="group" aria-label="Auto-save to this folder when you stop recording"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="autoSave" checked hidden></div>
 <div class="srow2"><div class="st"><b>Also write a PDF next to the Markdown</b></div><div class="segmented" data-for="expPdfSave" role="group" aria-label="Also write a PDF next to the Markdown"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expPdfSave" hidden></div>
 </section>
+      <section class="grp">
+      <h4>Guide themes</h4>
+        <div class="srow2"><div class="st"><b>Default theme</b><span class="hint">Used for guides that haven't picked one.</span></div><select id="gtDef" aria-label="Default theme"></select></div>
+        <div class="srow2"><div class="st"><b>Themes</b><span class="hint">Create, edit, import and share themes.</span></div><button type="button" id="gtOpen">Manage…</button></div>
+      </section>
       <section class="grp">
       <h4>Markdown</h4>
         <div class="srow2"><div class="st"><b>Image links</b><span class="hint">Standard works in Confluence and GitHub. Obsidian uses ![[file.png]].</span></div><select id="expStyle" aria-label="Image links"><option value="md">Standard</option><option value="wiki">Obsidian</option></select></div>

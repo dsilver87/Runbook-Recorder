@@ -1,5 +1,6 @@
 // HTML exports: (1) paste-ready article body for ServiceNow Knowledge, (2) a self-contained single-file page.
 // Paste mode uses class-free markup with inline styles only, because article editors strip <style> blocks and classes.
+import { themeCss, themeHtml } from './gtheme.js';
 const esc = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 function inline(t) {
@@ -47,17 +48,19 @@ function calloutHtml(c, mode) {
  */
 function render(o, mode) {
   const out = [];
-  if (o.includeTitle) out.push(`<h1>${esc(o.title)}</h1>`);
+  // article editors strip <style>, so a heading colour has to be written on each heading
+  const hc = mode === 'paste' && o.theme && o.theme.headingColor ? ` style="color:${o.theme.headingColor};"` : '';
+  if (o.includeTitle) out.push(`<h1${hc}>${esc(o.title)}</h1>`);
   const det = (o.details || []).filter(([, v]) => v && String(v).trim());
-  if (det.length) out.push('<h2>Document information</h2>', '<p>' + det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
-  if (o.description && o.description.trim()) out.push('<h2>Description</h2>', mdToHtml(o.description));
-  if (o.prerequisites && o.prerequisites.trim()) out.push('<h2>Prerequisites</h2>', mdToHtml(o.prerequisites));
-  out.push(mode === 'page' ? '<h2 class="rule">Steps</h2>' : '<h2>Steps</h2>');
+  if (det.length) out.push(`<h2${hc}>Document information</h2>`, '<p>' + det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
+  if (o.description && o.description.trim()) out.push(`<h2${hc}>Description</h2>`, mdToHtml(o.description));
+  if (o.prerequisites && o.prerequisites.trim()) out.push(`<h2${hc}>Prerequisites</h2>`, mdToHtml(o.prerequisites));
+  out.push(mode === 'page' ? '<h2 class="rule">Steps</h2>' : `<h2${hc}>Steps</h2>`);
   const hasSec = o.steps.some((s) => s.section);
   o.steps.forEach((s, i) => {
     const t = String(s.title || '').replace(/\s+/g, ' ').trim();
-    if (s.section) out.push(`<h3>${esc(s.section)}</h3>`);
-    out.push(`<h${hasSec ? 4 : 3}>Step ${i + 1}${t ? ': ' + esc(t) : ''}</h${hasSec ? 4 : 3}>`);
+    if (s.section) out.push(`<h3${hc}>${esc(s.section)}</h3>`);
+    out.push(`<h${hasSec ? 4 : 3}${hc}>Step ${i + 1}${t ? ': ' + esc(t) : ''}</h${hasSec ? 4 : 3}>`);
     if (s.text && s.text.trim()) out.push(mdToHtml(s.text));
     if (s.callout) out.push(calloutHtml(s.callout, mode));
     if (s.image) {
@@ -66,7 +69,7 @@ function render(o, mode) {
     }
     if (s.url) out.push(`<p><em>Page: ${esc(s.url)}</em></p>`);
   });
-  if (o.notes && o.notes.trim()) out.push(mode === 'page' ? '<h2 class="rule">Notes</h2>' : '<h2>Notes</h2>', mdToHtml(o.notes));
+  if (o.notes && o.notes.trim()) out.push(mode === 'page' ? '<h2 class="rule">Notes</h2>' : `<h2${hc}>Notes</h2>`, mdToHtml(o.notes));
   return out.join('\n');
 }
 
@@ -101,5 +104,7 @@ export function buildPageHtml(o) {
   const det = (o.details || []).filter(([, v]) => v && String(v).trim());
   const meta = det.length ? `<h2>Document information</h2><p class="meta">${det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>')}</p>` : '';
   const body = render({ ...o, includeTitle: false, details: [] }, 'page');
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.title)}</title><style>${PAGE_CSS}</style></head>\n<body><main>\n<h1>${esc(o.title)}</h1>\n${meta}\n${body}\n</main></body></html>\n`;
+  const th = themeHtml(o.theme, o.themeCtx || { title: o.title }, esc);
+  const title = th.cover ? '' : `<h1>${esc(o.title)}</h1>`;
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.title)}</title><style>${PAGE_CSS}${themeCss(o.theme)}</style></head>\n<body><main>\n${th.head}${th.cover}${title}\n${meta}\n${body}\n</main></body></html>\n`;
 }
