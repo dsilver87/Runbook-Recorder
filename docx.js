@@ -1,7 +1,7 @@
 // Word (.docx) export. Writes the OOXML by hand (no libraries) so it works offline in the extension.
 // Real headings, real lists and embedded PNG screenshots, so Confluence's "Import Word document" and Loop/SharePoint keep them.
 import { makeZip } from './zip.js';
-import { FONTS, SIZES, DEFAULT_THEME, cleanTheme, expandTokens } from './gtheme.js';
+import { coverLines, FONTS, SIZES, DEFAULT_THEME, cleanTheme, expandTokens } from './gtheme.js';
 
 const enc = new TextEncoder();
 const esc = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -121,19 +121,21 @@ export function buildDocx(o) {
   // ---- body ----
   const b = [];
   if (th.coverOn) {
-    b.push(para('', { spacing: 'w:before="2600" w:after="0"' }));
+    const L = coverLines(th, ctx), jc = th.coverAlign === 'center' ? '<w:jc w:val="center"/>' : '';
+    const P = (inner, sp) => `<w:p><w:pPr><w:spacing ${sp}/>${jc}</w:pPr>${inner}</w:p>`;
+    b.push(P('', `w:before="${th.coverPos === 'top' ? 1200 : 2600}" w:after="0"`));
     if (logoOk && th.coverLogo) {
       const id = `rId${relN++}`; imgN++;
       media.push({ name: 'word/media/logo.png', data: o.logo.bytes });
       rels.push({ id, type: 'image', target: 'media/logo.png' });
       const [lw, lh] = logoSize(200, 90);
-      b.push(`<w:p><w:pPr><w:spacing w:before="0" w:after="480"/></w:pPr>${drawing(id, lw, lh, imgN, 'Logo', 'Logo')}</w:p>`);
+      b.push(P(drawing(id, lw, lh, imgN, 'Logo', 'Logo'), 'w:before="0" w:after="480"'));
     }
-    b.push(para(run(o.title || 'Guide', { bold: true, color: HEADC, size: Math.round(72 * K), font: FONT.docx }), { spacing: 'w:before="0" w:after="160"' }));
-    if (th.coverSubtitle.trim()) b.push(para(run(expandTokens(th.coverSubtitle, ctx), { color: '5C6577', size: 32 }), { spacing: 'w:before="0" w:after="240"' }));
-    const au = expandTokens(th.coverAuthor, ctx);
-    if (au.trim()) b.push(para(run(au, { color: '5C6577', size: 23 }), { spacing: 'w:before="0" w:after="40"' }));
-    if (th.coverDate && ctx.date) b.push(para(run(ctx.date, { color: '5C6577', size: 23 }), { spacing: 'w:before="0" w:after="40"' }));
+    b.push(P(run(o.title || 'Guide', { bold: true, color: HEADC, size: Math.round(72 * K), font: FONT.docx }), 'w:before="0" w:after="160"'));
+    if (th.coverBar) b.push(`<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="18" w:space="1" w:color="${ACCC || HEADC}"/></w:pBdr><w:spacing w:before="0" w:after="240"/>${th.coverAlign === 'center' ? '<w:ind w:left="3600" w:right="3600"/>' : '<w:ind w:right="7200"/>'}</w:pPr></w:p>`);
+    if (L.sub) b.push(P(run(L.sub, { color: '5C6577', size: 32 }), 'w:before="0" w:after="240"'));
+    for (const line of L.by) b.push(P(run(line, { color: '5C6577', size: 23 }), 'w:before="0" w:after="40"'));
+    if (L.note) b.push(P(run(L.note, { color: '8A93A6', size: 20 }), 'w:before="4200" w:after="0"'));
     b.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
   } else b.push(para(run(o.title || 'Guide'), { style: 'Title' }));
   const det = (o.details || []).filter(([, v]) => v && String(v).trim());

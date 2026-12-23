@@ -1,6 +1,6 @@
 // Minimal client-side PDF writer for guides: A4, Helvetica text, JPEG screenshots. No dependencies.
 const PW = 595.28, PH = 841.89, M = 48, CW = PW - M * 2;
-import { FONTS, SIZES, DEFAULT_THEME, cleanTheme, hexRgb, expandTokens } from './gtheme.js';
+import { coverLines, FONTS, SIZES, DEFAULT_THEME, cleanTheme, hexRgb, expandTokens } from './gtheme.js';
 const BLUE = [0.165, 0.357, 0.843], INK = [0.114, 0.141, 0.2], GREY = [0.42, 0.45, 0.53];
 
 const WIN = { '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '–': 0x96, '—': 0x97, '…': 0x85, '•': 0x95, '€': 0x80, '™': 0x99, '→': 0x2D, '←': 0x2D, '✓': 0x2A, '×': 0xD7 };
@@ -98,13 +98,13 @@ export function buildPdf(guide) {
     page.ops.push(`BT /${font} ${num(size)} Tf ${color.map(num).join(' ')} rg ${num(x)} ${num(PH - atY)} Td (${String.fromCharCode(...enc(s))}) Tj ET`);
   };
   // Draw wrapped text; returns nothing, advances y and breaks pages as needed.
-  const block = (s, { font = 'F1', size = 10.5, color = INK, indent = 0, lead = 1.38, bullet = '' } = {}) => {
+  const block = (s, { font = 'F1', size = 10.5, color = INK, indent = 0, lead = 1.38, bullet = '', align = 'l' } = {}) => {
     const w = CW - indent;
     const ln = size * lead;
     wrap(s, font, size, w).forEach((l, i) => {
       if (room() < ln) newPage();
       if (i === 0 && bullet) text(bullet, M + indent - (bullet.length > 1 ? 15 : 10), font, size, color, y + size);
-      if (l) text(l, M + indent, font, size, color, y + size);
+      if (l) text(l, align === 'c' ? M + (w - measure(l, font, size)) / 2 : M + indent, font, size, color, y + size);
       y += ln;
     });
   };
@@ -121,19 +121,22 @@ export function buildPdf(guide) {
   const drawImg = (img, x, top, w, h) => { const idx = addImage(img); page.ops.push(`q ${num(w)} 0 0 ${num(h)} ${num(x)} ${num(PH - top - h)} cm /Im${idx} Do Q`); };
   newPage();
   if (th.coverOn) {
-    y = Math.round(PH * 0.28);
+    const L = coverLines(th, ctx), al = th.coverAlign === 'center' ? 'c' : 'l';
+    y = Math.round(PH * (th.coverPos === 'top' ? 0.14 : 0.28));
     if (guide.logo && th.logo && th.coverLogo) {
       const k = Math.min(200 / guide.logo.w, 90 / guide.logo.h);
       const lw = guide.logo.w * k, lh = guide.logo.h * k;
-      drawImg(guide.logo, M, y, lw, lh); y += lh + 34;
+      drawImg(guide.logo, al === 'c' ? (PW - lw) / 2 : M, y, lw, lh); y += lh + 34;
     }
-    block(guide.title || 'Guide', { font: 'F2', size: 34 * K, lead: 1.2, color: HEAD });
+    block(guide.title || 'Guide', { font: 'F2', size: 34 * K, lead: 1.2, color: HEAD, align: al });
     gap(6);
-    if (th.coverSubtitle.trim()) { block(expandTokens(th.coverSubtitle, ctx), { size: 16, color: GREY }); gap(8); }
-    page.ops.push(`${(ACC || HEAD).map(num).join(' ')} RG 2 w ${num(M)} ${num(PH - y)} m ${num(M + 90)} ${num(PH - y)} l S`); y += 16;
-    const au = expandTokens(th.coverAuthor, ctx);
-    if (au.trim()) block(au, { size: 11.5, color: GREY });
-    if (th.coverDate && ctx.date) block(ctx.date, { size: 11.5, color: GREY });
+    if (th.coverBar) {
+      const bx = al === 'c' ? (PW - 90) / 2 : M;
+      page.ops.push(`${(ACC || HEAD).map(num).join(' ')} RG 2 w ${num(bx)} ${num(PH - y)} m ${num(bx + 90)} ${num(PH - y)} l S`); y += 18;
+    }
+    if (L.sub) { block(L.sub, { size: 16, color: GREY, align: al }); gap(8); }
+    for (const line of L.by) block(line, { size: 11.5, color: GREY, align: al });
+    if (L.note) { const sv = y; y = PH - 90; block(L.note, { size: 10, color: GREY, align: al }); y = sv; }
     newPage();
   } else {
     block(guide.title || 'Guide', { font: 'F2', size: 21 * K, lead: 1.25, color: HEAD });

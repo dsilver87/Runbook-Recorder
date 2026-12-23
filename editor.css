@@ -683,23 +683,36 @@ a.inl { display: inline !important; width: auto; }
 #exportMenu { min-width: 310px; }
 #exportMenu #saveBtn { border-top: 1px solid var(--border); border-radius: 0; margin-top: 4px; padding-top: 11px; }
 
-.gtdlg { width: min(620px, 94vw); max-height: 90vh; display: flex; flex-direction: column; }
+.gtdlg { width: min(560px, 94vw); height: min(640px, 92vh); flex-direction: column; }
 .gtdlg[open] { display: flex; }
+.gtdlg h3 { margin: 0 0 4px; }
 .gt-pick { display: flex; gap: 8px; margin: 6px 0 8px; }
 .gt-pick select { flex: 1; min-width: 0; }
-.gt-form { overflow: auto; padding: 2px 4px 4px 0; display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
-.gt-form .fld { display: flex; flex-direction: column; gap: 4px; }
-.gt-form input[type=text] { width: 100%; }
-.gt-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.gt-name { margin: 4px 0 10px; }
+.gt-tabs { margin: 0 0 12px; }
+.gt-tabs button { height: 28px; font-size: 13px; }
+.gt-form { overflow: auto; padding: 2px 6px 4px 0; flex: 1; min-height: 0; }
+.gt-pane { display: flex; flex-direction: column; gap: 14px; }
+.gt-pane[hidden] { display: none; }
+.gt-form .fld, .gtdlg .fld { display: flex; flex-direction: column; gap: 6px; }
+.gt-l { font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.gt-sub { margin-top: -8px; }
+.gtdlg input[type=text] { width: 100%; box-sizing: border-box; }
+.gt-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .gt-col { display: flex; align-items: center; gap: 8px; }
 .gt-col input[type=color] { width: 44px; height: 30px; padding: 2px; border: 1px solid var(--border2); border-radius: var(--btn-radius); background: var(--surface); }
 .gt-slots { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.gt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.gt-chips button { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 14px; }
 .gt-logo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .gt-logo img { max-height: 36px; max-width: 160px; border: 1px solid var(--border); border-radius: 4px; background: #fff; padding: 2px; }
-.gt-form button.small, .gtdlg button.small { height: 28px; padding: 0 10px; font-size: 12px; }
-.gtdlg .dlgbtns { margin-top: 12px; }
-.gtdlg .dlgbtns .grow { flex: 1; }
+.gtdlg button.small { height: 28px; padding: 0 10px; font-size: 12px; }
+.gt-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
+.gt-sw > span { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.gt-sw small { font-weight: 400; }
+#gtCoverOpts { display: flex; flex-direction: column; gap: 14px; }
+#gtCoverOpts[hidden] { display: none; }
+#gtLogoPosRow[hidden] { display: none; }
 #gtForm.locked { opacity: .55; pointer-events: none; }
-.gtdlg h3 { margin: 0 0 4px; }
-.gtdlg .st b { display: block; }
-.gtdlg .srow2 { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.gtdlg .dlgbtns { margin-top: 12px; display: flex; align-items: center; gap: 8px; }
+.gtdlg .dlgbtns .grow { flex: 1; }

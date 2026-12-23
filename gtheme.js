@@ -19,6 +19,7 @@ export const DEFAULT_THEME = Object.freeze({
   footer: { l: '', c: '', r: '' }, footerDefault: true, // PDF keeps its original "title - page n of N" footer, Word has none
   logo: '', logoPos: 'none',
   coverOn: false, coverLogo: true, coverSubtitle: '', coverAuthor: '', coverDate: true,
+  coverAlign: 'left', coverPos: 'middle', coverBar: true, coverDetails: false, coverVersion: '', coverNote: '',
 });
 
 const isHex = (v) => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
@@ -38,6 +39,8 @@ export function cleanTheme(t) {
     header: slot(t.header), footer: slot(t.footer), footerDefault: !!t.footerDefault,
     logo, logoPos: logo && LOGO_POS.includes(t.logoPos) ? t.logoPos : 'none',
     coverOn: !!t.coverOn, coverLogo: t.coverLogo !== false, coverSubtitle: clip(t.coverSubtitle, 120), coverAuthor: clip(t.coverAuthor, 80), coverDate: t.coverDate !== false,
+    coverAlign: t.coverAlign === 'center' ? 'center' : 'left', coverPos: t.coverPos === 'top' ? 'top' : 'middle', coverBar: t.coverBar !== false, coverDetails: !!t.coverDetails,
+    coverVersion: clip(t.coverVersion, 60), coverNote: clip(t.coverNote, 120),
   };
 }
 
@@ -61,6 +64,18 @@ export function expandTokens(str, ctx = {}) {
 }
 export const hasPageTokens = (str) => /\{pages?\}/.test(str);
 
+// The text lines of a cover page, shared by every format.
+export function coverLines(t, ctx) {
+  const by = [];
+  const au = expandTokens(t.coverAuthor, ctx).trim();
+  if (au) by.push(au);
+  if (t.coverDetails) { if (ctx.system) by.push(`System: ${ctx.system}`); if (ctx.owner) by.push(`Owner: ${ctx.owner}`); }
+  const ver = expandTokens(t.coverVersion, ctx).trim();
+  if (ver) by.push(ver);
+  if (t.coverDate && ctx.date) by.push(ctx.date);
+  return { sub: expandTokens(t.coverSubtitle, ctx).trim(), by, note: expandTokens(t.coverNote, ctx).trim() };
+}
+
 // CSS for the web page export, appended after the base styles. Empty for a plain theme.
 export function themeCss(t) {
   if (isPlain(t)) return '';
@@ -72,7 +87,7 @@ export function themeCss(t) {
   if (t.accent) out.push(`a{color:${t.accent}}main>h1{padding-bottom:8px;border-bottom:3px solid ${t.accent}}h2.rule{border-top-color:${t.accent}}h3{border-bottom-color:${t.accent}}`);
   if (k !== 1) out.push(`h1{font-size:${px(28)}}h2{font-size:${px(21)}}h3{font-size:${px(18)}}h4{font-size:${px(15)}}`);
   out.push('.pghead{margin:0 0 18px}.pghead img{height:44px;width:auto;border:0;border-radius:0;display:block}');
-  out.push('.cover{padding:60px 0 48px;margin-bottom:36px;border-bottom:1px solid #dde1ec}.cover img{max-height:90px;max-width:260px;width:auto;border:0;border-radius:0;display:block;margin-bottom:28px}'
+  out.push('.cover{padding:' + (t.coverPos === 'top' ? 20 : 90) + 'px 0 48px;margin-bottom:36px;border-bottom:1px solid #dde1ec}.cover.c{text-align:center}.cover.c img{margin-left:auto;margin-right:auto}.cover .bar{width:90px;height:3px;background:' + (t.accent || t.headingColor || '#8a93a6') + ';margin:6px 0 18px}.cover.c .bar{margin-left:auto;margin-right:auto}.cover .note{margin-top:60px;font-size:13px;color:#8a93a6}.cover img{max-height:90px;max-width:260px;width:auto;border:0;border-radius:0;display:block;margin-bottom:28px}'
     + '.cover h1{font-size:' + px(38) + ';margin:0 0 8px;border:0;padding:0}.cover .sub{font-size:20px;color:#5c6577;margin:0 0 18px}.cover .by{margin:2px 0;color:#5c6577}'
     + '@media print{.cover{break-after:page}}');
   return out.join('');
@@ -85,12 +100,10 @@ export function themeHtml(t, ctx, esc) {
   if (t.logo && t.logoPos !== 'none' && !t.coverOn) head = `<div class="pghead" style="text-align:${t.logoPos}"><img src="${t.logo}" alt=""></div>`;
   let cover = '';
   if (t.coverOn) {
-    const by = [];
-    const au = expandTokens(t.coverAuthor, ctx);
-    if (au.trim()) by.push(`<p class="by">${esc(au)}</p>`);
-    if (t.coverDate && ctx.date) by.push(`<p class="by">${esc(ctx.date)}</p>`);
-    cover = `<section class="cover">${t.logo && t.coverLogo ? `<img src="${t.logo}" alt="">` : ''}<h1>${esc(ctx.title)}</h1>`
-      + (t.coverSubtitle.trim() ? `<p class="sub">${esc(expandTokens(t.coverSubtitle, ctx))}</p>` : '') + by.join('') + '</section>';
+    const L = coverLines(t, ctx);
+    cover = `<section class="cover${t.coverAlign === 'center' ? ' c' : ''}">${t.logo && t.coverLogo ? `<img src="${t.logo}" alt="">` : ''}<h1>${esc(ctx.title)}</h1>`
+      + (t.coverBar ? '<div class="bar"></div>' : '') + (L.sub ? `<p class="sub">${esc(L.sub)}</p>` : '') + L.by.map((x) => `<p class="by">${esc(x)}</p>`).join('')
+      + (L.note ? `<p class="note">${esc(L.note)}</p>` : '') + '</section>';
   }
   return { head, cover };
 }

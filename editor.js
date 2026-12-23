@@ -1929,6 +1929,7 @@ $('#gtDef').addEventListener('change', async (e) => { gthemes.def = e.target.val
 $('#gtOpen').addEventListener('click', () => openThemeMgr());
 
 // manager dialog
+const GT_SEGS = [['#gtFont', 'font'], ['#gtSize', 'headingSize'], ['#gtLogoPos', 'logoPos'], ['#gtAlign', 'coverAlign'], ['#gtPos', 'coverPos']];
 let gtEdit = null; // working copy of the theme being edited
 const gtSet = (id, v) => { $(id).value = v; };
 function gtFill() {
@@ -1936,21 +1937,22 @@ function gtFill() {
   $('#gtList').replaceChildren(...allThemes().map((x) => h('option', { value: x.id, selected: x.id === t.id }, x.name)));
   $('#gtLock').hidden = !lock; $('#gtForm').classList.toggle('locked', lock);
   $('#gtDel').disabled = lock; $('#gtSave').disabled = lock; $('#gtExport').disabled = false;
-  gtSet('#gtName', t.name);
-  for (const [id, key] of [['#gtFont', 'font'], ['#gtSize', 'headingSize'], ['#gtLogoPos', 'logoPos']]) for (const b of $(id).querySelectorAll('button')) { const on = b.dataset.k === t[key]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+  gtSet('#gtName', t.name); $('#gtName').disabled = lock;
+  for (const [id, key] of GT_SEGS) for (const b of $(id).querySelectorAll('button')) { const on = b.dataset.k === t[key]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
   gtSet('#gtHead', t.headingColor || '#1d2433'); gtSet('#gtAcc', t.accent || '#2b5ad7');
   $('#gtHeadX').hidden = !t.headingColor; $('#gtAccX').hidden = !t.accent;
   for (const [k, v] of [['Hl', t.header.l], ['Hc', t.header.c], ['Hr', t.header.r], ['Fl', t.footer.l], ['Fc', t.footer.c], ['Fr', t.footer.r]]) gtSet('#gt' + k, v);
   $('#gtLogoImg').hidden = !t.logo; if (t.logo) $('#gtLogoImg').src = t.logo;
   $('#gtLogoX').hidden = !t.logo; $('#gtLogoPosRow').hidden = !t.logo;
-  $('#gtCover').checked = t.coverOn; $('#gtDate').checked = t.coverDate; $('#gtCoverLogo').checked = t.coverLogo;
+  $('#gtCover').checked = t.coverOn; $('#gtDate').checked = t.coverDate; $('#gtCoverLogo').checked = t.coverLogo; $('#gtBar').checked = t.coverBar; $('#gtDetails').checked = t.coverDetails;
+  gtSet('#gtVer', t.coverVersion); gtSet('#gtNote', t.coverNote);
   gtSet('#gtSub', t.coverSubtitle); gtSet('#gtAuthor', t.coverAuthor);
   $('#gtCoverOpts').hidden = !t.coverOn;
   syncSegs();
 }
 function openThemeMgr(id) {
   const t = themeById(id || (session && session.themeId) || gthemes.def) || DEFAULT_THEME;
-  gtEdit = JSON.parse(JSON.stringify(t)); $('#gtMsg').textContent = '';
+  gtEdit = JSON.parse(JSON.stringify(t)); $('#gtMsg').textContent = ''; gtTab('style'); gtLastSlot = null;
   gtFill();
   if (!$('#gtDlg').open) $('#gtDlg').showModal();
 }
@@ -1962,11 +1964,32 @@ function gtRead() {
   t.header = { l: $('#gtHl').value, c: $('#gtHc').value, r: $('#gtHr').value };
   t.footer = { l: $('#gtFl').value, c: $('#gtFc').value, r: $('#gtFr').value };
   t.footerDefault = !(t.footer.l || t.footer.c || t.footer.r);
-  t.coverOn = $('#gtCover').checked; t.coverDate = $('#gtDate').checked; t.coverLogo = $('#gtCoverLogo').checked;
+  t.coverOn = $('#gtCover').checked; t.coverDate = $('#gtDate').checked; t.coverLogo = $('#gtCoverLogo').checked; t.coverBar = $('#gtBar').checked; t.coverDetails = $('#gtDetails').checked;
+  t.coverVersion = $('#gtVer').value; t.coverNote = $('#gtNote').value;
   t.coverSubtitle = $('#gtSub').value; t.coverAuthor = $('#gtAuthor').value;
 }
+// tabs, and the buttons that insert a variable into the header or footer box you last clicked
+function gtTab(t) {
+  for (const b of $('#gtTabs').querySelectorAll('button')) { const on = b.dataset.t === t; b.classList.toggle('a', on); b.setAttribute('aria-selected', String(on)); }
+  for (const p of $('#gtForm').querySelectorAll('.gt-pane')) p.hidden = p.dataset.p !== t;
+  $('#gtForm').scrollTop = 0;
+}
+$('#gtTabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (b) gtTab(b.dataset.t); });
+let gtLastSlot = null;
+for (const el of document.querySelectorAll('#gtDlg [data-slot]')) el.addEventListener('focus', () => { gtLastSlot = el; });
+$('#gtChips').addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); }); // keep the caret in the box
+$('#gtChips').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-tok]'); if (!b || gtEdit.builtin) return;
+  const el = gtLastSlot || $('#gtHc');
+  const a = el.selectionStart == null ? el.value.length : el.selectionStart, z = el.selectionEnd == null ? a : el.selectionEnd;
+  const tok = b.dataset.tok;
+  el.value = (el.value.slice(0, a) + tok + el.value.slice(z)).slice(0, 80);
+  const pos = Math.min(a + tok.length, el.value.length);
+  el.focus(); el.setSelectionRange(pos, pos);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+});
 $('#gtList').addEventListener('change', (e) => { openThemeMgr(e.target.value); });
-for (const [id, key] of [['#gtFont', 'font'], ['#gtSize', 'headingSize'], ['#gtLogoPos', 'logoPos']]) $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || gtEdit.builtin) return; gtRead(); gtEdit[key] = b.dataset.k; gtFill(); });
+for (const [id, key] of GT_SEGS) $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || gtEdit.builtin) return; gtRead(); gtEdit[key] = b.dataset.k; gtFill(); });
 $('#gtHead').addEventListener('input', () => { $('#gtHeadX').hidden = false; });
 $('#gtAcc').addEventListener('input', () => { $('#gtAccX').hidden = false; });
 $('#gtHeadX').addEventListener('click', () => { $('#gtHeadX').hidden = true; });
