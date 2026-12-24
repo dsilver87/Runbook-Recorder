@@ -3163,7 +3163,7 @@ new MutationObserver(() => { if ($('#expDlg').open) $('#expMsg').textContent = $
 
 
 // ---------- Library ----------
-const lib = { rows: [], view: 'table', sort: { k: 'name', dir: 1 }, sel: new Set(), loading: false, thumbs: [] };
+const lib = { folder: null, folders: [], rows: [], view: 'table', sort: { k: 'name', dir: 1 }, sel: new Set(), loading: false, thumbs: [] };
 try { const v = JSON.parse(localStorage.getItem('rrLib') || '{}'); if (v.view) lib.view = v.view; if (v.sort) lib.sort = v.sort; } catch (e) { /* storage unavailable */ }
 const libSave = () => { try { localStorage.setItem('rrLib', JSON.stringify({ view: lib.view, sort: lib.sort })); } catch (e) { /* storage unavailable */ } };
 async function libLoad() {
@@ -3179,21 +3179,46 @@ async function libLoad() {
     let thumb = '';
     if (img) { thumb = URL.createObjectURL(img.image); lib.thumbs.push(thumb); }
     rows.push({ id: x.id, rec: x, name: x.name, system: oneLine(d.system), owner: oneLine(d.owner), tags: tagList(d.tags), steps: vis.length,
-      mins: vis.reduce((n, s) => n + minsOf(s), 0), reviewed: d.reviewed || '', rs: reviewStatus(d), created: x.created || 0, starred: !!x.starred, thumb,
+      folder: x.folder || '', mins: vis.reduce((n, s) => n + minsOf(s), 0), reviewed: d.reviewed || '', rs: reviewStatus(d), created: x.created || 0, starred: !!x.starred, thumb,
       text: [x.name, d.system, d.owner, d.tags, d.description, ...vis.map((s) => `${s.title} ${s.text}`)].join(' ').toLowerCase() });
   }
   lib.rows = rows;
+  lib.folders = (await db.getMeta('folders')) || [];
   lib.loading = false;
 }
-const libVal = (r, k) => (k === 'name' ? r.name.toLowerCase() : k === 'system' ? r.system.toLowerCase() : k === 'owner' ? r.owner.toLowerCase() : k === 'steps' ? r.steps : k === 'mins' ? r.mins
+const libVal = (r, k) => (k === 'name' ? r.name.toLowerCase() : k === 'folder' ? r.folder.toLowerCase() : k === 'system' ? r.system.toLowerCase() : k === 'owner' ? r.owner.toLowerCase() : k === 'steps' ? r.steps : k === 'mins' ? r.mins
   : k === 'review' ? (r.rs.state === 'off' ? '~' : r.rs.due || '') : k === 'created' ? r.created : '');
 function libFiltered() {
   const q = $('#libQ').value.trim().toLowerCase(), sys = $('#libSys').value, ow = $('#libOwner').value, tg = $('#libTag').value, stt = $('#libStatus').value;
-  const out = lib.rows.filter((r) => (!q || q.split(/\s+/).every((w) => r.text.includes(w))) && (!sys || r.system === sys) && (!ow || r.owner === ow) && (!tg || r.tags.includes(tg))
+  const out = lib.rows.filter((r) => (lib.folder === null || (lib.folder === '' ? !r.folder : r.folder === lib.folder || r.folder.startsWith(`${lib.folder}/`))) && (!q || q.split(/\s+/).every((w) => r.text.includes(w))) && (!sys || r.system === sys) && (!ow || r.owner === ow) && (!tg || r.tags.includes(tg))
     && (!stt || (stt === 'starred' ? r.starred : stt === 'due' ? r.rs.state === 'due' : stt === 'never' ? r.rs.state === 'never' : r.rs.state === 'ok')));
   const { k, dir } = lib.sort;
   out.sort((a, b) => { const x = libVal(a, k), y = libVal(b, k); return (x < y ? -1 : x > y ? 1 : 0) * dir || a.name.localeCompare(b.name); });
   return out;
+}
+const libAllFolders = () => [...new Set([...lib.folders, ...lib.rows.map((r) => r.folder).filter(Boolean)].flatMap((f) => f.split('/').map((_, i, a) => a.slice(0, i + 1).join('/'))))].sort((a, b) => a.localeCompare(b));
+const cleanFolder = (v) => String(v || '').split('/').map((p) => p.trim()).filter(Boolean).join('/');
+async function libSaveFolders(list) { lib.folders = [...new Set(list)]; await db.setMeta('folders', lib.folders); }
+function libRail() {
+  const all = libAllFolders(), count = (f) => lib.rows.filter((r) => r.folder === f || r.folder.startsWith(`${f}/`)).length;
+  const item = (label, f, n, depth, extra) => {
+    const el = h('div', { class: `lib-fo${lib.folder === f ? ' on' : ''}`, style: `padding-left:${10 + depth * 14}px`, tabindex: '0', role: 'button',
+      onclick: () => { lib.folder = f; libRender(); }, onkeydown: (e) => { if (e.key === 'Enter') { lib.folder = f; libRender(); } },
+      ondragover: (e) => { if (f !== null) { e.preventDefault(); el.classList.add('drop'); } }, ondragleave: () => el.classList.remove('drop'),
+      ondrop: async (e) => { e.preventDefault(); el.classList.remove('drop'); if (f === null) return; await libMove(lib.drag && !lib.sel.has(lib.drag) ? lib.rows.filter((r) => r.id === lib.drag) : libSel(), f); } },
+      h('span', { class: 'lf-n' }, label), h('span', { class: 'hint' }, String(n)));
+    return el;
+  };
+  $('#libRail').replaceChildren(item('All guides', null, lib.rows.length, 0), item('Unfiled', '', lib.rows.filter((r) => !r.folder).length, 0),
+    ...all.map((f) => item(f.split('/').pop(), f, count(f), f.split('/').length - 1)));
+  const on = lib.folder;
+  $('#libFoRen').hidden = $('#libFoDel').hidden = !on;
+}
+async function libMove(list, f) {
+  if (!list.length) return;
+  for (const r of list) { r.rec.folder = f; await db.putSession(r.rec); }
+  setStatus(`Moved ${list.length} guide${list.length === 1 ? '' : 's'} to ${f || 'Unfiled'}.`);
+  await libReload();
 }
 function libFillFilters() {
   const fill = (id, label, vals) => { const el = $(id), keep = el.value; el.replaceChildren(h('option', { value: '' }, label), ...[...new Set(vals.filter(Boolean))].sort((a, b) => a.localeCompare(b)).map((v) => h('option', { value: v }, v))); el.value = [...el.options].some((o) => o.value === keep) ? keep : ''; };
@@ -3205,6 +3230,7 @@ const revPill = (r) => (r.rs.state === 'off' ? h('span', { class: 'hint' }, r.re
 function libRender() {
   const rows = libFiltered();
   const body = $('#libBody');
+  libRail();
   $('#libCount').textContent = `${rows.length} of ${lib.rows.length} guides`;
   for (const id of [...lib.sel]) if (!lib.rows.some((r) => r.id === id)) lib.sel.delete(id);
   const open = (r) => { $('#libDlg').close(); if (!session || session.id !== r.id) loadSession(r.id); };
@@ -3212,7 +3238,7 @@ function libRender() {
   const star = (r) => { const b = h('button', { type: 'button', class: `rstar${r.starred ? ' on' : ''}`, title: 'Star', 'aria-label': 'Star', onclick: async (e) => { e.stopPropagation(); await toggleStar(r.rec); r.starred = !!r.rec.starred; libRender(); } }); setSvg(b, STAR); return b; };
   if (!rows.length) { body.replaceChildren(h('p', { class: 'hint lib-empty' }, lib.loading ? 'Loading…' : lib.rows.length ? 'No guides match these filters.' : 'No guides yet. Record or import one.')); libBulkUi(); return; }
   if (lib.view === 'cards') {
-    body.replaceChildren(h('div', { class: 'lib-cards' }, ...rows.map((r) => h('div', { class: 'lib-card', tabindex: '0', onclick: () => open(r), onkeydown: (e) => { if (e.key === 'Enter') open(r); } },
+    body.replaceChildren(h('div', { class: 'lib-cards' }, ...rows.map((r) => h('div', { class: 'lib-card', tabindex: '0', draggable: 'true', ondragstart: (e) => { lib.drag = r.id; e.dataTransfer.setData('text/plain', r.name); }, ondragend: () => { lib.drag = null; }, onclick: () => open(r), onkeydown: (e) => { if (e.key === 'Enter') open(r); } },
       h('div', { class: 'lc-img' }, r.thumb ? h('img', { src: r.thumb, alt: '' }) : h('span', { class: 'hint' }, 'No screenshot'), h('span', { class: 'lc-tick' }, tick(r))),
       h('div', { class: 'lc-body' }, h('div', { class: 'lc-title' }, r.name, star(r)),
         h('div', { class: 'lc-meta' }, [r.system, r.owner].filter(Boolean).join(' · ') || 'No system or owner'),
@@ -3221,9 +3247,9 @@ function libRender() {
     const th = (k, label) => h('th', { class: `sortable${lib.sort.k === k ? ' on' : ''}`, 'aria-sort': lib.sort.k === k ? (lib.sort.dir > 0 ? 'ascending' : 'descending') : 'none', onclick: () => { lib.sort = { k, dir: lib.sort.k === k ? -lib.sort.dir : 1 }; libSave(); libRender(); } }, label + (lib.sort.k === k ? (lib.sort.dir > 0 ? ' ▲' : ' ▼') : ''));
     const all = h('input', { type: 'checkbox', 'aria-label': 'Select all shown', checked: rows.length && rows.every((r) => lib.sel.has(r.id)), onchange: (e) => { for (const r of rows) e.target.checked ? lib.sel.add(r.id) : lib.sel.delete(r.id); libRender(); } });
     body.replaceChildren(h('table', { class: 'lib-table' },
-      h('thead', {}, h('tr', {}, h('th', {}, all), h('th', {}), th('name', 'Title'), th('system', 'System'), th('owner', 'Owner'), h('th', {}, 'Tags'), th('steps', 'Steps'), th('mins', 'Time'), th('review', 'Review'), th('created', 'Created'))),
-      h('tbody', {}, ...rows.map((r) => h('tr', { tabindex: '0', onclick: () => open(r), onkeydown: (e) => { if (e.key === 'Enter') open(r); } },
-        h('td', {}, tick(r)), h('td', {}, star(r)), h('td', { class: 'lt-name' }, r.name), h('td', {}, r.system), h('td', {}, r.owner),
+      h('thead', {}, h('tr', {}, h('th', {}, all), h('th', {}), th('name', 'Title'), th('folder', 'Folder'), th('system', 'System'), th('owner', 'Owner'), h('th', {}, 'Tags'), th('steps', 'Steps'), th('mins', 'Time'), th('review', 'Review'), th('created', 'Created'))),
+      h('tbody', {}, ...rows.map((r) => h('tr', { tabindex: '0', draggable: 'true', ondragstart: (e) => { lib.drag = r.id; e.dataTransfer.setData('text/plain', r.name); }, ondragend: () => { lib.drag = null; }, onclick: () => open(r), onkeydown: (e) => { if (e.key === 'Enter') open(r); } },
+        h('td', {}, tick(r)), h('td', {}, star(r)), h('td', { class: 'lt-name' }, r.name), h('td', { class: 'hint' }, r.folder), h('td', {}, r.system), h('td', {}, r.owner),
         h('td', {}, ...r.tags.slice(0, 4).map((t) => h('span', { class: 'chip' }, t))), h('td', {}, String(r.steps)), h('td', {}, r.mins ? fmtMins(r.mins) : ''), h('td', {}, revPill(r)),
         h('td', { class: 'hint' }, r.created ? new Date(r.created).toLocaleDateString('en-CA') : ''))))));
   }
@@ -3234,9 +3260,30 @@ function libBulkUi() {
   $('#libBulk').hidden = !n;
   $('#libSelN').textContent = `${n} selected`;
   if (!n) $('#libExp').hidden = true;
-  $('#libVal').hidden = $('#libField').value === 'theme';
-  $('#libThemeVal').hidden = $('#libField').value !== 'theme';
+  const fv = $('#libField').value;
+  $('#libVal').hidden = fv === 'theme' || fv === 'folder';
+  $('#libThemeVal').hidden = fv !== 'theme';
+  $('#libFolderVal').hidden = fv !== 'folder';
+  if (fv === 'folder') $('#libFolderVal').replaceChildren(h('option', { value: '' }, 'Unfiled'), ...libAllFolders().map((f) => h('option', { value: f }, f)), h('option', { value: '\u0000new' }, 'New folder…'));
 }
+$('#libFoNew').addEventListener('click', async () => {
+  const base = lib.folder ? `${lib.folder}/` : '';
+  const n = cleanFolder(window.prompt('New folder name (use / for a sub-folder)', '')); if (!n) return;
+  await libSaveFolders([...lib.folders, base + n]); lib.folder = base + n; libRail(); libRender();
+});
+$('#libFoRen').addEventListener('click', async () => {
+  const old = lib.folder; if (!old) return;
+  const n = cleanFolder(window.prompt('Rename folder (the full path, e.g. Saviynt/Onboarding)', old)); if (!n || n === old) return;
+  const re = (p) => (p === old ? n : p.startsWith(`${old}/`) ? n + p.slice(old.length) : p);
+  for (const r of lib.rows) if (r.folder === old || r.folder.startsWith(`${old}/`)) { r.rec.folder = re(r.folder); await db.putSession(r.rec); }
+  await libSaveFolders(libAllFolders().map(re)); lib.folder = n; await libReload();
+});
+$('#libFoDel').addEventListener('click', async () => {
+  const f = lib.folder; if (!f) return;
+  if (!window.confirm(`Delete the folder "${f}"? Guides inside it (and its sub-folders) become Unfiled; nothing is deleted.`)) return;
+  for (const r of lib.rows) if (r.folder === f || r.folder.startsWith(`${f}/`)) { r.rec.folder = ''; await db.putSession(r.rec); }
+  await libSaveFolders(libAllFolders().filter((p) => p !== f && !p.startsWith(`${f}/`))); lib.folder = null; await libReload();
+});
 async function libOpen() {
   if (!session && !recLive().length) { setStatus('No guides yet.'); }
   flushDirty();
@@ -3261,7 +3308,13 @@ async function libStarAll(on) { for (const r of libSel()) { r.rec.starred = on; 
 $('#libStar').addEventListener('click', () => libStarAll(true));
 $('#libUnstar').addEventListener('click', () => libStarAll(false));
 $('#libApply').addEventListener('click', async () => {
-  const f = $('#libField').value, v = f === 'theme' ? $('#libThemeVal').value : $('#libVal').value.trim();
+  const f = $('#libField').value;
+  if (f === 'folder') {
+    let t = $('#libFolderVal').value;
+    if (t === '\u0000new') { t = cleanFolder(window.prompt('New folder name (use / for a sub-folder, e.g. Saviynt/Onboarding)')); if (!t) return; await libSaveFolders([...lib.folders, t]); }
+    await libMove(libSel(), t); return;
+  }
+  const v = f === 'theme' ? $('#libThemeVal').value : $('#libVal').value.trim();
   if (f !== 'theme' && f !== 'system' && f !== 'owner' && !v) { $('#libVal').focus(); return; }
   if (f === 'reviewed' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) { setStatus('Use the date format yyyy-mm-dd.'); return; }
   if (f === 'reviewEvery' && ![3, 6, 12, 24].includes(Number(v)) && v !== '0') { setStatus('Use 3, 6, 12 or 24 months (or 0 to turn it off).'); return; }
@@ -3305,9 +3358,11 @@ $('#lxGo').addEventListener('click', async () => {
       $('#lxMsg').textContent = `Building ${i + 1} of ${list.length}: ${r.name}`;
       await loadSession(r.id);
       let base = slug(exName()) || 'guide', n = 2; const b0 = base;
-      while (used.has(base)) base = `${b0}-${n++}`;
-      used.add(base);
-      const entry = { r, base, link: '', d: exDoc() };
+      while (used.has(`${r.folder}|${base}`)) base = `${b0}-${n++}`;
+      used.add(`${r.folder}|${base}`);
+      const fdir = r.folder ? `${r.folder.split('/').map((p) => slug(p) || 'folder').join('/')}/` : '';
+      const entry = { r, base: fdir + base, link: '', d: exDoc() };
+      base = fdir + base;
       if (fm.html) { files.push({ name: `${base}.html`, data: new TextEncoder().encode(await makeHtml()) }); entry.link = entry.link || `${base}.html`; }
       if (fm.pdf) { files.push({ name: `${base}.pdf`, data: await bytes(await makePdfBlob()) }); entry.link = entry.link || `${base}.pdf`; }
       if (fm.docx) { files.push({ name: `${base}.docx`, data: await bytes(await buildDocxBlob(DOCX_Q.medium)) }); entry.link = entry.link || `${base}.docx`; }
@@ -3330,9 +3385,13 @@ $('#lxGo').addEventListener('click', async () => {
 });
 function libIndexHtml(items) {
   const esc2 = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const rowsH = items.map(({ r, link, d }) => {
+  const sorted = [...items].sort((a, b) => (a.r.folder || '~').localeCompare(b.r.folder || '~') || a.r.name.localeCompare(b.r.name));
+  let lastF = null;
+  const rowsH = sorted.map(({ r, link, d }) => {
     const rs = reviewStatus(d);
-    return `<tr><td>${link ? `<a href="${esc2(encodeURI(link))}">${esc2(exNameOf(r))}</a>` : esc2(r.name)}</td><td>${esc2(oneLine(d.system))}</td><td>${esc2(oneLine(d.owner))}</td><td>${esc2(tagList(d.tags).join(', '))}</td><td>${r.steps}</td><td>${r.mins ? esc2(fmtMins(r.mins)) : ''}</td><td>${esc2(d.reviewed || '')}${rs.state === 'due' ? ' <b style="color:#b45309">(review due)</b>' : ''}</td></tr>`;
+    const head = r.folder !== lastF && items.some((q) => q.r.folder) ? `<tr><th colspan="7">${esc2(r.folder || 'Unfiled')}</th></tr>\n` : '';
+    lastF = r.folder;
+    return `${head}<tr><td>${link ? `<a href="${esc2(encodeURI(link))}">${esc2(exNameOf(r))}</a>` : esc2(r.name)}</td><td>${esc2(oneLine(d.system))}</td><td>${esc2(oneLine(d.owner))}</td><td>${esc2(tagList(d.tags).join(', '))}</td><td>${r.steps}</td><td>${r.mins ? esc2(fmtMins(r.mins)) : ''}</td><td>${esc2(d.reviewed || '')}${rs.state === 'due' ? ' <b style="color:#b45309">(review due)</b>' : ''}</td></tr>`;
   }).join('\n');
   return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Runbook library</title><style>body{font:15px/1.5 system-ui,sans-serif;margin:0;background:#f6f7fb;color:#1d2433}main{max-width:1000px;margin:0 auto;padding:28px;background:#fff;min-height:100vh}h1{margin:0 0 4px}table{border-collapse:collapse;width:100%;margin-top:16px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #dde1ec;vertical-align:top}th{background:#f6f7fb}a{color:#2a5bd7}</style></head><body><main><h1>Runbook library</h1><p>${items.length} guide${items.length === 1 ? '' : 's'} &middot; exported ${new Date().toLocaleDateString('en-CA')}</p><table><tr><th>Guide</th><th>System</th><th>Owner</th><th>Tags</th><th>Steps</th><th>Time</th><th>Last reviewed</th></tr>\n${rowsH}\n</table></main></body></html>\n`;
 }
@@ -3474,7 +3533,7 @@ async function removeCustomColor(c) {
 }
 
 // ---------- backup / restore (all recordings) ----------
-const META_KEYS = ['tpl', 'exp', 'colors', 'ann', 'dict', 'vid', 'cop', 'snow', 'clickCrop', 'navSteps', 'accents', 'gthemes', 'gtpl'];
+const META_KEYS = ['tpl', 'exp', 'colors', 'ann', 'dict', 'vid', 'cop', 'snow', 'clickCrop', 'navSteps', 'accents', 'gthemes', 'gtpl', 'folders'];
 
 // With a session id, writes just that recording (no settings) as a file someone else can restore.
 async function exportBackup(onlyId, handle) {

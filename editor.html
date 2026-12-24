@@ -556,14 +556,21 @@
     <div class="lib-bulk" id="libBulk" hidden>
       <b id="libSelN"></b>
       <button type="button" id="libStar">Star</button><button type="button" id="libUnstar">Unstar</button>
-      <select id="libField" aria-label="Field to set"><option value="system">Set system</option><option value="owner">Set owner</option><option value="addtag">Add tag</option><option value="reviewEvery">Review every (months)</option><option value="reviewed">Mark reviewed on</option><option value="theme">Set theme</option></select>
-      <input id="libVal" type="text" placeholder="Value" aria-label="Value"><select id="libThemeVal" aria-label="Theme" hidden></select>
+      <select id="libField" aria-label="Field to set"><option value="folder">Move to folder</option><option value="system">Set system</option><option value="owner">Set owner</option><option value="addtag">Add tag</option><option value="reviewEvery">Review every (months)</option><option value="reviewed">Mark reviewed on</option><option value="theme">Set theme</option></select>
+      <input id="libVal" type="text" placeholder="Value" aria-label="Value"><select id="libThemeVal" aria-label="Theme" hidden></select><select id="libFolderVal" aria-label="Folder" hidden></select>
       <button type="button" id="libApply">Apply</button>
       <span class="spacer"></span>
       <button type="button" id="libExport" class="primary">Export…</button>
       <button type="button" id="libTrash" class="danger">Move to Trash</button>
     </div>
-    <div class="lib-body" id="libBody"></div>
+    <div class="lib-main">
+      <nav class="lib-rail" aria-label="Folders">
+        <div class="lib-rail-h"><b>Folders</b><button type="button" id="libFoNew" title="New folder">+ New</button></div>
+        <div id="libRail"></div>
+        <div class="lib-rail-f"><button type="button" id="libFoRen" hidden>Rename</button><button type="button" id="libFoDel" class="danger" hidden>Delete</button></div>
+      </nav>
+      <div class="lib-body" id="libBody"></div>
+    </div>
     <div class="lib-exp" id="libExp" hidden>
       <b>Export selected guides as one zip</b>
       <label><input type="checkbox" id="lxPdf" checked> PDF</label><label><input type="checkbox" id="lxHtml"> Web page</label><label><input type="checkbox" id="lxDocx"> Word</label><label><input type="checkbox" id="lxMd"> Markdown + images</label>
