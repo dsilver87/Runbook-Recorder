@@ -852,3 +852,12 @@ a.inl { display: inline !important; width: auto; }
 @media (max-width: 1380px) { .lib-table th:last-child, .lib-table td:last-child { display: none; } }
 .sidefolder { margin: 0 12px 8px; width: calc(100% - 24px); }
 .sidefolder[hidden] { display: none; }
+#side.collapsed .sidefolder { display: none; }
+.libbtn { display: flex; align-items: center; justify-content: center; gap: 8px; }
+#side.collapsed .libbtn { width: 36px; margin: 8px auto 0; padding: 0; }
+#side.collapsed .libbtn .lbl { display: none; }
+.lib-rail { width: 236px; }
+.lib-rail-f { flex-wrap: wrap; }
+.lib-rail-f button { white-space: nowrap; flex: 1 1 auto; }
+.lib-filters select { max-width: 170px; }
+button[hidden], select[hidden] { display: none !important; }
