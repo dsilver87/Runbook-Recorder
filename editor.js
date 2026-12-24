@@ -3645,9 +3645,9 @@ function fillRevRows(rows) {
 }
 function addRevRow(r = {}) {
   const ch = (k, ph, cls) => h('input', { type: 'text', 'data-k': k, placeholder: ph, value: r[k] || '', class: cls || '', maxlength: k === 'change' ? 300 : 60 });
-  const row = h('div', { class: 'rev-row' }, ch('v', '1.0'), ch('date', 'yyyy-mm-dd'), ch('author', 'Author'),
+  const row = h('div', { class: 'rev-row' }, ch('v', '1.0'), ch('date', 'yyyy-mm-dd'),
     h('button', { type: 'button', class: 'ico danger', title: 'Remove this revision', 'aria-label': 'Remove revision', onclick: () => { row.remove(); saveGuideDetails(); } }, '✕'),
-    ch('change', 'What changed', 'rev-ch'));
+    ch('author', 'Author'), ch('change', 'What changed', 'rev-ch'));
   row.addEventListener('input', () => saveGuideDetailsSoon());
   $('#revRows').append(row);
   return row;

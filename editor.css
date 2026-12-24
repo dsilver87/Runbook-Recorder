@@ -135,8 +135,9 @@ a.btn:hover { background: var(--hover); }
 .extra-row select { max-width: 200px; }
 .extra-row .dec-lab { color: var(--text2); }
 .rev-rows { display: grid; gap: 6px; margin: 6px 0; }
-.rev-row { display: grid; grid-template-columns: 64px 104px 1fr 28px; gap: 6px; }
-.rev-row .rev-ch { grid-column: 1 / 4; }
+.rev-row { display: grid; grid-template-columns: 60px 1fr 28px; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.rev-row input[data-k=author], .rev-row .rev-ch { grid-column: 1 / 4; }
+#tplFile { display: none; }
 .rev-row input { min-width: 0; }
 .callout-row { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
 .callout-row select { min-width: 112px; }
