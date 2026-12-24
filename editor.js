@@ -3202,17 +3202,29 @@ async function libSaveFolders(list) { lib.folders = [...new Set(list)]; await db
 function libRail() {
   const all = libAllFolders(), count = (f) => lib.rows.filter((r) => r.folder === f || r.folder.startsWith(`${f}/`)).length;
   const item = (label, f, n, depth, extra) => {
-    const el = h('div', { class: `lib-fo${lib.folder === f ? ' on' : ''}`, style: `padding-left:${10 + depth * 14}px`, tabindex: '0', role: 'button',
+    const el = h('div', { class: `lib-fo${lib.folder === f ? ' on' : ''}`, style: `padding-left:${10 + depth * 14}px`, tabindex: '0', role: 'button', draggable: f ? 'true' : 'false', ondragstart: (e) => { if (f) { lib.dragFolder = f; e.dataTransfer.setData('text/plain', f); } }, ondragend: () => { lib.dragFolder = null; },
       onclick: () => { lib.folder = f; libRender(); }, onkeydown: (e) => { if (e.key === 'Enter') { lib.folder = f; libRender(); } },
-      ondragover: (e) => { if (f !== null) { e.preventDefault(); el.classList.add('drop'); } }, ondragleave: () => el.classList.remove('drop'),
-      ondrop: async (e) => { e.preventDefault(); el.classList.remove('drop'); if (f === null) return; await libMove(lib.drag && !lib.sel.has(lib.drag) ? lib.rows.filter((r) => r.id === lib.drag) : libSel(), f); } },
+      ondragover: (e) => { if (f !== null || lib.dragFolder) { e.preventDefault(); el.classList.add('drop'); } }, ondragleave: () => el.classList.remove('drop'),
+      ondrop: async (e) => { e.preventDefault(); el.classList.remove('drop');
+        if (lib.dragFolder) { const df = lib.dragFolder; lib.dragFolder = null; await libMoveFolder(df, f || ''); return; }
+        if (f === null) return; await libMove(lib.drag && !lib.sel.has(lib.drag) ? lib.rows.filter((r) => r.id === lib.drag) : libSel(), f); } },
       h('span', { class: 'lf-n' }, label), h('span', { class: 'hint' }, String(n)));
     return el;
   };
   $('#libRail').replaceChildren(item('All guides', null, lib.rows.length, 0), item('Unfiled', '', lib.rows.filter((r) => !r.folder).length, 0),
     ...all.map((f) => item(f.split('/').pop(), f, count(f), f.split('/').length - 1)));
   const on = lib.folder;
-  $('#libFoRen').hidden = $('#libFoDel').hidden = !on;
+  $('#libFoRen').hidden = $('#libFoDel').hidden = $('#libFoSub').hidden = !on;
+}
+async function libMoveFolder(old, parent) {
+  const name = old.split('/').pop(), n = parent ? `${parent}/${name}` : name;
+  if (n === old) return;
+  if (parent === old || parent.startsWith(`${old}/`)) { setStatus('A folder cannot go inside itself.'); return; }
+  if (libAllFolders().includes(n)) { setStatus(`There is already a folder called ${n}.`); return; }
+  const re = (p) => (p === old ? n : p.startsWith(`${old}/`) ? n + p.slice(old.length) : p);
+  for (const r of lib.rows) if (r.folder === old || r.folder.startsWith(`${old}/`)) { r.rec.folder = re(r.folder); await db.putSession(r.rec); }
+  await libSaveFolders(libAllFolders().map(re)); if (lib.folder === old || (lib.folder || '').startsWith(`${old}/`)) lib.folder = re(lib.folder);
+  await libReload();
 }
 async function libMove(list, f) {
   if (!list.length) return;
@@ -3266,14 +3278,17 @@ function libBulkUi() {
   $('#libFolderVal').hidden = fv !== 'folder';
   if (fv === 'folder') $('#libFolderVal').replaceChildren(h('option', { value: '' }, 'Unfiled'), ...libAllFolders().map((f) => h('option', { value: f }, f)), h('option', { value: '\u0000new' }, 'New folder…'));
 }
-$('#libFoNew').addEventListener('click', async () => {
-  const base = lib.folder ? `${lib.folder}/` : '';
-  const n = cleanFolder(window.prompt('New folder name (use / for a sub-folder)', '')); if (!n) return;
-  await libSaveFolders([...lib.folders, base + n]); lib.folder = base + n; libRail(); libRender();
-});
+async function libNewFolder(base) {
+  const n = cleanFolder(window.prompt(base ? `New folder inside "${base}"` : 'New folder name', '').replace(/\//g, ' ')); if (!n) return;
+  if (libAllFolders().includes(base ? `${base}/${n}` : n)) { setStatus('That folder already exists.'); return; }
+  await libSaveFolders([...lib.folders, base ? `${base}/${n}` : n]); lib.folder = base ? `${base}/${n}` : n; libRail(); libRender();
+}
+$('#libFoNew').addEventListener('click', () => libNewFolder(''));
+$('#libFoSub').addEventListener('click', () => libNewFolder(lib.folder));
 $('#libFoRen').addEventListener('click', async () => {
   const old = lib.folder; if (!old) return;
-  const n = cleanFolder(window.prompt('Rename folder (the full path, e.g. Saviynt/Onboarding)', old)); if (!n || n === old) return;
+  const leaf = cleanFolder((window.prompt('Rename folder', old.split('/').pop()) || '').replace(/\//g, ' ')); if (!leaf) return;
+  const n = old.includes('/') ? `${old.slice(0, old.lastIndexOf('/'))}/${leaf}` : leaf; if (n === old) return;
   const re = (p) => (p === old ? n : p.startsWith(`${old}/`) ? n + p.slice(old.length) : p);
   for (const r of lib.rows) if (r.folder === old || r.folder.startsWith(`${old}/`)) { r.rec.folder = re(r.folder); await db.putSession(r.rec); }
   await libSaveFolders(libAllFolders().map(re)); lib.folder = n; await libReload();
@@ -3311,7 +3326,7 @@ $('#libApply').addEventListener('click', async () => {
   const f = $('#libField').value;
   if (f === 'folder') {
     let t = $('#libFolderVal').value;
-    if (t === '\u0000new') { t = cleanFolder(window.prompt('New folder name (use / for a sub-folder, e.g. Saviynt/Onboarding)')); if (!t) return; await libSaveFolders([...lib.folders, t]); }
+    if (t === '\u0000new') { t = cleanFolder((window.prompt('New top-level folder name') || '').replace(/\//g, ' ')); if (!t) return; await libSaveFolders([...lib.folders, t]); }
     await libMove(libSel(), t); return;
   }
   const v = f === 'theme' ? $('#libThemeVal').value : $('#libVal').value.trim();
