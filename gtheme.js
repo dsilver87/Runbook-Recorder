@@ -19,6 +19,7 @@ export const DEFAULT_THEME = Object.freeze({
   footer: { l: '', c: '', r: '' }, footerDefault: true, // PDF keeps its original "title - page n of N" footer, Word has none
   logo: '', logoPos: 'none',
   coverOn: false, coverLogo: true, coverSubtitle: '', coverAuthor: '', coverDate: true,
+  pageSize: 'a4', toc: false, watermark: '',
   coverAlign: 'left', coverPos: 'middle', coverBar: true, coverDetails: false, coverVersion: '', coverNote: '',
 });
 
@@ -41,6 +42,7 @@ export function cleanTheme(t) {
     logo, logoPos: logo && LOGO_POS.includes(t.logoPos) ? t.logoPos : 'none',
     coverOn: !!t.coverOn, coverLogo: t.coverLogo !== false, coverSubtitle: clip(t.coverSubtitle, 120), coverAuthor: clip(t.coverAuthor, 80), coverDate: t.coverDate !== false,
     coverAlign: ['center', 'right'].includes(t.coverAlign) ? t.coverAlign : 'left', coverPos: ['top', 'bottom'].includes(t.coverPos) ? t.coverPos : 'middle', coverBar: t.coverBar !== false, coverDetails: !!t.coverDetails,
+    pageSize: t.pageSize === 'letter' ? 'letter' : 'a4', toc: !!t.toc, watermark: clip(t.watermark, 30).trim(),
     coverVersion: clip(t.coverVersion, 60), coverNote: clip(t.coverNote, 120),
   };
 }
@@ -50,7 +52,7 @@ export const newThemeId = () => 't' + Date.now().toString(36) + Math.random().to
 // True when a theme changes nothing about the output, so builders can skip all theme code.
 export function isPlain(t) {
   const d = DEFAULT_THEME;
-  return !t || (t.font === d.font && !t.headingColor && !t.accent && !t.accent2 && t.headingSize === 'normal' && !t.coverOn
+  return !t || (t.font === d.font && !t.headingColor && !t.accent && !t.accent2 && t.pageSize === 'a4' && !t.toc && !t.watermark && t.headingSize === 'normal' && !t.coverOn
     && t.logoPos === 'none' && !t.header.l && !t.header.c && !t.header.r && t.footerDefault && !t.footer.l && !t.footer.c && !t.footer.r);
 }
 
@@ -88,6 +90,8 @@ export function themeCss(t) {
   if (t.accent) out.push(`a{color:${t.accent}}main>h1{padding-bottom:8px;border-bottom:3px solid ${t.accent}}h2.rule{border-top-color:${t.accent}}h3{border-bottom-color:${t.accent}}`);
   if (k !== 1) out.push(`h1{font-size:${px(28)}}h2{font-size:${px(21)}}h3{font-size:${px(18)}}h4{font-size:${px(15)}}`);
   if (t.accent2) out.push(`.cover .sub,.cover .by,.cover .note{color:${t.accent2}}`);
+  if (t.toc) out.push('nav.toc ul{list-style:none;margin:0 0 24px;padding:0}nav.toc li{margin:3px 0}nav.toc li.l1{padding-left:18px}nav.toc a{text-decoration:none}nav.toc li.l0 a{font-weight:600}');
+  if (t.pageSize === 'letter') out.push('@page{size:letter}');
   out.push('.pghead{margin:0 0 18px}.pghead img{height:44px;width:auto;border:0;border-radius:0;display:block}');
   out.push('.cover{padding:' + (t.coverPos === 'top' ? 20 : t.coverPos === 'bottom' ? 220 : 90) + 'px 0 48px;margin-bottom:36px;border-bottom:1px solid #dde1ec}.cover.c{text-align:center}.cover.c img{margin-left:auto;margin-right:auto}.cover.r{text-align:right}.cover.r img,.cover.r .bar{margin-left:auto}.cover .bar{width:90px;height:3px;background:' + (t.accent || t.headingColor || '#8a93a6') + ';margin:6px 0 18px}.cover.c .bar{margin-left:auto;margin-right:auto}.cover .note{margin-top:60px;font-size:13px;color:#8a93a6}.cover img{max-height:90px;max-width:260px;width:auto;border:0;border-radius:0;display:block;margin-bottom:28px}'
     + '.cover h1{font-size:' + px(38) + ';margin:0 0 8px;border:0;padding:0}.cover .sub{font-size:20px;color:#5c6577;margin:0 0 18px}.cover .by{margin:2px 0;color:#5c6577}'

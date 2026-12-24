@@ -139,6 +139,20 @@ export function buildDocx(o) {
     if (L.note) b.push(P(run(L.note, { color: SECC, size: 20 }), `w:before="${th.coverPos === 'bottom' ? 1600 : 4200}" w:after="0"`));
     b.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
   } else b.push(para(run(o.title || 'Guide'), { style: 'Title' }));
+  const hasSec0 = o.steps.some((s) => s.section);
+  let bmN = 0;
+  const bm = (inner) => { const n = ++bmN; return `<w:bookmarkStart w:id="${n}" w:name="_toc${n}"/>${inner}<w:bookmarkEnd w:id="${n}"/>`; };
+  if (th.toc && o.steps.length) {
+    b.push(para(run('Contents'), { style: 'Heading1' }));
+    let k = 0;
+    o.steps.forEach((s, i) => {
+      const t = String(s.title || '').replace(/\s+/g, ' ').trim();
+      const ent = (label, lvl) => b.push(para(`<w:hyperlink w:anchor="_toc${++k}" w:history="1">${run(label, { bold: lvl === 0 && hasSec0 })}</w:hyperlink>`, { spacing: 'w:before="0" w:after="40"', ind: lvl ? 'w:left="360"' : '' }));
+      if (s.section) ent(s.section, 0);
+      ent(`Step ${i + 1}${t ? ': ' + t : ''}`, s.section ? 1 : 0);
+    });
+    if (th.coverOn) b.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
+  }
   const det = (o.details || []).filter(([, v]) => v && String(v).trim());
   if (det.length) {
     b.push(para(run('Document information'), { style: 'Heading1' }));
@@ -150,8 +164,8 @@ export function buildDocx(o) {
   const hasSec = o.steps.some((s) => s.section);
   o.steps.forEach((s, i) => {
     const t = String(s.title || '').replace(/\s+/g, ' ').trim();
-    if (s.section) b.push(para(run(s.section), { style: 'Heading2' }));
-    b.push(para(run(`Step ${i + 1}${t ? ': ' + t : ''}`), { style: hasSec ? 'Heading3' : 'Heading2' }));
+    if (s.section) b.push(para(th.toc ? bm(run(s.section)) : run(s.section), { style: 'Heading2' }));
+    b.push(para(th.toc ? bm(run(`Step ${i + 1}${t ? ': ' + t : ''}`)) : run(`Step ${i + 1}${t ? ': ' + t : ''}`), { style: hasSec ? 'Heading3' : 'Heading2' }));
     if (s.text && s.text.trim()) b.push(md(s.text));
     if (s.callout) b.push(callout(s.callout));
     if (s.image) b.push(image(s.image, `Step ${i + 1}`));
@@ -159,15 +173,16 @@ export function buildDocx(o) {
   });
   if (o.notes && o.notes.trim()) { b.push(para(run('Notes'), { style: 'Heading1' })); b.push(md(o.notes)); }
   // header and footer parts: three slots (left, centre, right) with page-number fields
-  const hasHead = !!(th.header.l || th.header.c || th.header.r || (logoOk && th.logoPos !== 'none'));
+  const PGW = th.pageSize === 'letter' ? 12240 : 11906, PGH = th.pageSize === 'letter' ? 15840 : 16838, TW = PGW - 2268;
+  const hasHead = !!(th.watermark || th.header.l || th.header.c || th.header.r || (logoOk && th.logoPos !== 'none'));
   const hasFoot = !(th.footerDefault && !th.footer.l && !th.footer.c && !th.footer.r) && !!(th.footer.l || th.footer.c || th.footer.r);
   const FR = '<w:rPr><w:color w:val="' + (th.accent2 ? SECC : '6B7387') + '"/><w:sz w:val="16"/></w:rPr>';
   const fld = (code) => `<w:r>${FR}<w:fldChar w:fldCharType="begin"/></w:r><w:r>${FR}<w:instrText xml:space="preserve"> ${code} </w:instrText></w:r><w:r>${FR}<w:fldChar w:fldCharType="separate"/></w:r><w:r>${FR}<w:t>1</w:t></w:r><w:r>${FR}<w:fldChar w:fldCharType="end"/></w:r>`;
   const slotRuns = (str) => expandTokens(str, ctx).split(/(\{pages?\})/).map((part) => (part === '{page}' ? fld('PAGE') : part === '{pages}' ? fld('NUMPAGES') : part ? run(part, { color: th.accent2 ? SECC : '6B7387', size: 16 }) : '')).join('');
-  const slotPara = (spec, logoRun, logoPos) => {
+  const slotPara = (spec, logoRun, logoPos, extra = '') => {
     const cell = { l: slotRuns(spec.l), c: slotRuns(spec.c), r: slotRuns(spec.r) };
     if (logoRun) cell[logoPos === 'left' ? 'l' : logoPos === 'right' ? 'r' : 'c'] = logoRun + cell[logoPos === 'left' ? 'l' : logoPos === 'right' ? 'r' : 'c'];
-    return `<w:p><w:pPr><w:tabs><w:tab w:val="center" w:pos="4819"/><w:tab w:val="right" w:pos="9638"/></w:tabs><w:spacing w:before="0" w:after="0"/></w:pPr>${cell.l}<w:r><w:tab/></w:r>${cell.c}<w:r><w:tab/></w:r>${cell.r}</w:p>`;
+    return `<w:p><w:pPr><w:tabs><w:tab w:val="center" w:pos="${Math.round(TW / 2)}"/><w:tab w:val="right" w:pos="${TW}"/></w:tabs><w:spacing w:before="0" w:after="0"/></w:pPr>${extra}${cell.l}<w:r><w:tab/></w:r>${cell.c}<w:r><w:tab/></w:r>${cell.r}</w:p>`;
   };
   const NSP = NS;
   let headerXml = '', footerXml = '', headRels = '';
@@ -179,11 +194,16 @@ export function buildDocx(o) {
       const [lw, lh] = logoSize(110, 26);
       logoRun = drawing('rId1', lw, lh, 900, 'Logo', 'Logo');
     }
-    headerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ${NSP}>${slotPara(th.header, logoRun, th.logoPos)}</w:hdr>`;
+    let wm = '';
+    if (th.watermark) {
+      const n = th.watermark.length, wpt = Math.min(470, n * 70), hpt = Math.round(wpt / (n * 0.6));
+      wm = `<w:r><w:rPr><w:noProof/></w:rPr><w:pict><v:shapetype id="_x0000_t136" coordsize="21600,21600" o:spt="136" adj="10800" path="m@7,l@8,m@5,21600l@6,21600e"><v:formulas><v:f eqn="sum #0 0 10800"/><v:f eqn="prod #0 2 1"/><v:f eqn="sum 21600 0 @1"/><v:f eqn="sum 0 0 @2"/><v:f eqn="sum 21600 0 @3"/><v:f eqn="if @0 @3 0"/><v:f eqn="if @0 21600 @1"/><v:f eqn="if @0 0 @2"/><v:f eqn="if @0 @4 21600"/><v:f eqn="mid @5 @6"/><v:f eqn="mid @8 @5"/><v:f eqn="mid @7 @8"/><v:f eqn="mid @6 @7"/><v:f eqn="sum @6 0 @5"/></v:formulas><v:path textpathok="t" o:connecttype="custom" o:connectlocs="@9,0;@10,10800;@11,21600;@12,10800" o:connectangles="270,180,90,0"/><v:textpath on="t" fitshape="t"/><v:handles><v:h position="#0,bottomRight" xrange="6629,14971"/></v:handles><o:lock v:ext="edit" text="t" shapetype="t"/></v:shapetype><v:shape id="PowerPlusWaterMarkObject1" o:spid="_x0000_s2049" type="#_x0000_t136" style="position:absolute;margin-left:0;margin-top:0;width:${wpt}pt;height:${hpt}pt;rotation:315;z-index:-251658752;mso-position-horizontal:center;mso-position-horizontal-relative:margin;mso-position-vertical:center;mso-position-vertical-relative:margin" o:allowincell="f" fillcolor="#b8bfcc" stroked="f"><v:fill opacity=".4"/><v:textpath style="font-family:&quot;${FONT.docx}&quot;;font-size:1pt;font-weight:bold" string="${esc(th.watermark)}"/></v:shape></w:pict></w:r>`;
+    }
+    headerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ${NSP} xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w10="urn:schemas-microsoft-com:office:word">${slotPara(th.header, logoRun, th.logoPos, wm)}</w:hdr>`;
   }
   if (hasFoot) footerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr ${NSP}>${slotPara(th.footer, '', 'center')}</w:ftr>`;
   const refs = (hasHead ? `<w:headerReference w:type="default" r:id="rIdH"/>` : '') + (hasFoot ? `<w:footerReference w:type="default" r:id="rIdF"/>` : '');
-  const sect = `<w:sectPr>${refs}<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/>${th.coverOn ? '<w:titlePg/>' : ''}</w:sectPr>`;
+  const sect = `<w:sectPr>${refs}<w:pgSz w:w="${PGW}" w:h="${PGH}"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/>${th.coverOn ? '<w:titlePg/>' : ''}</w:sectPr>`;
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document ${NS}><w:body>${b.join('')}${sect}</w:body></w:document>`;
 
   // ---- styles ----

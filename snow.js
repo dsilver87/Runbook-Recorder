@@ -49,8 +49,21 @@ function calloutHtml(c, mode) {
 function render(o, mode) {
   const out = [];
   // article editors strip <style>, so a heading colour has to be written on each heading
+  const toc = mode === 'page' && o.theme && o.theme.toc && o.steps.length;
   const hc = mode === 'paste' && o.theme && o.theme.headingColor ? ` style="color:${o.theme.headingColor};"` : '';
   if (o.includeTitle) out.push(`<h1${hc}>${esc(o.title)}</h1>`);
+  if (toc) {
+    let k = 0;
+    const items = [];
+    o.steps.forEach((s, i) => {
+      const t = String(s.title || '').replace(/\s+/g, ' ').trim();
+      if (s.section) items.push(`<li class="l0"><a href="#toc${++k}">${esc(s.section)}</a></li>`);
+      items.push(`<li class="${s.section ? 'l1' : 'l0'}"><a href="#toc${++k}">Step ${i + 1}${t ? ': ' + esc(t) : ''}</a></li>`);
+    });
+    out.push(`<nav class="toc"><h2>Contents</h2><ul>${items.join('')}</ul></nav>`);
+  }
+  let tk = 0;
+  const tid = () => (toc ? ` id="toc${++tk}"` : '');
   const det = (o.details || []).filter(([, v]) => v && String(v).trim());
   if (det.length) out.push(`<h2${hc}>Document information</h2>`, '<p>' + det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
   if (o.description && o.description.trim()) out.push(`<h2${hc}>Description</h2>`, mdToHtml(o.description));
@@ -59,8 +72,8 @@ function render(o, mode) {
   const hasSec = o.steps.some((s) => s.section);
   o.steps.forEach((s, i) => {
     const t = String(s.title || '').replace(/\s+/g, ' ').trim();
-    if (s.section) out.push(`<h3${hc}>${esc(s.section)}</h3>`);
-    out.push(`<h${hasSec ? 4 : 3}${hc}>Step ${i + 1}${t ? ': ' + esc(t) : ''}</h${hasSec ? 4 : 3}>`);
+    if (s.section) out.push(`<h3${hc}${tid()}>${esc(s.section)}</h3>`);
+    out.push(`<h${hasSec ? 4 : 3}${hc}${tid()}>Step ${i + 1}${t ? ': ' + esc(t) : ''}</h${hasSec ? 4 : 3}>`);
     if (s.text && s.text.trim()) out.push(mdToHtml(s.text));
     if (s.callout) out.push(calloutHtml(s.callout, mode));
     if (s.image) {

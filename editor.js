@@ -1929,7 +1929,7 @@ $('#gtDef').addEventListener('change', async (e) => { gthemes.def = e.target.val
 $('#gtOpen').addEventListener('click', () => openThemeMgr());
 
 // manager dialog
-const GT_SEGS = [['#gtFont', 'font'], ['#gtSize', 'headingSize'], ['#gtLogoPos', 'logoPos'], ['#gtAlign', 'coverAlign'], ['#gtPos', 'coverPos']];
+const GT_SEGS = [['#gtFont', 'font'], ['#gtSize', 'headingSize'], ['#gtLogoPos', 'logoPos'], ['#gtAlign', 'coverAlign'], ['#gtPos', 'coverPos'], ['#gtPageSize', 'pageSize']];
 let gtEdit = null; // working copy of the theme being edited
 const gtSet = (id, v) => { $(id).value = v; };
 function gtFill() {
@@ -1945,6 +1945,7 @@ function gtFill() {
   $('#gtLogoImg').hidden = !t.logo; if (t.logo) $('#gtLogoImg').src = t.logo;
   $('#gtLogoX').hidden = !t.logo; $('#gtLogoPosRow').hidden = !t.logo;
   $('#gtCover').checked = t.coverOn; $('#gtDate').checked = t.coverDate; $('#gtCoverLogo').checked = t.coverLogo; $('#gtBar').checked = t.coverBar; $('#gtDetails').checked = t.coverDetails;
+  $('#gtToc').checked = t.toc; gtSet('#gtWm', t.watermark);
   gtSet('#gtVer', t.coverVersion); gtSet('#gtNote', t.coverNote);
   gtSet('#gtSub', t.coverSubtitle); gtSet('#gtAuthor', t.coverAuthor);
   $('#gtCoverOpts').hidden = !t.coverOn;
@@ -1966,6 +1967,7 @@ function gtRead() {
   t.footer = { l: $('#gtFl').value, c: $('#gtFc').value, r: $('#gtFr').value };
   t.footerDefault = !(t.footer.l || t.footer.c || t.footer.r);
   t.coverOn = $('#gtCover').checked; t.coverDate = $('#gtDate').checked; t.coverLogo = $('#gtCoverLogo').checked; t.coverBar = $('#gtBar').checked; t.coverDetails = $('#gtDetails').checked;
+  t.toc = $('#gtToc').checked; t.watermark = $('#gtWm').value.trim();
   t.coverVersion = $('#gtVer').value; t.coverNote = $('#gtNote').value;
   t.coverSubtitle = $('#gtSub').value; t.coverAuthor = $('#gtAuthor').value;
 }

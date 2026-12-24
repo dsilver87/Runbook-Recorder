@@ -1,5 +1,6 @@
 // Minimal client-side PDF writer for guides: A4, Helvetica text, JPEG screenshots. No dependencies.
-const PW = 595.28, PH = 841.89, M = 48, CW = PW - M * 2;
+let PW = 595.28, PH = 841.89, CW = PW - 96;
+const M = 48;
 import { coverLines, FONTS, SIZES, DEFAULT_THEME, cleanTheme, hexRgb, expandTokens } from './gtheme.js';
 const BLUE = [0.165, 0.357, 0.843], INK = [0.114, 0.141, 0.2], GREY = [0.42, 0.45, 0.53];
 
@@ -85,6 +86,8 @@ export function buildPdf(guide) {
   const th = guide.theme ? cleanTheme(guide.theme) : DEFAULT_THEME;
   const FONT = FONTS[th.font], K = SIZES[th.headingSize];
   bodyFam = FONT.measure;
+  if (th.pageSize === 'letter') { PW = 612; PH = 792; } else { PW = 595.28; PH = 841.89; }
+  CW = PW - M * 2;
   const HEAD = th.headingColor ? hexRgb(th.headingColor) : INK;
   const ACC = th.accent ? hexRgb(th.accent) : null;
   const SEC = th.accent2 ? hexRgb(th.accent2) : GREY;
@@ -144,6 +147,20 @@ export function buildPdf(guide) {
     gap(4);
     rule();
   }
+  // contents list: space is reserved now, filled in once every heading has a page number
+  const marks = [], tocSegs = [];
+  const nEntries = guide.steps.length + guide.steps.filter((s) => s.section).length;
+  if (th.toc && nEntries) {
+    gap(4); block('Contents', { font: 'F2', size: 13 * K, color: HEAD }); gap(4);
+    let left = nEntries;
+    while (left > 0) {
+      if (room() < 40) newPage();
+      const fit = Math.min(left, Math.floor(room() / 17));
+      tocSegs.push({ page, y, n: fit }); y += fit * 17; left -= fit;
+    }
+    gap(8);
+    if (th.coverOn) newPage();
+  }
   const info = (guide.details || []).filter(([, v]) => v);
   if (info.length) {
     gap(4);
@@ -186,7 +203,9 @@ export function buildPdf(guide) {
     const coH = co ? 8 + 13 + coLines.length * 13.8 + 4 : 0;
     const need = 34 + est + coH + ih;
     if (room() < Math.min(need, full) && (need <= full || room() < 90)) newPage();
-    if (s.section) { if (room() < 70) newPage(); gap(10); block(s.section, { font: 'F2', size: 16 * K, color: HEAD }); gap(2); }
+    if (s.section) { if (room() < 70) newPage(); marks.push({ label: s.section, level: 0, page }); gap(10); block(s.section, { font: 'F2', size: 16 * K, color: HEAD }); gap(2); }
+    if (th.toc && room() < 40) newPage();
+    marks.push({ label: `Step ${i + 1}${t ? ': ' + t : ''}`, level: s.section ? 1 : 0, page });
     gap(8);
     block(`Step ${i + 1}${t ? ': ' + t : ''}`, { font: 'F2', size: (s.section ? 12.5 : 14) * K, color: HEAD });
     gap(3);
@@ -222,6 +241,32 @@ export function buildPdf(guide) {
     md(guide.notes);
   }
 
+  // fill the contents list now that every heading has a page
+  {
+    let mi = 0;
+    for (const seg of tocSegs) {
+      for (let k = 0; k < seg.n && mi < marks.length; k++, mi++) {
+        const mk = marks[mi], ind = mk.level * 14, num_ = String(pages.indexOf(mk.page) + 1);
+        const font = mk.level === 0 && guide.steps.some((s) => s.section) ? 'F2' : 'F1';
+        let lab = mk.label;
+        while (lab.length > 4 && measure(lab, font, 10.5) > CW - ind - 40) lab = lab.slice(0, -2);
+        if (lab !== mk.label) lab = lab.trimEnd() + '...';
+        page = seg.page;
+        text(lab, M + ind, font, 10.5, INK, seg.y + k * 17 + 11);
+        text(num_, PW - M - measure(num_, 'F1', 10.5), 'F1', 10.5, GREY, seg.y + k * 17 + 11);
+      }
+    }
+  }
+  // watermark, drawn faintly over every page after the cover
+  if (th.watermark) {
+    const wmW = measure(th.watermark, 'F2', 100);
+    const size = Math.min(100, (Math.min(PW, PH) * 0.95) / (wmW / 100));
+    const tw = measure(th.watermark, 'F2', size), c45 = Math.SQRT1_2;
+    pages.forEach((p, i) => {
+      if (i < (th.coverOn ? 1 : 0)) return;
+      p.ops.push(`q /GS1 gs 0.45 0.48 0.55 rg BT /F2 ${num(size)} Tf ${num(c45)} ${num(c45)} ${num(-c45)} ${num(c45)} ${num(PW / 2 - tw * c45 / 2 + size * 0.3 * c45)} ${num(PH / 2 - tw * c45 / 2 - size * 0.3 * c45)} Tm (${String.fromCharCode(...enc(th.watermark))}) Tj ET Q`);
+    });
+  }
   // headers and footers (never on the cover page)
   const total = pages.length;
   const slotText = (str, i) => expandTokens(str, ctx).replace(/\{pages\}/g, String(total)).replace(/\{page\}/g, String(i + 1));
@@ -277,7 +322,7 @@ export function buildPdf(guide) {
   pages.forEach((p, i) => {
     const pid = pageId(i), cid = pid + 1;
     const xo = [...p.imgs].map((k) => `/Im${k} ${imgBase + k} 0 R`).join(' ');
-    obj(pid, () => w.str(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(PW)} ${num(PH)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> /XObject << ${xo} >> >> /Contents ${cid} 0 R >>`));
+    obj(pid, () => w.str(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(PW)} ${num(PH)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> /XObject << ${xo} >>${th.watermark ? ' /ExtGState << /GS1 << /ca 0.13 >> >>' : ''} >> /Contents ${cid} 0 R >>`));
     const content = Uint8Array.from(ascii(p.ops.join('\n').replace(/[^\x00-\xFF]/g, '?')));
     obj(cid, () => { w.str(`<< /Length ${content.length} >>\nstream\n`); w.add(content); w.str('\nendstream'); });
   });
