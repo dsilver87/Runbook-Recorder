@@ -1929,7 +1929,7 @@ $('#gtDef').addEventListener('change', async (e) => { gthemes.def = e.target.val
 $('#gtOpen').addEventListener('click', () => openThemeMgr());
 
 // manager dialog
-const GT_SEGS = [['#gtFont', 'font'], ['#gtSize', 'headingSize'], ['#gtLogoPos', 'logoPos'], ['#gtAlign', 'coverAlign'], ['#gtPos', 'coverPos'], ['#gtPageSize', 'pageSize']];
+const GT_SEGS = [['#gtFont', 'font'], ['#gtSize', 'headingSize'], ['#gtLogoPos', 'logoPos'], ['#gtAlign', 'coverAlign'], ['#gtPos', 'coverPos'], ['#gtPageSize', 'pageSize'], ['#gtInfo', 'details']];
 let gtEdit = null; // working copy of the theme being edited
 const gtSet = (id, v) => { $(id).value = v; };
 function gtFill() {

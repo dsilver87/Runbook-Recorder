@@ -154,7 +154,13 @@ export function buildDocx(o) {
     if (th.coverOn) b.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
   }
   const det = (o.details || []).filter(([, v]) => v && String(v).trim());
-  if (det.length) {
+  if (det.length && th.details === 'table') {
+    b.push(para(run('Document information'), { style: 'Heading1' }));
+    const cell = (w, inner, fill) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ''}</w:tcPr><w:p><w:pPr><w:spacing w:before="40" w:after="40"/></w:pPr>${inner}</w:p></w:tc>`;
+    const L1 = 2300, L2 = (th.pageSize === 'letter' ? 9972 : 9638) - 2300;
+    b.push(`<w:tbl><w:tblPr><w:tblW w:w="${L1 + L2}" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/></w:tblBorders><w:tblCellMar><w:left w:w="120" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="${L1}"/><w:gridCol w:w="${L2}"/></w:tblGrid>${det.map(([k, v]) => `<w:tr>${cell(L1, run(k, { bold: true, color: SECC }), 'F6F7FB')}${cell(L2, run(v))}</w:tr>`).join('')}</w:tbl>`);
+    b.push(para('', { spacing: 'w:before="0" w:after="60"' }));
+  } else if (det.length && th.details !== 'hidden') {
     b.push(para(run('Document information'), { style: 'Heading1' }));
     det.forEach(([k, v]) => b.push(para(run(`${k}: `, { bold: true }) + run(v), { spacing: 'w:before="0" w:after="20"' })));
   }

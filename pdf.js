@@ -162,11 +162,23 @@ export function buildPdf(guide) {
     if (th.coverOn) newPage();
   }
   const info = (guide.details || []).filter(([, v]) => v);
-  if (info.length) {
+  if (info.length && th.details !== 'hidden') {
     gap(4);
     block('Document information', { font: 'F2', size: 13 * K, color: HEAD });
     gap(2);
-    for (const [k, v] of info) block(`${k}: ${v}`, { size: 10.5, color: GREY });
+    if (th.details === 'table') {
+      const LW = 130, VW = CW - LW - 16;
+      for (const [k, v] of info) {
+        const vl = wrap(String(v), 'F1', 10.5, VW), rh = Math.max(1, vl.length) * 14.5 + 9;
+        if (room() < rh) newPage();
+        page.ops.push(`0.965 0.969 0.984 rg ${num(M)} ${num(PH - y - rh)} ${num(LW)} ${num(rh)} re f`);
+        page.ops.push(`0.87 0.88 0.925 RG 0.6 w ${num(M)} ${num(PH - y - rh)} m ${num(M + CW)} ${num(PH - y - rh)} l S`);
+        text(k, M + 8, 'F2', 10.5, SEC, y + 5 + 10.5);
+        vl.forEach((l, n) => { if (l) text(l, M + LW + 8, 'F1', 10.5, INK, y + 5 + 10.5 + n * 14.5); });
+        y += rh;
+      }
+      gap(2);
+    } else for (const [k, v] of info) block(`${k}: ${v}`, { size: 10.5, color: GREY });
     gap(6);
   }
   if (guide.description && guide.description.trim()) {

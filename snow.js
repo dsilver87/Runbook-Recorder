@@ -115,7 +115,8 @@ img{max-width:100%;height:auto;border:1px solid #cfd4e0;border-radius:4px}
 // One self-contained page (CSS and screenshots embedded) to open in any browser or share as a file.
 export function buildPageHtml(o) {
   const det = (o.details || []).filter(([, v]) => v && String(v).trim());
-  const meta = det.length ? `<h2>Document information</h2><p class="meta">${det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>')}</p>` : '';
+  const dm = o.theme && o.theme.details;
+  const meta = !det.length || dm === 'hidden' ? '' : dm === 'table' ? `<h2>Document information</h2><table class="info">${det.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : `<h2>Document information</h2><p class="meta">${det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>')}</p>`;
   const body = render({ ...o, includeTitle: false, details: [] }, 'page');
   const th = themeHtml(o.theme, o.themeCtx || { title: o.title }, esc);
   const title = th.cover ? '' : `<h1>${esc(o.title)}</h1>`;
