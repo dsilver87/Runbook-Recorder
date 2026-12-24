@@ -77,6 +77,7 @@ function render(o, mode) {
     const sid = hasDec && mode === 'page' ? ` id="step${i + 1}"` : '';
     const tm = s.mins ? ` <small class="mins">(${s.mins} min)</small>` : '';
     out.push(`<h${hasSec ? 4 : 3}${hc}${tid()}${sid}>Step ${i + 1}${t ? ': ' + esc(t) : ''}${tm}</h${hasSec ? 4 : 3}>`);
+    if (o.runMode && mode === 'page') out.push(`<p class="run"><label><input type="checkbox" data-run="${i}"> Done</label></p>`);
     if (s.text && s.text.trim()) out.push(mdToHtml(s.text));
     if (s.decision) {
       const dc = s.decision, lead = dc.text ? `${esc(dc.text)}${dc.to ? ', go to ' : '.'}` : (dc.to ? 'Go to ' : '');
@@ -110,6 +111,13 @@ code{padding:1px 5px;background:#e9ecf4;border-radius:4px;font:13px ui-monospace
 img{max-width:100%;height:auto;border:1px solid #cfd4e0;border-radius:4px}
 .meta{padding:10px 14px;background:#f3f5fa;border-radius:8px;font-size:14px}
 div.flow svg{max-width:100%;height:auto}
+@media print{.runbar,.run{display:none}}
+.runbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;margin:0 -28px 12px;padding:10px 28px;background:#fff;border-bottom:1px solid #dde1ec}
+.runbar .rbar{flex:1;height:8px;border-radius:4px;background:#e9ecf4;overflow:hidden}.runbar .rbar i{display:block;height:100%;width:0;background:#00875a;transition:width .2s}
+.runbar button{font:inherit;padding:3px 10px;border:1px solid #cfd4e0;border-radius:6px;background:#fff;cursor:pointer}
+.run label{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid #cfd4e0;border-radius:999px;background:#f6f7fb;cursor:pointer;font-size:13px}
+.run input{width:16px;height:16px}
+.is-done{opacity:.55}
 table.rev{border-collapse:collapse;width:100%;font-size:14px}table.rev td,table.rev th{border-bottom:1px solid #dde1ec;padding:7px 10px;text-align:left;vertical-align:top}table.rev th{background:#f6f7fb}
 .mins{color:#6b7280;font-weight:400}.decision{background:#f6f7fb;border-left:4px solid #6b7280;padding:6px 12px;border-radius:4px}
 .callout{margin:10px 0;padding:8px 14px;border-left:4px solid;border-radius:4px}
@@ -133,5 +141,62 @@ export function buildPageHtml(o) {
   const body = render({ ...o, includeTitle: false, details: [] }, 'page');
   const th = themeHtml(o.theme, o.themeCtx || { title: o.title }, esc);
   const title = th.cover ? '' : `<h1>${esc(o.title)}</h1>`;
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.title)}</title><style>${PAGE_CSS}${themeCss(o.theme)}</style></head>\n<body><main>\n${th.head}${th.cover}${title}\n${meta}${revHtml}${flowHtml}\n${body}\n</main></body></html>\n`;
+  const runBar = o.runMode ? '<div class="runbar" id="runbar"><b id="runTxt"></b><span class="rbar"><i id="runFill"></i></span><button type="button" id="runReset">Reset</button></div>' : '';
+  const runJs = o.runMode ? `<script>(function(){var K='rr-run:'+${JSON.stringify(o.title || 'guide').replace(/</g, '\\u003c')};var boxes=[].slice.call(document.querySelectorAll('input[data-run]'));var st={};try{st=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}function paint(){var n=0;boxes.forEach(function(b){var on=!!st[b.dataset.run];b.checked=on;if(on)n++;var h=b.closest('p').nextElementSibling;var el=b.closest('p').previousElementSibling;if(el)el.classList.toggle('is-done',on)});document.getElementById('runTxt').textContent=n+' of '+boxes.length+' done';document.getElementById('runFill').style.width=(boxes.length?100*n/boxes.length:0)+'%'}function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}boxes.forEach(function(b){b.addEventListener('change',function(){st[b.dataset.run]=b.checked;save();paint()})});document.getElementById('runReset').addEventListener('click',function(){st={};save();paint()});paint()})();</script>` : '';
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.title)}</title><style>${PAGE_CSS}${themeCss(o.theme)}</style></head>\n<body><main>\n${th.head}${th.cover}${title}\n${runBar}${meta}${revHtml}${flowHtml}\n${body}\n</main>${runJs}</body></html>\n`;
+}
+
+// Interactive walkthrough: one self-contained page that shows one step at a time (Next / Back, arrow keys,
+// a step list) and turns decision steps into branch buttons. No server, no tracking.
+export function buildWalkthroughHtml(o) {
+  const accent = (o.theme && o.theme.accent) || '#2a5bd7';
+  const steps = o.steps || [];
+  const n = steps.length;
+  const det = (o.details || []).filter(([, v]) => v && String(v).trim());
+  const intro = [`<h1>${esc(o.title)}</h1>`];
+  if (det.length) intro.push('<p class="meta">' + det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
+  if (o.description && o.description.trim()) intro.push(mdToHtml(o.description));
+  if (o.prerequisites && o.prerequisites.trim()) intro.push('<h2>Before you start</h2>', mdToHtml(o.prerequisites));
+  intro.push(`<p><button class="go" data-next>Start</button></p>`);
+  const slides = [`<section class="slide" data-i="0">${intro.join('\n')}</section>`];
+  steps.forEach((s, i) => {
+    const t = String(s.title || '').replace(/\s+/g, ' ').trim();
+    const b = [];
+    if (s.section) b.push(`<p class="sec">${esc(s.section)}</p>`);
+    b.push(`<h2>Step ${i + 1}${t ? ': ' + esc(t) : ''}${s.mins ? ` <small class="mins">(${s.mins} min)</small>` : ''}</h2>`);
+    if (s.text && s.text.trim()) b.push(mdToHtml(s.text));
+    if (s.callout) b.push(calloutHtml(s.callout, 'page'));
+    if (s.image) b.push(`<p><img src="${s.image.src}" alt="Step ${i + 1}" width="${s.image.w}" height="${s.image.h}"></p>`);
+    if (s.url) b.push(`<p><em>Page: ${esc(s.url)}</em></p>`);
+    if (s.decision && s.decision.to) b.push(`<div class="branch"><p><strong>${esc(s.decision.text || 'Decision')}</strong></p><button class="alt" data-go="${s.decision.to}">Yes, go to Step ${s.decision.to}</button><button class="alt" data-next>No, continue</button></div>`);
+    else if (s.decision) b.push(`<p class="decision"><strong>Decision:</strong> ${esc(s.decision.text)}</p>`);
+    slides.push(`<section class="slide" data-i="${i + 1}" hidden>${b.join('\n')}</section>`);
+  });
+  const end = [`<h2>All done</h2>`];
+  if (o.notes && o.notes.trim()) end.push(mdToHtml(o.notes));
+  end.push('<p><button class="alt" data-go="0">Back to the start</button></p>');
+  slides.push(`<section class="slide" data-i="${n + 1}" hidden>${end.join('\n')}</section>`);
+  const css = `${PAGE_CSS}
+main{max-width:860px}
+.slide[hidden]{display:none}
+.top{position:sticky;top:0;background:#fff;z-index:5;margin:0 -28px 14px;padding:10px 28px;border-bottom:1px solid #dde1ec;display:flex;gap:12px;align-items:center}
+.top .pbar{flex:1;height:8px;border-radius:4px;background:#e9ecf4;overflow:hidden}.top .pbar i{display:block;height:100%;width:0;background:${accent};transition:width .2s}
+.top select{max-width:240px;font:inherit}
+.nav{display:flex;gap:10px;margin-top:24px;padding-top:14px;border-top:1px solid #dde1ec}.nav .sp{flex:1}
+button{font:inherit;cursor:pointer;border-radius:8px;padding:8px 16px;border:1px solid #cfd4e0;background:#fff}
+button.go,.nav button.next{background:${accent};border-color:${accent};color:#fff}
+button.alt{margin:4px 8px 4px 0}
+button:disabled{opacity:.4;cursor:default}
+.sec{margin:0;color:#5b6478;font-weight:700;text-transform:uppercase;font-size:12px;letter-spacing:.04em}
+.branch{padding:10px 14px;background:#fff7e0;border-left:4px solid #e0a526;border-radius:4px}
+@media print{.slide[hidden]{display:block}.top,.nav{display:none}}`;
+  const js = `(function(){var S=[].slice.call(document.querySelectorAll('.slide')),N=S.length-1,cur=0,hist=[];var sel=document.getElementById('jump'),fill=document.getElementById('fill'),back=document.getElementById('back'),next=document.getElementById('next');
+function show(i,push){if(i<0||i>N)return;if(push&&i!==cur)hist.push(cur);cur=i;S.forEach(function(s,k){s.hidden=k!==i});sel.value=String(i);fill.style.width=(100*i/N)+'%';back.disabled=!hist.length&&i===0;next.disabled=i===N||i===0;next.textContent=i===N-1?'Finish':'Next';window.scrollTo(0,0);try{history.replaceState(null,'','#s'+i)}catch(e){}}
+function prev(){if(hist.length)show(hist.pop(),false);else show(Math.max(0,cur-1),false)}
+S.forEach(function(s,k){var o=document.createElement('option');o.value=String(k);var h=s.querySelector('h2,h1');o.textContent=k===0?'Start':k===N?'Done':(h?h.textContent.replace(/\\s*\\(\\d+ min\\)\\s*$/,''):'Step '+k);sel.appendChild(o)});
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-next'))show(Math.min(N,cur+1),true);else if(b.hasAttribute('data-go'))show(Number(b.getAttribute('data-go')),true)});
+next.addEventListener('click',function(){show(Math.min(N,cur+1),true)});back.addEventListener('click',prev);sel.addEventListener('change',function(){show(Number(sel.value),true)});
+document.addEventListener('keydown',function(e){if(/INPUT|SELECT|TEXTAREA/.test((e.target.tagName||'')))return;if(e.key==='ArrowRight')show(Math.min(N,cur+1),true);else if(e.key==='ArrowLeft')prev()});
+var m=/^#s(\\d+)$/.exec(location.hash);show(m&&Number(m[1])<=N?Number(m[1]):0,false)})();`;
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.title)}</title><style>${css}${themeCss(o.theme)}</style></head>\n<body><main>\n<div class="top"><select id="jump" aria-label="Jump to a step"></select><span class="pbar"><i id="fill"></i></span></div>\n${slides.join('\n')}\n<div class="nav"><button id="back" type="button">Back</button><span class="sp"></span><button id="next" type="button" class="next">Next</button></div>\n</main><script>${js}</script></body></html>\n`;
 }

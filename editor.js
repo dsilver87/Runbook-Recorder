@@ -4,7 +4,7 @@ import { loadBitmap, renderStep, annBounds, placeZoom, zoomInset, finishImage } 
 import { makeZip, readZip } from './zip.js';
 import { clickCrop } from './zoom.js';
 import { buildPdf } from './pdf.js';
-import { buildSnowHtml, buildPageHtml, snowFile } from './snow.js';
+import { buildSnowHtml, buildPageHtml, buildWalkthroughHtml, snowFile } from './snow.js';
 import { calloutOf, calloutKey, CALLOUTS } from './callouts.js';
 import { buildDocx } from './docx.js';
 import { flowSvg, FLOW_MAX_STEPS } from './flow.js';
@@ -1890,7 +1890,7 @@ function exportIssues() {
   return out;
 }
 {
-  const ids = ['#saveBtn', '#expSave', '#expCopyMd', '#expCopyFlow', '#expFlow', '#expCopyRich', '#expHtml', '#expPdf', '#expDocx', '#expZip', '#vidGo', '#snowCopy', '#snowFile', '#copCopy', '#copFile', '#copImgs'];
+  const ids = ['#saveBtn', '#expSave', '#expCopyMd', '#expCopyFlow', '#expFlow', '#expCopyRich', '#expHtml', '#expWalk', '#expRun', '#expPdf', '#expDocx', '#expZip', '#vidGo', '#snowCopy', '#snowFile', '#copCopy', '#copFile', '#copImgs'];
   let bypass = false, pending = null;
   const goTo = (step) => {
     $('#checkDlg').close();
@@ -2332,7 +2332,7 @@ async function buildDocxBlob(q) {
 }
 
 // One self-contained page. maxW and jpeg let the preview use smaller images; cache reuses them between rebuilds.
-async function makeHtml({ maxW = 1400, jpeg = false, cache = null } = {}) {
+async function makeHtml({ maxW = 1400, jpeg = false, cache = null, kind = 'page' } = {}) {
   const d = session.doc || {};
   const list = [];
   const srcSteps = exportSteps();
@@ -2357,7 +2357,11 @@ async function makeHtml({ maxW = 1400, jpeg = false, cache = null } = {}) {
     }
     list.push({ ...stepExtras(s), section: sectionOf(s), title: s.title, text: s.text, url: s.includeUrl ? s.url : '', image, callout: calloutOf(s) });
   }
+  if (kind === 'walk') {
+    return buildWalkthroughHtml({ theme: curTheme(), title: session.name, details: detailsOf(d), description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list });
+  }
   return buildPageHtml({
+    runMode: kind === 'run',
     theme: curTheme(), themeCtx: themeCtx(),
     title: session.name,
     details: detailsOf(d), revisions: revisionsOf(d), flow: await flowFor('svg'),
@@ -2365,16 +2369,16 @@ async function makeHtml({ maxW = 1400, jpeg = false, cache = null } = {}) {
   });
 }
 
-async function exportHtml() {
+async function exportHtml(kind = 'page', btnId = '#expHtml') {
   if (!session) return;
   flushDirty();
-  const btn = $('#expHtml');
+  const btn = $(btnId);
   btn.disabled = true;
   setStatus('Building HTML…');
   try {
-    const html = await makeHtml();
+    const html = await makeHtml({ kind });
     const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-    const a = h('a', { href: url, download: `${slug(session.name) || 'guide'}.html` });
+    const a = h('a', { href: url, download: `${slug(session.name) || 'guide'}${kind === 'walk' ? '-walkthrough' : kind === 'run' ? '-checklist' : ''}.html` });
     document.body.append(a);
     a.click();
     a.remove();
@@ -3104,7 +3108,9 @@ $('#expBar').addEventListener('click', (e) => {
   stopPlay();
   showFrame(i < 0 ? expPlan.length - 1 : i);
 });
-$('#expHtml').addEventListener('click', exportHtml);
+$('#expHtml').addEventListener('click', () => exportHtml());
+$('#expWalk').addEventListener('click', () => exportHtml('walk', '#expWalk'));
+$('#expRun').addEventListener('click', () => exportHtml('run', '#expRun'));
 $('#expPdf').addEventListener('click', exportPdf);
 $('#expDocx').addEventListener('click', exportDocx);
 $('#expZip').addEventListener('click', exportZip);
