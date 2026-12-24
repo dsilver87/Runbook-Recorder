@@ -13,6 +13,7 @@
   <nav id="side" class="compact" aria-label="Recordings and steps">
     <div class="brand"><img src="icons/icon48.png" alt=""><span>Runbook Recorder</span>
     </div>
+    <button id="libBtn" type="button" class="libbtn" title="Browse, filter and export all your guides">Library</button>
     <div class="sfind"><input id="sideFind" type="text" placeholder="Find a recording" autocomplete="off" aria-label="Find a recording"><kbd id="sideKbd">Ctrl K</kbd></div>
     <div class="rtabs" id="recTabs" role="tablist" aria-label="Recordings view">
       <button type="button" role="tab" data-v="all" class="a" aria-selected="true">All</button>
@@ -535,6 +536,41 @@
         <button id="appGo" class="primary" value="go">Save</button>
       </menu>
     </form>
+  </dialog>
+  <dialog id="libDlg" class="libdlg">
+    <div class="lib-top">
+      <h3>Library</h3>
+      <span id="libCount" class="hint"></span>
+      <span class="spacer"></span>
+      <div class="segmented" id="libView" role="group" aria-label="View"><button type="button" data-k="table" class="on">Table</button><button type="button" data-k="cards">Cards</button></div>
+      <button type="button" id="libX" class="rdel" aria-label="Close">&#x2715;</button>
+    </div>
+    <div class="lib-filters">
+      <input id="libQ" type="text" placeholder="Search titles, tags, owners and step text" aria-label="Search the library">
+      <select id="libSys" aria-label="System"></select>
+      <select id="libOwner" aria-label="Owner"></select>
+      <select id="libTag" aria-label="Tag"></select>
+      <select id="libStatus" aria-label="Status"><option value="">Any status</option><option value="starred">Starred</option><option value="due">Review due</option><option value="never">Not reviewed</option><option value="ok">Reviewed, up to date</option></select>
+      <button type="button" id="libClear">Clear</button>
+    </div>
+    <div class="lib-bulk" id="libBulk" hidden>
+      <b id="libSelN"></b>
+      <button type="button" id="libStar">Star</button><button type="button" id="libUnstar">Unstar</button>
+      <select id="libField" aria-label="Field to set"><option value="system">Set system</option><option value="owner">Set owner</option><option value="addtag">Add tag</option><option value="reviewEvery">Review every (months)</option><option value="reviewed">Mark reviewed on</option><option value="theme">Set theme</option></select>
+      <input id="libVal" type="text" placeholder="Value" aria-label="Value"><select id="libThemeVal" aria-label="Theme" hidden></select>
+      <button type="button" id="libApply">Apply</button>
+      <span class="spacer"></span>
+      <button type="button" id="libExport" class="primary">Export…</button>
+      <button type="button" id="libTrash" class="danger">Move to Trash</button>
+    </div>
+    <div class="lib-body" id="libBody"></div>
+    <div class="lib-exp" id="libExp" hidden>
+      <b>Export selected guides as one zip</b>
+      <label><input type="checkbox" id="lxPdf" checked> PDF</label><label><input type="checkbox" id="lxHtml"> Web page</label><label><input type="checkbox" id="lxDocx"> Word</label><label><input type="checkbox" id="lxMd"> Markdown + images</label>
+      <label><input type="checkbox" id="lxIndex" checked> Index page (index.html)</label>
+      <button type="button" id="lxGo" class="primary">Build zip</button><button type="button" id="lxCancel">Cancel</button>
+      <span id="lxMsg" class="hint"></span>
+    </div>
   </dialog>
   <dialog id="settingsDlg" class="gtdlg gddlg">
     <h3>Guide details</h3>

@@ -3161,6 +3161,183 @@ $('#expDlg').addEventListener('close', () => { stopPlay(); $('#expSnow').srcdoc 
 // Messages that normally appear in the header are hidden behind the dialog, so show them here too
 new MutationObserver(() => { if ($('#expDlg').open) $('#expMsg').textContent = $('#status').textContent; }).observe($('#status'), { childList: true, characterData: true, subtree: true });
 
+
+// ---------- Library ----------
+const lib = { rows: [], view: 'table', sort: { k: 'name', dir: 1 }, sel: new Set(), loading: false, thumbs: [] };
+try { const v = JSON.parse(localStorage.getItem('rrLib') || '{}'); if (v.view) lib.view = v.view; if (v.sort) lib.sort = v.sort; } catch (e) { /* storage unavailable */ }
+const libSave = () => { try { localStorage.setItem('rrLib', JSON.stringify({ view: lib.view, sort: lib.sort })); } catch (e) { /* storage unavailable */ } };
+async function libLoad() {
+  lib.loading = true;
+  for (const u of lib.thumbs) URL.revokeObjectURL(u);
+  lib.thumbs = [];
+  const rows = [];
+  for (const x of recLive()) {
+    const st = (await db.listSteps(x.id)).map(normalise);
+    const vis = st.filter((s) => !s.hidden);
+    const d = x.doc || {};
+    const img = vis.find((s) => s.image);
+    let thumb = '';
+    if (img) { thumb = URL.createObjectURL(img.image); lib.thumbs.push(thumb); }
+    rows.push({ id: x.id, rec: x, name: x.name, system: oneLine(d.system), owner: oneLine(d.owner), tags: tagList(d.tags), steps: vis.length,
+      mins: vis.reduce((n, s) => n + minsOf(s), 0), reviewed: d.reviewed || '', rs: reviewStatus(d), created: x.created || 0, starred: !!x.starred, thumb,
+      text: [x.name, d.system, d.owner, d.tags, d.description, ...vis.map((s) => `${s.title} ${s.text}`)].join(' ').toLowerCase() });
+  }
+  lib.rows = rows;
+  lib.loading = false;
+}
+const libVal = (r, k) => (k === 'name' ? r.name.toLowerCase() : k === 'system' ? r.system.toLowerCase() : k === 'owner' ? r.owner.toLowerCase() : k === 'steps' ? r.steps : k === 'mins' ? r.mins
+  : k === 'review' ? (r.rs.state === 'off' ? '~' : r.rs.due || '') : k === 'created' ? r.created : '');
+function libFiltered() {
+  const q = $('#libQ').value.trim().toLowerCase(), sys = $('#libSys').value, ow = $('#libOwner').value, tg = $('#libTag').value, stt = $('#libStatus').value;
+  const out = lib.rows.filter((r) => (!q || q.split(/\s+/).every((w) => r.text.includes(w))) && (!sys || r.system === sys) && (!ow || r.owner === ow) && (!tg || r.tags.includes(tg))
+    && (!stt || (stt === 'starred' ? r.starred : stt === 'due' ? r.rs.state === 'due' : stt === 'never' ? r.rs.state === 'never' : r.rs.state === 'ok')));
+  const { k, dir } = lib.sort;
+  out.sort((a, b) => { const x = libVal(a, k), y = libVal(b, k); return (x < y ? -1 : x > y ? 1 : 0) * dir || a.name.localeCompare(b.name); });
+  return out;
+}
+function libFillFilters() {
+  const fill = (id, label, vals) => { const el = $(id), keep = el.value; el.replaceChildren(h('option', { value: '' }, label), ...[...new Set(vals.filter(Boolean))].sort((a, b) => a.localeCompare(b)).map((v) => h('option', { value: v }, v))); el.value = [...el.options].some((o) => o.value === keep) ? keep : ''; };
+  fill('#libSys', 'Any system', lib.rows.map((r) => r.system));
+  fill('#libOwner', 'Any owner', lib.rows.map((r) => r.owner));
+  fill('#libTag', 'Any tag', lib.rows.flatMap((r) => r.tags));
+}
+const revPill = (r) => (r.rs.state === 'off' ? h('span', { class: 'hint' }, r.reviewed || '–') : h('span', { class: `chip ${r.rs.state === 'ok' ? '' : 'dec'}` }, r.rs.state === 'ok' ? `OK until ${r.rs.due}` : r.rs.state === 'due' ? `Due ${r.rs.due}` : 'Not reviewed'));
+function libRender() {
+  const rows = libFiltered();
+  const body = $('#libBody');
+  $('#libCount').textContent = `${rows.length} of ${lib.rows.length} guides`;
+  for (const id of [...lib.sel]) if (!lib.rows.some((r) => r.id === id)) lib.sel.delete(id);
+  const open = (r) => { $('#libDlg').close(); if (!session || session.id !== r.id) loadSession(r.id); };
+  const tick = (r) => h('input', { type: 'checkbox', checked: lib.sel.has(r.id), 'aria-label': `Select ${r.name}`, onclick: (e) => e.stopPropagation(), onchange: (e) => { e.target.checked ? lib.sel.add(r.id) : lib.sel.delete(r.id); libBulkUi(); } });
+  const star = (r) => { const b = h('button', { type: 'button', class: `rstar${r.starred ? ' on' : ''}`, title: 'Star', 'aria-label': 'Star', onclick: async (e) => { e.stopPropagation(); await toggleStar(r.rec); r.starred = !!r.rec.starred; libRender(); } }); setSvg(b, STAR); return b; };
+  if (!rows.length) { body.replaceChildren(h('p', { class: 'hint lib-empty' }, lib.loading ? 'Loading…' : lib.rows.length ? 'No guides match these filters.' : 'No guides yet. Record or import one.')); libBulkUi(); return; }
+  if (lib.view === 'cards') {
+    body.replaceChildren(h('div', { class: 'lib-cards' }, ...rows.map((r) => h('div', { class: 'lib-card', tabindex: '0', onclick: () => open(r), onkeydown: (e) => { if (e.key === 'Enter') open(r); } },
+      h('div', { class: 'lc-img' }, r.thumb ? h('img', { src: r.thumb, alt: '' }) : h('span', { class: 'hint' }, 'No screenshot'), h('span', { class: 'lc-tick' }, tick(r))),
+      h('div', { class: 'lc-body' }, h('div', { class: 'lc-title' }, r.name, star(r)),
+        h('div', { class: 'lc-meta' }, [r.system, r.owner].filter(Boolean).join(' · ') || 'No system or owner'),
+        h('div', { class: 'lc-chips' }, h('span', { class: 'chip' }, `${r.steps} steps`), r.mins ? h('span', { class: 'chip' }, fmtMins(r.mins)) : null, ...r.tags.slice(0, 3).map((t) => h('span', { class: 'chip' }, t)), r.rs.state === 'due' || r.rs.state === 'never' ? revPill(r) : null))))));
+  } else {
+    const th = (k, label) => h('th', { class: `sortable${lib.sort.k === k ? ' on' : ''}`, 'aria-sort': lib.sort.k === k ? (lib.sort.dir > 0 ? 'ascending' : 'descending') : 'none', onclick: () => { lib.sort = { k, dir: lib.sort.k === k ? -lib.sort.dir : 1 }; libSave(); libRender(); } }, label + (lib.sort.k === k ? (lib.sort.dir > 0 ? ' ▲' : ' ▼') : ''));
+    const all = h('input', { type: 'checkbox', 'aria-label': 'Select all shown', checked: rows.length && rows.every((r) => lib.sel.has(r.id)), onchange: (e) => { for (const r of rows) e.target.checked ? lib.sel.add(r.id) : lib.sel.delete(r.id); libRender(); } });
+    body.replaceChildren(h('table', { class: 'lib-table' },
+      h('thead', {}, h('tr', {}, h('th', {}, all), h('th', {}), th('name', 'Title'), th('system', 'System'), th('owner', 'Owner'), h('th', {}, 'Tags'), th('steps', 'Steps'), th('mins', 'Time'), th('review', 'Review'), th('created', 'Created'))),
+      h('tbody', {}, ...rows.map((r) => h('tr', { tabindex: '0', onclick: () => open(r), onkeydown: (e) => { if (e.key === 'Enter') open(r); } },
+        h('td', {}, tick(r)), h('td', {}, star(r)), h('td', { class: 'lt-name' }, r.name), h('td', {}, r.system), h('td', {}, r.owner),
+        h('td', {}, ...r.tags.slice(0, 4).map((t) => h('span', { class: 'chip' }, t))), h('td', {}, String(r.steps)), h('td', {}, r.mins ? fmtMins(r.mins) : ''), h('td', {}, revPill(r)),
+        h('td', { class: 'hint' }, r.created ? new Date(r.created).toLocaleDateString('en-CA') : ''))))));
+  }
+  libBulkUi();
+}
+function libBulkUi() {
+  const n = lib.sel.size;
+  $('#libBulk').hidden = !n;
+  $('#libSelN').textContent = `${n} selected`;
+  if (!n) $('#libExp').hidden = true;
+  $('#libVal').hidden = $('#libField').value === 'theme';
+  $('#libThemeVal').hidden = $('#libField').value !== 'theme';
+}
+async function libOpen() {
+  if (!session && !recLive().length) { setStatus('No guides yet.'); }
+  flushDirty();
+  $('#libView').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.k === lib.view));
+  $('#libThemeVal').replaceChildren(...allThemes().map((t) => h('option', { value: t.id }, t.name)));
+  $('#libDlg').showModal();
+  lib.rows = []; libRender();
+  await libLoad();
+  libFillFilters();
+  libRender();
+}
+$('#libBtn').addEventListener('click', libOpen);
+$('#libX').addEventListener('click', () => $('#libDlg').close());
+$('#libDlg').addEventListener('close', () => { for (const u of lib.thumbs) URL.revokeObjectURL(u); lib.thumbs = []; lib.rows = []; });
+for (const id of ['#libQ', '#libSys', '#libOwner', '#libTag', '#libStatus']) $(id).addEventListener('input', libRender);
+$('#libClear').addEventListener('click', () => { $('#libQ').value = ''; for (const id of ['#libSys', '#libOwner', '#libTag', '#libStatus']) $(id).value = ''; libRender(); });
+$('#libView').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; lib.view = b.dataset.k; libSave(); $('#libView').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); libRender(); });
+$('#libField').addEventListener('change', () => { libBulkUi(); const f = $('#libField').value; $('#libVal').placeholder = f === 'reviewEvery' ? '3, 6, 12 or 24' : f === 'reviewed' ? 'yyyy-mm-dd' : f === 'addtag' ? 'Tag to add' : 'Value'; });
+const libSel = () => lib.rows.filter((r) => lib.sel.has(r.id));
+async function libReload() { await libLoad(); libFillFilters(); libRender(); renderRecs(); }
+async function libStarAll(on) { for (const r of libSel()) { r.rec.starred = on; await db.putSession(r.rec); } await libReload(); }
+$('#libStar').addEventListener('click', () => libStarAll(true));
+$('#libUnstar').addEventListener('click', () => libStarAll(false));
+$('#libApply').addEventListener('click', async () => {
+  const f = $('#libField').value, v = f === 'theme' ? $('#libThemeVal').value : $('#libVal').value.trim();
+  if (f !== 'theme' && f !== 'system' && f !== 'owner' && !v) { $('#libVal').focus(); return; }
+  if (f === 'reviewed' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) { setStatus('Use the date format yyyy-mm-dd.'); return; }
+  if (f === 'reviewEvery' && ![3, 6, 12, 24].includes(Number(v)) && v !== '0') { setStatus('Use 3, 6, 12 or 24 months (or 0 to turn it off).'); return; }
+  for (const r of libSel()) {
+    const x = r.rec; x.doc = { description: '', system: '', prerequisites: '', tags: '', owner: '', reviewed: '', notes: '', ...(x.doc || {}) };
+    if (f === 'system') x.doc.system = v; else if (f === 'owner') x.doc.owner = v;
+    else if (f === 'addtag') { const t = tagList(x.doc.tags); if (!t.some((q) => q.toLowerCase() === v.toLowerCase())) x.doc.tags = [...t, v].join(', '); }
+    else if (f === 'reviewEvery') x.doc.reviewEvery = v === '0' ? '' : v;
+    else if (f === 'reviewed') x.doc.reviewed = v;
+    else if (f === 'theme') x.themeId = v;
+    if (session && session.id === x.id && session !== x) { session.doc = x.doc; session.themeId = x.themeId; }
+    await db.putSession(x);
+  }
+  if (session) fillGuideSettings();
+  setStatus(`Updated ${lib.sel.size} guide${lib.sel.size === 1 ? '' : 's'}.`);
+  $('#libVal').value = '';
+  await libReload();
+});
+$('#libTrash').addEventListener('click', async () => {
+  const { rec } = await chrome.storage.local.get('rec');
+  const list = libSel().filter((r) => !(rec && rec.active && rec.sessionId === r.id));
+  if (!list.length) return;
+  if (!window.confirm(`Move ${list.length} guide${list.length === 1 ? '' : 's'} to the Trash? You can restore them from Trash in the sidebar.`)) return;
+  for (const r of list) { r.rec.trashed = Date.now(); await db.putSession(r.rec); lib.sel.delete(r.id); }
+  if (session && list.some((r) => r.id === session.id)) { const next = recLive()[0]; await loadSession(next ? next.id : null); } else renderRecs();
+  await libReload();
+});
+$('#libExport').addEventListener('click', () => { $('#libExp').hidden = !$('#libExp').hidden; $('#lxMsg').textContent = ''; });
+$('#lxCancel').addEventListener('click', () => { $('#libExp').hidden = true; });
+$('#lxGo').addEventListener('click', async () => {
+  const fm = { pdf: $('#lxPdf').checked, html: $('#lxHtml').checked, docx: $('#lxDocx').checked, md: $('#lxMd').checked };
+  const list = libSel();
+  if (!list.length || !(fm.pdf || fm.html || fm.docx || fm.md)) { $('#lxMsg').textContent = 'Choose at least one guide and one format.'; return; }
+  const btn = $('#lxGo'); btn.disabled = true;
+  const prev = session && session.id;
+  const files = [], index = [], used = new Set();
+  const bytes = async (b) => new Uint8Array(await b.arrayBuffer());
+  try {
+    for (let i = 0; i < list.length; i++) {
+      const r = list[i];
+      $('#lxMsg').textContent = `Building ${i + 1} of ${list.length}: ${r.name}`;
+      await loadSession(r.id);
+      let base = slug(exName()) || 'guide', n = 2; const b0 = base;
+      while (used.has(base)) base = `${b0}-${n++}`;
+      used.add(base);
+      const entry = { r, base, link: '', d: exDoc() };
+      if (fm.html) { files.push({ name: `${base}.html`, data: new TextEncoder().encode(await makeHtml()) }); entry.link = entry.link || `${base}.html`; }
+      if (fm.pdf) { files.push({ name: `${base}.pdf`, data: await bytes(await makePdfBlob()) }); entry.link = entry.link || `${base}.pdf`; }
+      if (fm.docx) { files.push({ name: `${base}.docx`, data: await bytes(await buildDocxBlob(DOCX_Q.medium)) }); entry.link = entry.link || `${base}.docx`; }
+      if (fm.md) {
+        const { md, images } = await buildFiles();
+        files.push({ name: `${base}-markdown/${base}.md`, data: new TextEncoder().encode(md) });
+        for (const im of images) files.push({ name: `${base}-markdown/${safeDir(exp.imageDir) ? safeDir(exp.imageDir) + '/' : ''}${im.name}`, data: im.data });
+        entry.link = entry.link || `${base}-markdown/${base}.md`;
+      }
+      index.push(entry);
+    }
+    if ($('#lxIndex').checked) files.push({ name: 'index.html', data: new TextEncoder().encode(libIndexHtml(index)) });
+    const url = URL.createObjectURL(makeZip(files));
+    const a = h('a', { href: url, download: 'runbook-library.zip' });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    $('#lxMsg').textContent = `Done: ${list.length} guide${list.length === 1 ? '' : 's'} in runbook-library.zip.`;
+  } catch (e) { $('#lxMsg').textContent = `Export failed: ${e.message}`; }
+  finally { if (prev && (!session || session.id !== prev)) await loadSession(prev); btn.disabled = false; }
+});
+function libIndexHtml(items) {
+  const esc2 = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const rowsH = items.map(({ r, link, d }) => {
+    const rs = reviewStatus(d);
+    return `<tr><td>${link ? `<a href="${esc2(encodeURI(link))}">${esc2(exNameOf(r))}</a>` : esc2(r.name)}</td><td>${esc2(oneLine(d.system))}</td><td>${esc2(oneLine(d.owner))}</td><td>${esc2(tagList(d.tags).join(', '))}</td><td>${r.steps}</td><td>${r.mins ? esc2(fmtMins(r.mins)) : ''}</td><td>${esc2(d.reviewed || '')}${rs.state === 'due' ? ' <b style="color:#b45309">(review due)</b>' : ''}</td></tr>`;
+  }).join('\n');
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Runbook library</title><style>body{font:15px/1.5 system-ui,sans-serif;margin:0;background:#f6f7fb;color:#1d2433}main{max-width:1000px;margin:0 auto;padding:28px;background:#fff;min-height:100vh}h1{margin:0 0 4px}table{border-collapse:collapse;width:100%;margin-top:16px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #dde1ec;vertical-align:top}th{background:#f6f7fb}a{color:#2a5bd7}</style></head><body><main><h1>Runbook library</h1><p>${items.length} guide${items.length === 1 ? '' : 's'} &middot; exported ${new Date().toLocaleDateString('en-CA')}</p><table><tr><th>Guide</th><th>System</th><th>Owner</th><th>Tags</th><th>Steps</th><th>Time</th><th>Last reviewed</th></tr>\n${rowsH}\n</table></main></body></html>\n`;
+}
+const exNameOf = (r) => r.name;
+
 // ---------- sessions ----------
 function fillSessionSelect() {
   const sel = $('#sessionSel');
