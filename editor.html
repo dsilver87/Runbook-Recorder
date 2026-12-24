@@ -539,7 +539,7 @@
   <dialog id="settingsDlg" class="gtdlg gddlg">
     <h3>Guide details</h3>
     <p class="hint">Saved as you type. These appear in every export of this guide.</p>
-    <div class="rtabs gt-tabs" id="gdTabs" role="tablist" aria-label="Guide details sections"><button type="button" role="tab" data-t="details" class="a" aria-selected="true">Details</button><button type="button" role="tab" data-t="content" aria-selected="false">Content</button><button type="button" role="tab" data-t="revisions" aria-selected="false">Revisions</button><button type="button" role="tab" data-t="templates" aria-selected="false">Templates</button><button type="button" role="tab" data-t="tools" aria-selected="false">Tools</button></div>
+    <div class="rtabs gt-tabs" id="gdTabs" role="tablist" aria-label="Guide details sections"><button type="button" role="tab" data-t="details" class="a" aria-selected="true">Details</button><button type="button" role="tab" data-t="content" aria-selected="false">Content</button><button type="button" role="tab" data-t="revisions" aria-selected="false">Revisions</button><button type="button" role="tab" data-t="vars" aria-selected="false">Placeholders</button><button type="button" role="tab" data-t="templates" aria-selected="false">Templates</button><button type="button" role="tab" data-t="tools" aria-selected="false">Tools</button></div>
     <div id="gdForm" class="gt-form">
       <div class="gt-pane" data-p="details">
         <div class="gd-2">
@@ -547,6 +547,8 @@
           <label class="fld">Owner <input id="docOwner" type="text" placeholder="Who looks after this guide"></label>
         </div>
         <label class="fld">Tags <input id="docTags" type="text" placeholder="saviynt, entra, runbook"></label>
+        <label class="fld">Review every <select id="docReviewEvery"><option value="">Not set</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option><option value="24">24 months</option></select></label>
+        <span id="docReviewNote" class="hint"></span>
         <label class="fld">Last reviewed <span class="inl"><input id="docReviewed" type="text" inputmode="numeric" maxlength="10" placeholder="yyyy-mm-dd" autocomplete="off"> <button type="button" id="docReviewedToday">Today</button></span></label>
       </div>
       <div class="gt-pane" data-p="content" hidden>
@@ -559,6 +561,11 @@
         <div class="gd-revhead"><span>Version</span><span>Date</span><span>Author</span><span>Change</span><span></span></div>
         <div id="revRows" class="rev-rows"></div>
         <div class="row2"><button type="button" id="revAdd">Add revision</button></div>
+      </div>
+      <div class="gt-pane" data-p="vars" hidden>
+        <span class="hint">Type <code>{{name}}</code> anywhere in your steps, title, description or notes, for example <code>{{username}}</code> or <code>{{ticket}}</code>. Fill the values in here and every export uses them. Empty values leave the <code>{{name}}</code> in place.</span>
+        <div id="varRows" class="var-rows"></div>
+        <p id="varNone" class="hint" hidden>No placeholders found in this guide yet.</p>
       </div>
       <div class="gt-pane" data-p="templates" hidden>
         <div class="gt-group"><span class="gt-h">Named templates</span>

@@ -787,3 +787,9 @@ a.inl { display: inline !important; width: auto; }
 .chip.co-info { background: var(--co-info); border-color: #0065ff; } .chip.co-note { background: var(--co-note); border-color: #6554c0; }
 .chip.co-success { background: var(--co-success); border-color: #00875a; } .chip.co-warning { background: var(--co-warning); border-color: #ff991f; } .chip.co-error { background: var(--co-error); border-color: #de350b; }
 @media (max-width: 1180px) { #insp { display: none; } .insp-home { display: block; } .insp-home .insp-grp { padding: 4px 0; border: 0; } .insp-home .insp-h { display: none; } .chips { display: none; } }
+
+.rec .rbadge { font-size: 10.5px; padding: 1px 6px; border-radius: 999px; background: #fff7e0; border: 1px solid #e0a526; color: #7a5a00; white-space: nowrap; margin-left: 6px; }
+
+.var-rows { display: grid; gap: 8px; }
+.var-row { display: grid; grid-template-columns: 180px 1fr; gap: 10px; align-items: center; }
+.var-row input { width: 100%; box-sizing: border-box; }

@@ -188,14 +188,53 @@ function exportSteps() {
     if (carry !== null && !own) { out.push({ ...s, section: carry }); carry = null; }
     else out.push(s);
   }
+  if (anyVars(session)) { const f = (t) => fillVars(t); const m = (a) => a.map((s) => ({ ...s, title: f(s.title), text: f(s.text), calloutText: f(s.calloutText), section: typeof s.section === 'string' ? f(s.section) : s.section, decision: s.decision ? { ...s.decision, text: f(s.decision.text) } : s.decision })); out.splice(0, out.length, ...m(out)); }
   const noUrl = !!exp.noUrls; // "leave page addresses out of every export" beats the per-step setting
   if (!expOver) return noUrl ? out.map((s) => ({ ...s, includeUrl: false })) : out;
   return out.map((s) => ({ ...s, ...(expOver.shots ? {} : { image: null }), ...(expOver.links && !noUrl ? {} : { includeUrl: false }) }));
 }
 const visNo = (step) => (step.hidden ? 0 : steps.filter((s) => !s.hidden).indexOf(step) + 1);
 const stepLabel = (s) => (s.hidden ? 'Step (hidden)' : `Step ${visNo(s)}`);
+// placeholders: {{name}} in any text is replaced at export time with the value set for this guide
+const VAR_RE = /\{\{\s*([A-Za-z0-9 _.-]{1,40}?)\s*\}\}/g;
+const varsOf = (sess) => (sess && sess.vars) || {};
+const anyVars = (sess) => Object.values(varsOf(sess)).some((v) => String(v || '').trim());
+const fillVars = (t, sess = session) => (typeof t === 'string' && t.includes('{{') ? t.replace(VAR_RE, (m, k) => { const v = String(varsOf(sess)[k.trim()] || '').trim(); return v || m; }) : t);
+function exDoc(sess = session) {
+  const d = (sess && sess.doc) || {};
+  if (!anyVars(sess)) return d;
+  const o = { ...d };
+  for (const k of ['description', 'system', 'prerequisites', 'tags', 'owner', 'notes']) o[k] = fillVars(d[k], sess);
+  if (Array.isArray(d.revisions)) o.revisions = d.revisions.map((r) => ({ ...r, v: fillVars(r.v, sess), author: fillVars(r.author, sess), change: fillVars(r.change, sess) }));
+  return o;
+}
+const exName = (sess = session) => fillVars(sess ? sess.name : '', sess);
+function scanVars(sess = session) {
+  const found = new Set();
+  const add = (t) => { if (typeof t === 'string' && t.includes('{{')) for (const m of t.matchAll(VAR_RE)) found.add(m[1].trim()); };
+  if (!sess) return [];
+  add(sess.name);
+  const d = sess.doc || {};
+  for (const k of ['description', 'system', 'prerequisites', 'tags', 'owner', 'notes']) add(d[k]);
+  (d.revisions || []).forEach((r) => { add(r.v); add(r.author); add(r.change); });
+  for (const st of steps) { add(st.title); add(st.text); add(st.calloutText); if (st.decision) add(st.decision.text); }
+  return [...found];
+}
 const sectionOf = (s) => (typeof s.section === 'string' && s.section.trim() ? oneLineSimple(s.section) : '');
 // time estimates, decision branches and the revision table travel to every export
+// review reminders: "Last reviewed" plus "Review every N months" gives the next review date
+function reviewStatus(doc, now = new Date()) {
+  const n = Number(doc && doc.reviewEvery) || 0;
+  if (!n) return { state: 'off' };
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String((doc && doc.reviewed) || ''));
+  if (!m) return { state: 'never' };
+  const due = new Date(+m[1], +m[2] - 1 + n, +m[3]);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.round((due - today) / 86400000);
+  const iso = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}`;
+  return { state: days < 0 ? 'due' : 'ok', due: iso, days };
+}
+const reviewLine = (doc) => { const r = reviewStatus(doc); return r.due ? `${r.due}${r.state === 'due' ? ' (overdue)' : ''}` : ''; };
 const minsOf = (s) => (Number(s.minutes) > 0 ? Math.round(Number(s.minutes)) : 0);
 const fmtMins = (n) => (n >= 60 ? `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ''}` : `${n} min`);
 function decisionOf(s) {
@@ -208,7 +247,7 @@ const decisionText = (dc) => `${dc.text}${dc.text && dc.to ? ', ' : ''}${dc.to ?
 const stepExtras = (s) => ({ mins: minsOf(s), decision: decisionOf(s), id: s.id });
 function detailsOf(d, withTags = true) {
   const tot = exportSteps().reduce((n, s) => n + minsOf(s), 0);
-  return [['System', oneLine(d.system)], ['Owner', oneLine(d.owner)], ...(withTags ? [['Tags', tagList(d.tags).join(', ')]] : []), ['Estimated time', tot ? fmtMins(tot) : ''], ['Last reviewed', d.reviewed || '']];
+  return [['System', oneLine(d.system)], ['Owner', oneLine(d.owner)], ...(withTags ? [['Tags', tagList(d.tags).join(', ')]] : []), ['Estimated time', tot ? fmtMins(tot) : ''], ['Last reviewed', d.reviewed || ''], ['Next review', reviewLine(d)]];
 }
 const revisionsOf = (d) => (Array.isArray(d.revisions) ? d.revisions : []).map((r) => [oneLine(r.v), oneLine(r.date), oneLine(r.author), oneLine(r.change)]).filter((r) => r.some(Boolean));
 // Mermaid flowchart of the guide: sections as groups, steps in order, decision steps branch
@@ -246,11 +285,11 @@ const tagList = (t) => String(t || '').split(/[,\n]/).map((x) => x.trim().replac
 const oneLine = (t) => String(t || '').replace(/\s+/g, ' ').trim();
 
 function buildMarkdown(sess, list) {
-  const d = sess.doc || {};
+  const d = exDoc(sess);
   const date = new Date().toLocaleDateString('en-CA');
   const out = [];
   if (exp.frontmatter) {
-    out.push('---', `title: ${JSON.stringify(sess.name)}`);
+    out.push('---', `title: ${JSON.stringify(exName(sess))}`);
     if (oneLine(d.system)) out.push(`system: ${JSON.stringify(oneLine(d.system))}`);
     if (oneLine(d.owner)) out.push(`owner: ${JSON.stringify(oneLine(d.owner))}`);
     if (d.reviewed) out.push(`reviewed: ${d.reviewed}`);
@@ -258,13 +297,14 @@ function buildMarkdown(sess, list) {
     if (tags.length) out.push(`tags: [${tags.map((t) => JSON.stringify(t)).join(', ')}]`);
     out.push(`date: ${date}`, '---', '');
   }
-  out.push(`# ${sess.name}`, '');
+  out.push(`# ${exName(sess)}`, '');
   const head = [];
   if (oneLine(d.system)) head.push(`**System:** ${oneLine(d.system)}`);
   if (oneLine(d.owner)) head.push(`**Owner:** ${oneLine(d.owner)}`);
   const tg = tagList(d.tags);
   if (tg.length) head.push(`**Tags:** ${tg.join(', ')}`);
   if (d.reviewed) head.push(`**Last reviewed:** ${d.reviewed}`);
+  if (reviewLine(d)) head.push(`**Next review:** ${reviewLine(d)}`);
   { const tot = list.reduce((n, s) => n + minsOf(s), 0); if (tot) head.push(`**Estimated time:** ${fmtMins(tot)}`); }
   if (head.length) out.push('## Document information', '', ...head.map((l) => l + '  '), '');
   { const rv = revisionsOf(d); if (rv.length) out.push('## Revision history', '', '| Version | Date | Author | Change |', '| --- | --- | --- | --- |', ...rv.map((x) => `| ${x.map((c) => c.replace(/\|/g, '/')).join(' | ')} |`), ''); }
@@ -2012,8 +2052,8 @@ async function loadThemes() {
 }
 const saveThemes = () => db.setMeta('gthemes', { list: gthemes.list, def: gthemes.def });
 function themeCtx() {
-  const d = (session && session.doc) || {};
-  return { title: session ? session.name : '', date: new Date().toLocaleDateString('en-CA'), system: oneLine(d.system), owner: oneLine(d.owner) };
+  const d = exDoc();
+  return { title: session ? exName() : '', date: new Date().toLocaleDateString('en-CA'), system: oneLine(d.system), owner: oneLine(d.owner) };
 }
 const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('That image could not be read.')); i.src = src; });
 // Logo bytes for the formats that embed them: PNG (Word) and JPEG on white (PDF), at most 600 px wide
@@ -2218,7 +2258,7 @@ function themeChanged() {
 }
 
 async function makePdfBlob() {
-  const d = session.doc || {};
+  const d = exDoc();
   const date = new Date().toLocaleDateString('en-CA');
   const pdfSteps = [];
   const list = exportSteps();
@@ -2244,7 +2284,7 @@ async function makePdfBlob() {
   const to = await themeOpts('jpeg');
   return buildPdf({
     ...to,
-    title: session.name,
+    title: exName(),
     details: detailsOf(d), revisions: revisionsOf(d), flow: await flowFor('jpeg'),
     description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: pdfSteps,
   });
@@ -2298,7 +2338,7 @@ $('#docxGo').addEventListener('click', async () => {
 async function buildDocxBlob(q) {
   {
     const btn = null;
-    const d = session.doc || {};
+    const d = exDoc();
     const date = new Date().toLocaleDateString('en-CA');
     const list = [];
     const srcSteps = exportSteps();
@@ -2323,7 +2363,7 @@ async function buildDocxBlob(q) {
     const to = await themeOpts('png');
     const blob = buildDocx({
       ...to,
-      title: session.name,
+      title: exName(),
       details: detailsOf(d), revisions: revisionsOf(d), flow: await flowFor('png'),
       description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
     });
@@ -2333,7 +2373,7 @@ async function buildDocxBlob(q) {
 
 // One self-contained page. maxW and jpeg let the preview use smaller images; cache reuses them between rebuilds.
 async function makeHtml({ maxW = 1400, jpeg = false, cache = null, kind = 'page' } = {}) {
-  const d = session.doc || {};
+  const d = exDoc();
   const list = [];
   const srcSteps = exportSteps();
   for (let i = 0; i < srcSteps.length; i++) {
@@ -2358,12 +2398,12 @@ async function makeHtml({ maxW = 1400, jpeg = false, cache = null, kind = 'page'
     list.push({ ...stepExtras(s), section: sectionOf(s), title: s.title, text: s.text, url: s.includeUrl ? s.url : '', image, callout: calloutOf(s) });
   }
   if (kind === 'walk') {
-    return buildWalkthroughHtml({ theme: curTheme(), title: session.name, details: detailsOf(d), description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list });
+    return buildWalkthroughHtml({ theme: curTheme(), title: exName(), details: detailsOf(d), description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list });
   }
   return buildPageHtml({
     runMode: kind === 'run',
     theme: curTheme(), themeCtx: themeCtx(),
-    title: session.name,
+    title: exName(),
     details: detailsOf(d), revisions: revisionsOf(d), flow: await flowFor('svg'),
     description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
   });
@@ -2528,7 +2568,7 @@ Rules:
 let cop = { prompt: '', narr: true };
 
 function copilotText() {
-  const d = session.doc || {};
+  const d = exDoc();
   const fill = (t) => t.replace(/\{title\}/g, session.name).replace(/\{system\}/g, oneLine(d.system) || 'not stated')
     .replace(/\{(?:description|purpose)\}/g, oneLine(d.description) || 'not stated').replace(/\{tags\}/g, tagList(d.tags).join(', ') || 'none');
   const out = [fill($('#copPrompt').value.trim() || COP_DEFAULT), '', '=== RECORDING ===', '', `Title: ${session.name}`];
@@ -2602,7 +2642,7 @@ $('#copClose').addEventListener('click', () => $('#expDlg').close());
 // ---------- ServiceNow export ----------
 let snow = { shots: true, title: false, url: false, width: 1200 };
 async function snowHtml() {
-  const d = session.doc || {};
+  const d = exDoc();
   const date = new Date().toLocaleDateString('en-CA');
   const wSel = Number(snow.width);
   const maxW = wSel === 0 ? Infinity : (wSel || 1200); // 0 = original size
@@ -2626,7 +2666,7 @@ async function snowHtml() {
   }
   return buildSnowHtml({
     theme: curTheme(), themeCtx: themeCtx(),
-    title: session.name, includeTitle: snow.title,
+    title: exName(), includeTitle: snow.title,
     details: detailsOf(d, false),
     description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
   });
@@ -2734,7 +2774,7 @@ for (const id of ['vidRes', 'vidCap', 'vidSecs', 'vidIntro', 'vidNotes', 'vidNot
 $('#vidGo').addEventListener('click', async () => {
   if (vidAbort) { vidAbort.abort(); return; }
   await saveVid();
-  const d = session.doc || {};
+  const d = exDoc();
   const h720 = vid.res === '1080' ? 1080 : 720;
   vidAbort = new AbortController();
   $('#vidGo').textContent = 'Cancel'; $('#vidGo').dataset.busy = '1';
@@ -2834,7 +2874,7 @@ async function frameFor(i) {
   const mode = $('#vidCap').value;
   const key = `${i}|${mode}|${curTheme().id}|${session.numBadges ? 1 : 0}|${it.kind}|${it.slide && it.slide.noteOwn ? 1 : 0}`;
   if (expFrames.has(key)) return expFrames.get(key);
-  const d = session.doc || {};
+  const d = exDoc();
   const c = it.kind === 'intro'
     ? introFrame(640, 360, session.name, [oneLine(d.system), oneLine(d.description).replace(/[*_`~]/g, '').slice(0, 140)].filter(Boolean).join('  -  '), await videoLook())
     : it.kind === 'note' ? noteFrame(640, 360, it.slide)
@@ -3422,7 +3462,7 @@ document.addEventListener('drop', (e) => {
 });
 
 // ---------- guide details (details per guide) ----------
-const DOC_FIELDS = { docDesc: 'description', docSystem: 'system', docPrereq: 'prerequisites', docTags: 'tags', docOwner: 'owner', docReviewed: 'reviewed', docNotes: 'notes' };
+const DOC_FIELDS = { docReviewEvery: 'reviewEvery', docDesc: 'description', docSystem: 'system', docPrereq: 'prerequisites', docTags: 'tags', docOwner: 'owner', docReviewed: 'reviewed', docNotes: 'notes' };
 const templateOf = (d) => ({ system: d.system || '', prerequisites: d.prerequisites || '', tags: d.tags || '', owner: d.owner || '' });
 
 async function ensureDoc() {
@@ -3447,6 +3487,7 @@ function fillGuideSettings() {
   const d = session.doc || {};
   for (const [id, key] of Object.entries(DOC_FIELDS)) $('#' + id).value = d[key] || '';
   fillRevRows(d.revisions || []);
+  updateReviewNote();
   if ($('#settingsDlg').open || true) gdBadges();
   $('#docReviewed').classList.remove('bad');
 }
@@ -3603,7 +3644,18 @@ async function showGuidePanel() {
   gdTab('details');
   dlg.showModal();
 }
+function renderVars() {
+  const names = scanVars();
+  const box = $('#varRows');
+  box.replaceChildren(...names.map((k) => {
+    const inp = h('input', { type: 'text', value: varsOf(session)[k] || '', placeholder: 'Value', 'aria-label': `Value for ${k}`,
+      oninput: () => { session.vars = { ...varsOf(session), [k]: inp.value }; clearTimeout(renderVars.t); renderVars.t = setTimeout(async () => { await db.putSession(session); updateMd(); gdBadges(); }, 400); } });
+    return h('label', { class: 'var-row' }, h('code', {}, `{{${k}}}`), inp);
+  }));
+  $('#varNone').hidden = names.length > 0;
+}
 function gdTab(t) {
+  if (t === 'vars') renderVars();
   for (const b of $('#gdTabs').querySelectorAll('button')) { const on = b.dataset.t === t; b.classList.toggle('a', on); b.setAttribute('aria-selected', String(on)); }
   for (const p of $('#gdForm').querySelectorAll('.gt-pane')) p.hidden = p.dataset.p !== t;
   $('#gdForm').scrollTop = 0;
@@ -3615,6 +3667,7 @@ function gdBadges() {
   set('content', ['#docDesc', '#docPrereq', '#docNotes'].some((i) => $(i).value.trim()) ? '•' : '');
   const n = readRevRows().length;
   set('revisions', n ? `(${n})` : '');
+  { const names = session ? scanVars() : []; const left = names.filter((k) => !String(varsOf(session)[k] || '').trim()).length; set('vars', names.length ? (left ? `(${left})` : '✓') : ''); }
 }
 $('#settingsDlg').addEventListener('input', gdBadges);
 $('#settingsBtn').addEventListener('click', () => { if (session) showGuidePanel(); });
@@ -3729,6 +3782,12 @@ async function flowFor(kind) {
   return kind === 'jpeg' ? { bytes, w: c.width, h: c.height, cw: f.w, ch: f.h } : { ext: 'png', bytes, w: Math.min(f.w, 560), h: Math.round(f.h * Math.min(1, 560 / f.w)) };
 }
 
+function updateReviewNote() {
+  const rs = reviewStatus({ reviewEvery: $('#docReviewEvery').value, reviewed: $('#docReviewed').value });
+  $('#docReviewNote').textContent = rs.state === 'off' ? '' : rs.state === 'never' ? 'Set a Last reviewed date to start the clock.' : rs.state === 'due' ? `Review overdue since ${rs.due}.` : `Next review ${rs.due}.`;
+}
+$('#settingsDlg').addEventListener('input', updateReviewNote);
+$('#settingsDlg').addEventListener('change', updateReviewNote);
 function fillRevRows(rows) {
   const box = $('#revRows');
   box.replaceChildren();
@@ -3769,6 +3828,7 @@ async function saveGuideDetails() {
   if (JSON.stringify(doc) === JSON.stringify(sess.doc || {})) return;
   sess.doc = doc;
   await db.putSession(sess);
+  { const inList = sessions.find((x) => x.id === sess.id); if (inList && inList !== sess) inList.doc = doc; renderRecs(); }
   if (sess === session) { updateMd(); setStatus('Guide details saved.'); }
 }
 $('#settingsGo').addEventListener('click', async (e) => {
@@ -3823,7 +3883,7 @@ const checkReviewed = () => {
   return v;
 };
 $('#docReviewed').addEventListener('change', checkReviewed);
-$('#docReviewedToday').addEventListener('click', () => { $('#docReviewed').value = new Date().toLocaleDateString('en-CA'); checkReviewed(); });
+$('#docReviewedToday').addEventListener('click', () => { setTimeout(updateReviewNote, 0); $('#docReviewed').value = new Date().toLocaleDateString('en-CA'); checkReviewed(); });
 $('#settingsDlg').addEventListener('close', () => { $('#tplMsg').textContent = ''; });
 // mic buttons on the longer guide-detail fields
 for (const id of ['docDesc', 'docSystem', 'docPrereq', 'docNotes']) {
@@ -3885,6 +3945,7 @@ function renderRecs() {
     const star = h('button', { type: 'button', class: `rstar${x.starred ? ' on' : ''}`, title: x.starred ? 'Remove the star' : 'Star this recording', 'aria-label': x.starred ? 'Remove the star' : 'Star this recording', 'aria-pressed': String(!!x.starred),
       onclick: (e) => { e.stopPropagation(); toggleStar(x); } });
     setSvg(star, STAR);
+    { const rs = reviewStatus(x.doc); if (rs.state === 'due' || rs.state === 'never') row.append(h('span', { class: 'rbadge', title: rs.state === 'never' ? 'A review period is set but this guide has no Last reviewed date' : `Review was due ${rs.due}` }, rs.state === 'never' ? 'Not reviewed' : 'Review due')); }
     row.append(star);
     if (active) {
       const del = h('button', { type: 'button', class: 'rdel', title: 'Move to Trash', 'aria-label': 'Move to Trash',
