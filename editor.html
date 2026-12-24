@@ -15,6 +15,7 @@
     </div>
     <button id="libBtn" type="button" class="libbtn" title="Browse, filter and export all your guides">Library</button>
     <div class="sfind"><input id="sideFind" type="text" placeholder="Find a recording" autocomplete="off" aria-label="Find a recording"><kbd id="sideKbd">Ctrl K</kbd></div>
+    <select id="sideFolder" class="sidefolder" aria-label="Show a folder" hidden></select>
     <div class="rtabs" id="recTabs" role="tablist" aria-label="Recordings view">
       <button type="button" role="tab" data-v="all" class="a" aria-selected="true">All</button>
       <button type="button" role="tab" data-v="starred" aria-selected="false">Starred</button>
@@ -552,6 +553,8 @@
       <select id="libTag" aria-label="Tag"></select>
       <select id="libStatus" aria-label="Status"><option value="">Any status</option><option value="starred">Starred</option><option value="due">Review due</option><option value="never">Not reviewed</option><option value="ok">Reviewed, up to date</option></select>
       <button type="button" id="libClear">Clear</button>
+      <select id="libViews" aria-label="Saved views"></select><button type="button" id="libViewSave" title="Save the current search, filters and folder as a view">Save view</button><button type="button" id="libViewDel" class="danger" hidden>Delete view</button>
+      <button type="button" id="libExpAll" title="Select every guide shown and open the export options">Export shown…</button>
     </div>
     <div class="lib-bulk" id="libBulk" hidden>
       <b id="libSelN"></b>
@@ -574,6 +577,7 @@
     <div class="lib-exp" id="libExp" hidden>
       <b>Export selected guides as one zip</b>
       <label><input type="checkbox" id="lxPdf" checked> PDF</label><label><input type="checkbox" id="lxHtml"> Web page</label><label><input type="checkbox" id="lxDocx"> Word</label><label><input type="checkbox" id="lxMd"> Markdown + images</label>
+      <label>Image size <select id="lxSize"><option value="full">Original</option><option value="medium" selected>Medium</option><option value="small">Small</option></select></label>
       <label><input type="checkbox" id="lxIndex" checked> Index page (index.html)</label>
       <button type="button" id="lxGo" class="primary">Build zip</button><button type="button" id="lxCancel">Cancel</button>
       <span id="lxMsg" class="hint"></span>

@@ -850,3 +850,5 @@ a.inl { display: inline !important; width: auto; }
 .lc-tick { opacity: 0; transition: opacity .12s; background: var(--surface); border-radius: 5px; padding: 3px; display: flex; }
 .lib-card:hover .lc-tick, .lib-card:focus-within .lc-tick, .lc-tick:has(:checked) { opacity: 1; }
 @media (max-width: 1380px) { .lib-table th:last-child, .lib-table td:last-child { display: none; } }
+.sidefolder { margin: 0 12px 8px; width: calc(100% - 24px); }
+.sidefolder[hidden] { display: none; }

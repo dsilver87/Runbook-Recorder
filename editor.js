@@ -3198,7 +3198,7 @@ function libFiltered() {
 }
 const libAllFolders = () => [...new Set([...lib.folders, ...lib.rows.map((r) => r.folder).filter(Boolean)].flatMap((f) => f.split('/').map((_, i, a) => a.slice(0, i + 1).join('/'))))].sort((a, b) => a.localeCompare(b));
 const cleanFolder = (v) => String(v || '').split('/').map((p) => p.trim()).filter(Boolean).join('/');
-async function libSaveFolders(list) { lib.folders = [...new Set(list)]; await db.setMeta('folders', lib.folders); }
+async function libSaveFolders(list) { lib.folders = [...new Set(list)]; folderMeta = lib.folders; await db.setMeta('folders', lib.folders); }
 function libRail() {
   const all = libAllFolders(), count = (f) => lib.rows.filter((r) => r.folder === f || r.folder.startsWith(`${f}/`)).length;
   const item = (label, f, n, depth, extra) => {
@@ -3257,12 +3257,13 @@ function libRender() {
         h('div', { class: 'lc-chips' }, h('span', { class: 'chip' }, `${r.steps} steps`), r.mins ? h('span', { class: 'chip' }, fmtMins(r.mins)) : null, ...r.tags.slice(0, 3).map((t) => h('span', { class: 'chip' }, t)), r.rs.state === 'due' || r.rs.state === 'never' ? revPill(r) : null))))));
   } else {
     const th = (k, label) => h('th', { class: `sortable${lib.sort.k === k ? ' on' : ''}`, 'aria-sort': lib.sort.k === k ? (lib.sort.dir > 0 ? 'ascending' : 'descending') : 'none', onclick: () => { lib.sort = { k, dir: lib.sort.k === k ? -lib.sort.dir : 1 }; libSave(); libRender(); } }, label + (lib.sort.k === k ? (lib.sort.dir > 0 ? ' ▲' : ' ▼') : ''));
+    const showTime = rows.some((r) => r.mins);
     const all = h('input', { type: 'checkbox', 'aria-label': 'Select all shown', checked: rows.length && rows.every((r) => lib.sel.has(r.id)), onchange: (e) => { for (const r of rows) e.target.checked ? lib.sel.add(r.id) : lib.sel.delete(r.id); libRender(); } });
     body.replaceChildren(h('table', { class: 'lib-table' },
-      h('thead', {}, h('tr', {}, h('th', {}, all), h('th', {}), th('name', 'Title'), th('folder', 'Folder'), th('system', 'System'), th('owner', 'Owner'), h('th', {}, 'Tags'), th('steps', 'Steps'), th('mins', 'Time'), th('review', 'Review'), th('created', 'Created'))),
+      h('thead', {}, h('tr', {}, h('th', {}, all), h('th', {}), th('name', 'Title'), th('folder', 'Folder'), th('system', 'System'), th('owner', 'Owner'), h('th', {}, 'Tags'), th('steps', 'Steps'), showTime ? th('mins', 'Time') : null, th('review', 'Review'), th('created', 'Created'))),
       h('tbody', {}, ...rows.map((r) => h('tr', { tabindex: '0', draggable: 'true', ondragstart: (e) => { lib.drag = r.id; e.dataTransfer.setData('text/plain', r.name); }, ondragend: () => { lib.drag = null; }, onclick: () => open(r), onkeydown: (e) => { if (e.key === 'Enter') open(r); } },
         h('td', {}, tick(r)), h('td', {}, star(r)), h('td', { class: 'lt-name' }, r.name), h('td', { class: 'hint' }, r.folder), h('td', {}, r.system), h('td', {}, r.owner),
-        h('td', {}, ...r.tags.slice(0, 4).map((t) => h('span', { class: 'chip' }, t))), h('td', {}, String(r.steps)), h('td', {}, r.mins ? fmtMins(r.mins) : ''), h('td', {}, revPill(r)),
+        h('td', {}, ...r.tags.slice(0, 4).map((t) => h('span', { class: 'chip' }, t))), h('td', {}, String(r.steps)), showTime ? h('td', {}, r.mins ? fmtMins(r.mins) : '') : null, h('td', {}, revPill(r)),
         h('td', { class: 'hint' }, r.created ? new Date(r.created).toLocaleDateString('en-CA') : ''))))));
   }
   libBulkUi();
@@ -3307,6 +3308,8 @@ async function libOpen() {
   $('#libDlg').showModal();
   lib.rows = []; libRender();
   await libLoad();
+  libViews = (await db.getMeta('libViews')) || [];
+  libFillViews();
   libFillFilters();
   libRender();
 }
@@ -3357,6 +3360,33 @@ $('#libTrash').addEventListener('click', async () => {
   if (session && list.some((r) => r.id === session.id)) { const next = recLive()[0]; await loadSession(next ? next.id : null); } else renderRecs();
   await libReload();
 });
+$('#libExpAll').addEventListener('click', () => { for (const r of libFiltered()) lib.sel.add(r.id); libRender(); $('#libExp').hidden = false; $('#lxMsg').textContent = ''; });
+let libViews = [];
+function libFillViews() {
+  libViews = (Array.isArray(libViews) ? libViews : []);
+  $('#libViews').replaceChildren(h('option', { value: '' }, libViews.length ? 'Saved views' : 'No saved views'), ...libViews.map((v, i) => h('option', { value: String(i) }, v.name)));
+  $('#libViewDel').hidden = true;
+}
+$('#libViews').addEventListener('change', () => {
+  const v = libViews[Number($('#libViews').value)];
+  $('#libViewDel').hidden = !v;
+  if (!v) return;
+  $('#libQ').value = v.q || '';
+  for (const [id, k] of [['#libSys', 'sys'], ['#libOwner', 'owner'], ['#libTag', 'tag'], ['#libStatus', 'status']]) { const el = $(id); el.value = v[k] || ''; if (el.value !== (v[k] || '')) el.value = ''; }
+  lib.folder = v.folder === undefined ? null : v.folder;
+  libRender();
+});
+$('#libViewSave').addEventListener('click', async () => {
+  const name = (window.prompt('Name this view', '') || '').trim(); if (!name) return;
+  const v = { name, q: $('#libQ').value.trim(), sys: $('#libSys').value, owner: $('#libOwner').value, tag: $('#libTag').value, status: $('#libStatus').value, folder: lib.folder };
+  libViews = [...libViews.filter((x) => x.name !== name), v];
+  await db.setMeta('libViews', libViews); libFillViews();
+  $('#libViews').value = String(libViews.findIndex((x) => x.name === name)); $('#libViewDel').hidden = false;
+});
+$('#libViewDel').addEventListener('click', async () => {
+  const i = Number($('#libViews').value); if (!libViews[i]) return;
+  libViews.splice(i, 1); await db.setMeta('libViews', libViews); libFillViews();
+});
 $('#libExport').addEventListener('click', () => { $('#libExp').hidden = !$('#libExp').hidden; $('#lxMsg').textContent = ''; });
 $('#lxCancel').addEventListener('click', () => { $('#libExp').hidden = true; });
 $('#lxGo').addEventListener('click', async () => {
@@ -3379,9 +3409,9 @@ $('#lxGo').addEventListener('click', async () => {
       const fdir = r.folder ? `${r.folder.split('/').map((p) => slug(p) || 'folder').join('/')}/` : '';
       const entry = { r, base: fdir + base, link: '', d: exDoc() };
       base = fdir + base;
-      if (fm.html) { files.push({ name: `${base}.html`, data: new TextEncoder().encode(await makeHtml()) }); entry.link = entry.link || `${base}.html`; }
+      if (fm.html) { files.push({ name: `${base}.html`, data: new TextEncoder().encode(await makeHtml({ maxW: (DOCX_Q[$('#lxSize').value] || DOCX_Q.medium).maxW, jpeg: (DOCX_Q[$('#lxSize').value] || DOCX_Q.medium).jpeg })) }); entry.link = entry.link || `${base}.html`; }
       if (fm.pdf) { files.push({ name: `${base}.pdf`, data: await bytes(await makePdfBlob()) }); entry.link = entry.link || `${base}.pdf`; }
-      if (fm.docx) { files.push({ name: `${base}.docx`, data: await bytes(await buildDocxBlob(DOCX_Q.medium)) }); entry.link = entry.link || `${base}.docx`; }
+      if (fm.docx) { files.push({ name: `${base}.docx`, data: await bytes(await buildDocxBlob(DOCX_Q[$('#lxSize').value] || DOCX_Q.medium)) }); entry.link = entry.link || `${base}.docx`; }
       if (fm.md) {
         const { md, images } = await buildFiles();
         files.push({ name: `${base}-markdown/${base}.md`, data: new TextEncoder().encode(md) });
@@ -3549,7 +3579,7 @@ async function removeCustomColor(c) {
 }
 
 // ---------- backup / restore (all recordings) ----------
-const META_KEYS = ['tpl', 'exp', 'colors', 'ann', 'dict', 'vid', 'cop', 'snow', 'clickCrop', 'navSteps', 'accents', 'gthemes', 'gtpl', 'folders'];
+const META_KEYS = ['tpl', 'exp', 'colors', 'ann', 'dict', 'vid', 'cop', 'snow', 'clickCrop', 'navSteps', 'accents', 'gthemes', 'gtpl', 'folders', 'libViews'];
 
 // With a session id, writes just that recording (no settings) as a file someone else can restore.
 async function exportBackup(onlyId, handle) {
@@ -4163,6 +4193,19 @@ const RESTORE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 
 let recView = 'all';
 const recLive = () => sessions.filter((x) => !x.trashed);
 const recInView = () => (recView === 'trash' ? sessions.filter((x) => x.trashed) : recView === 'starred' ? recLive().filter((x) => x.starred) : recLive());
+function fillSideFolders() {
+  const el = $('#sideFolder');
+  const all = [...new Set([...folderMeta, ...sessions.filter((x) => !x.trashed).map((x) => x.folder).filter(Boolean)].flatMap((f) => f.split('/').map((_, i, a) => a.slice(0, i + 1).join('/'))))].sort((a, b) => a.localeCompare(b));
+  const sig = all.join('|');
+  el.hidden = !all.length;
+  if (el.dataset.sig === sig) return;
+  const keep = el.value;
+  el.dataset.sig = sig;
+  el.replaceChildren(h('option', { value: '' }, 'All folders'), h('option', { value: '\u0000none' }, 'Unfiled'), ...all.map((f) => h('option', { value: f }, `${'\u2003'.repeat(f.split('/').length - 1)}${f.split('/').pop()}`)));
+  el.value = [...el.options].some((o) => o.value === keep) ? keep : '';
+}
+let folderMeta = [];
+db.getMeta('folders').then((v) => { folderMeta = v || []; renderRecs(); }).catch(() => {});
 function renderRecs() {
   const list = $('#recList');
   if (!list) return;
@@ -4178,7 +4221,9 @@ function renderRecs() {
   $('#recHead').textContent = recView === 'trash' ? 'Trash' : recView === 'starred' ? 'Starred' : 'Recordings';
   $('#recImport').hidden = recView === 'trash';
   $('#recEmpty').hidden = !(recView === 'trash' && trashed);
-  const pool = recInView();
+  fillSideFolders();
+  const sf = $('#sideFolder').value;
+  const pool = recInView().filter((x) => !sf || (sf === '\u0000none' ? !x.folder : x.folder === sf || (x.folder || '').startsWith(`${sf}/`)));
   const shown = pool.filter((x) => !q || `${x.name} ${(x.doc && x.doc.system) || ''} ${(x.doc && x.doc.tags) || ''}`.toLowerCase().includes(q));
   for (const x of shown) {
     if (recView === 'trash') {
@@ -4247,6 +4292,7 @@ $('#recTabs').addEventListener('click', (e) => {
   renderRecs();
 });
 $('#recEmpty').addEventListener('click', () => askDelete(sessions.filter((x) => x.trashed)));
+$('#sideFolder').addEventListener('change', renderRecs);
 $('#sideFind').addEventListener('input', renderRecs);
 $('#sideFind').addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { e.target.value = ''; renderRecs(); e.target.blur(); }
