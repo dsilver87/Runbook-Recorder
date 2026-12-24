@@ -844,3 +844,6 @@ a.inl { display: inline !important; width: auto; }
 .lib-main .lib-body { flex: 1; min-width: 0; }
 @media (max-width: 820px) { .lib-main { flex-direction: column; } .lib-rail { width: auto; max-height: 150px; } }
 .lib-table td:nth-last-child(-n+2) { white-space: nowrap; }
+.lib-rail-f button[hidden], .lib-bulk button[hidden] { display: none; }
+.lib-rail-f:not(:has(button:not([hidden]))) { display: none; }
+.lib-table .lt-name { min-width: 150px; }

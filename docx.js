@@ -169,7 +169,7 @@ export function buildDocx(o) {
     b.push(para(run('Revision history'), { style: 'Heading1' }));
     const W = [1100, 1500, 2000, (th.pageSize === 'letter' ? 9972 : 9638) - 4600];
     const rc = (w, t, head) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${head ? '<w:shd w:val="clear" w:color="auto" w:fill="F6F7FB"/>' : ''}</w:tcPr><w:p><w:pPr><w:spacing w:before="40" w:after="40"/></w:pPr>${run(t, { bold: !!head })}</w:p></w:tc>`;
-    const rr = (cells, head) => `<w:tr>${cells.map((c, k) => rc(W[k], c, head)).join('')}</w:tr>`;
+    const rr = (cells, head) => `<w:tr><w:trPr><w:cantSplit/>${head ? '<w:tblHeader/>' : ''}</w:trPr>${cells.map((c, k) => rc(W[k], c, head)).join('')}</w:tr>`;
     b.push(`<w:tbl><w:tblPr><w:tblW w:w="${W.reduce((a, c) => a + c, 0)}" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/></w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${W.map((w) => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rr(['Version', 'Date', 'Author', 'Change'], true)}${revs.map((r) => rr(r, false)).join('')}</w:tbl>`);
     b.push(para('', { spacing: 'w:before="0" w:after="60"' }));
   }

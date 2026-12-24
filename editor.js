@@ -3180,7 +3180,7 @@ async function libLoad() {
     if (img) { thumb = URL.createObjectURL(img.image); lib.thumbs.push(thumb); }
     rows.push({ id: x.id, rec: x, name: x.name, system: oneLine(d.system), owner: oneLine(d.owner), tags: tagList(d.tags), steps: vis.length,
       folder: x.folder || '', mins: vis.reduce((n, s) => n + minsOf(s), 0), reviewed: d.reviewed || '', rs: reviewStatus(d), created: x.created || 0, starred: !!x.starred, thumb,
-      text: [x.name, d.system, d.owner, d.tags, d.description, ...vis.map((s) => `${s.title} ${s.text}`)].join(' ').toLowerCase() });
+      text: [x.name, x.folder, d.system, d.owner, d.tags, d.description, ...vis.map((s) => `${s.title} ${s.text}`)].join(' ').toLowerCase() });
   }
   lib.rows = rows;
   lib.folders = (await db.getMeta('folders')) || [];
@@ -3362,6 +3362,7 @@ $('#lxCancel').addEventListener('click', () => { $('#libExp').hidden = true; });
 $('#lxGo').addEventListener('click', async () => {
   const fm = { pdf: $('#lxPdf').checked, html: $('#lxHtml').checked, docx: $('#lxDocx').checked, md: $('#lxMd').checked };
   const list = libSel();
+  { const { rec } = await chrome.storage.local.get('rec'); if (rec && rec.active) { $('#lxMsg').textContent = 'Stop recording before exporting from the Library.'; return; } }
   if (!list.length || !(fm.pdf || fm.html || fm.docx || fm.md)) { $('#lxMsg').textContent = 'Choose at least one guide and one format.'; return; }
   const btn = $('#lxGo'); btn.disabled = true;
   const prev = session && session.id;

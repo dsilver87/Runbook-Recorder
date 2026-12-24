@@ -169,7 +169,7 @@ export function buildPdf(guide) {
     const drawRow = (cells, head) => {
       const ls = cells.map((c, k) => wrap(String(c || ''), head ? 'F2' : 'F1', 9.5, cw[k] - 8));
       const rh = Math.max(1, ...ls.map((l) => l.length)) * 13 + 8;
-      if (room() < rh) newPage();
+      if (room() < rh) { newPage(); if (!head) drawRow(hdr, true); }
       if (head) page.ops.push(`0.965 0.969 0.984 rg ${num(M)} ${num(PH - y - rh)} ${num(CW)} ${num(rh)} re f`);
       page.ops.push(`0.87 0.88 0.925 RG 0.6 w ${num(M)} ${num(PH - y - rh)} m ${num(M + CW)} ${num(PH - y - rh)} l S`);
       let x = M;
