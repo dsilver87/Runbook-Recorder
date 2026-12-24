@@ -2829,6 +2829,8 @@ function setExpTab(t) {
   expTab = t;
   for (const b of $('#expTabs').querySelectorAll('button')) { const on = b.dataset.t === t; b.classList.toggle('a', on); b.setAttribute('aria-selected', String(on)); }
   for (const [k, ids] of Object.entries(EXP_TABS)) for (const id of ids) $('#' + id).hidden = k !== t;
+  $('#gtSel').disabled = t === 'cop'; $('#expTheme').classList.toggle('na', t === 'cop');
+  $('#expTheme').title = { doc: 'Fonts, colours, header, footer, logo and cover page of the web page, PDF and Word file', vid: 'Accent colour and logo on the title card', snow: 'Heading colour only', cop: 'Themes do not apply to Copilot text' }[t];
   stopPlay();
   expToken++;
   expOver = readExpOpts();

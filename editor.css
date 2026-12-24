@@ -724,3 +724,7 @@ a.inl { display: inline !important; width: auto; }
 #gtForm.locked { opacity: .55; pointer-events: none; }
 .gtdlg .dlgbtns { margin-top: 12px; display: flex; align-items: center; gap: 8px; }
 .gtdlg .dlgbtns .grow { flex: 1; }
+
+.exp-theme { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text2); }
+.exp-theme select { width: 170px; height: 28px; }
+.exp-theme.na { opacity: .45; }
