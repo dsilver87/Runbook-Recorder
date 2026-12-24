@@ -164,15 +164,32 @@ export function buildDocx(o) {
     b.push(para(run('Document information'), { style: 'Heading1' }));
     det.forEach(([k, v]) => b.push(para(run(`${k}: `, { bold: true }) + run(v), { spacing: 'w:before="0" w:after="20"' })));
   }
+  const revs = o.revisions || [];
+  if (revs.length && th.details !== 'hidden') {
+    b.push(para(run('Revision history'), { style: 'Heading1' }));
+    const W = [1100, 1500, 2000, (th.pageSize === 'letter' ? 9972 : 9638) - 4600];
+    const rc = (w, t, head) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${head ? '<w:shd w:val="clear" w:color="auto" w:fill="F6F7FB"/>' : ''}</w:tcPr><w:p><w:pPr><w:spacing w:before="40" w:after="40"/></w:pPr>${run(t, { bold: !!head })}</w:p></w:tc>`;
+    const rr = (cells, head) => `<w:tr>${cells.map((c, k) => rc(W[k], c, head)).join('')}</w:tr>`;
+    b.push(`<w:tbl><w:tblPr><w:tblW w:w="${W.reduce((a, c) => a + c, 0)}" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/></w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${W.map((w) => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rr(['Version', 'Date', 'Author', 'Change'], true)}${revs.map((r) => rr(r, false)).join('')}</w:tbl>`);
+    b.push(para('', { spacing: 'w:before="0" w:after="60"' }));
+  }
   if (o.description && o.description.trim()) { b.push(para(run('Description'), { style: 'Heading1' })); b.push(md(o.description)); }
   if (o.prerequisites && o.prerequisites.trim()) { b.push(para(run('Prerequisites'), { style: 'Heading1' })); b.push(md(o.prerequisites)); }
   b.push(para(run('Steps'), { style: 'Heading1' }));
   const hasSec = o.steps.some((s) => s.section);
+  const hasDec = o.steps.some((s) => s.decision && s.decision.to);
   o.steps.forEach((s, i) => {
     const t = String(s.title || '').replace(/\s+/g, ' ').trim();
     if (s.section) b.push(para(th.toc ? bm(run(s.section)) : run(s.section), { style: 'Heading2' }));
-    b.push(para(th.toc ? bm(run(`Step ${i + 1}${t ? ': ' + t : ''}`)) : run(`Step ${i + 1}${t ? ': ' + t : ''}`), { style: hasSec ? 'Heading3' : 'Heading2' }));
+    let hd = run(`Step ${i + 1}${t ? ': ' + t : ''}`);
+    if (s.mins) hd += run(`  (${s.mins} min)`, { color: '666666', size: 20 });
+    if (hasDec) hd = `<w:bookmarkStart w:id="${1000 + i}" w:name="_step${i + 1}"/>${hd}<w:bookmarkEnd w:id="${1000 + i}"/>`;
+    b.push(para(th.toc ? bm(hd) : hd, { style: hasSec ? 'Heading3' : 'Heading2' }));
     if (s.text && s.text.trim()) b.push(md(s.text));
+    if (s.decision) {
+      const dc = s.decision, lead = dc.text ? `${dc.text}${dc.to ? ', go to ' : '.'}` : (dc.to ? 'Go to ' : '');
+      b.push(para(run('Decision: ', { bold: true }) + run(lead) + (dc.to ? `<w:hyperlink w:anchor="_step${dc.to}" w:history="1">${run(`Step ${dc.to}`, { color: '0563C1' })}</w:hyperlink>${run('.')}` : ''), { spacing: 'w:before="40" w:after="80"' }));
+    }
     if (s.callout) b.push(callout(s.callout));
     if (s.image) b.push(image(s.image, `Step ${i + 1}`));
     if (s.url) b.push(para(run(`Page: ${s.url}`, { italic: true, color: '666666', size: 18 })));

@@ -70,11 +70,18 @@ function render(o, mode) {
   if (o.prerequisites && o.prerequisites.trim()) out.push(`<h2${hc}>Prerequisites</h2>`, mdToHtml(o.prerequisites));
   out.push(mode === 'page' ? '<h2 class="rule">Steps</h2>' : `<h2${hc}>Steps</h2>`);
   const hasSec = o.steps.some((s) => s.section);
+  const hasDec = o.steps.some((s) => s.decision && s.decision.to);
   o.steps.forEach((s, i) => {
     const t = String(s.title || '').replace(/\s+/g, ' ').trim();
     if (s.section) out.push(`<h3${hc}${tid()}>${esc(s.section)}</h3>`);
-    out.push(`<h${hasSec ? 4 : 3}${hc}${tid()}>Step ${i + 1}${t ? ': ' + esc(t) : ''}</h${hasSec ? 4 : 3}>`);
+    const sid = hasDec && mode === 'page' ? ` id="step${i + 1}"` : '';
+    const tm = s.mins ? ` <small class="mins">(${s.mins} min)</small>` : '';
+    out.push(`<h${hasSec ? 4 : 3}${hc}${tid()}${sid}>Step ${i + 1}${t ? ': ' + esc(t) : ''}${tm}</h${hasSec ? 4 : 3}>`);
     if (s.text && s.text.trim()) out.push(mdToHtml(s.text));
+    if (s.decision) {
+      const dc = s.decision, lead = dc.text ? `${esc(dc.text)}${dc.to ? ', go to ' : '.'}` : (dc.to ? 'Go to ' : '');
+      out.push(`<p class="decision"><strong>Decision:</strong> ${lead}${dc.to ? (mode === 'page' ? `<a href="#step${dc.to}">Step ${dc.to}</a>.` : `Step ${dc.to}.`) : ''}</p>`);
+    }
     if (s.callout) out.push(calloutHtml(s.callout, mode));
     if (s.image) {
       const style = mode === 'page' ? '' : ' style="max-width:100%;height:auto;border:1px solid #ccc;"';
@@ -102,6 +109,8 @@ p{margin:8px 0}ul,ol{padding-left:22px}
 code{padding:1px 5px;background:#e9ecf4;border-radius:4px;font:13px ui-monospace,Menlo,monospace}
 img{max-width:100%;height:auto;border:1px solid #cfd4e0;border-radius:4px}
 .meta{padding:10px 14px;background:#f3f5fa;border-radius:8px;font-size:14px}
+table.rev{border-collapse:collapse;width:100%;font-size:14px}table.rev td,table.rev th{border-bottom:1px solid #dde1ec;padding:7px 10px;text-align:left;vertical-align:top}table.rev th{background:#f6f7fb}
+.mins{color:#6b7280;font-weight:400}.decision{background:#f6f7fb;border-left:4px solid #6b7280;padding:6px 12px;border-radius:4px}
 .callout{margin:10px 0;padding:8px 14px;border-left:4px solid;border-radius:4px}
 .callout strong{display:block;margin-bottom:2px}
 .callout.info{background:#deebff;border-color:#0065ff}.callout.info strong{color:#0747a6}
@@ -117,8 +126,10 @@ export function buildPageHtml(o) {
   const det = (o.details || []).filter(([, v]) => v && String(v).trim());
   const dm = o.theme && o.theme.details;
   const meta = !det.length || dm === 'hidden' ? '' : dm === 'table' ? `<h2>Document information</h2><table class="info">${det.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : `<h2>Document information</h2><p class="meta">${det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>')}</p>`;
+  const rv = (o.revisions || []).filter((r) => r.some(Boolean));
+  const revHtml = rv.length && dm !== 'hidden' ? `<h2>Revision history</h2><table class="rev"><tr><th>Version</th><th>Date</th><th>Author</th><th>Change</th></tr>${rv.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>` : '';
   const body = render({ ...o, includeTitle: false, details: [] }, 'page');
   const th = themeHtml(o.theme, o.themeCtx || { title: o.title }, esc);
   const title = th.cover ? '' : `<h1>${esc(o.title)}</h1>`;
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.title)}</title><style>${PAGE_CSS}${themeCss(o.theme)}</style></head>\n<body><main>\n${th.head}${th.cover}${title}\n${meta}\n${body}\n</main></body></html>\n`;
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.title)}</title><style>${PAGE_CSS}${themeCss(o.theme)}</style></head>\n<body><main>\n${th.head}${th.cover}${title}\n${meta}${revHtml}\n${body}\n</main></body></html>\n`;
 }

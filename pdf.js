@@ -161,6 +161,25 @@ export function buildPdf(guide) {
     gap(8);
     if (th.coverOn) newPage();
   }
+  const revs = guide.revisions || [];
+  const revTable = () => {
+    gap(4); block('Revision history', { font: 'F2', size: 13 * K, color: HEAD }); gap(2);
+    const cw = [60, 70, 100, CW - 230 - 8];
+    const hdr = ['Version', 'Date', 'Author', 'Change'];
+    const drawRow = (cells, head) => {
+      const ls = cells.map((c, k) => wrap(String(c || ''), head ? 'F2' : 'F1', 9.5, cw[k] - 8));
+      const rh = Math.max(1, ...ls.map((l) => l.length)) * 13 + 8;
+      if (room() < rh) newPage();
+      if (head) page.ops.push(`0.965 0.969 0.984 rg ${num(M)} ${num(PH - y - rh)} ${num(CW)} ${num(rh)} re f`);
+      page.ops.push(`0.87 0.88 0.925 RG 0.6 w ${num(M)} ${num(PH - y - rh)} m ${num(M + CW)} ${num(PH - y - rh)} l S`);
+      let x = M;
+      ls.forEach((l, k) => { l.forEach((t, n) => { if (t) text(t, x + 4, head ? 'F2' : 'F1', 9.5, head ? SEC : INK, y + 4 + 9.5 + n * 13); }); x += cw[k]; });
+      y += rh;
+    };
+    drawRow(hdr, true);
+    for (const r of revs) drawRow(r, false);
+    gap(8);
+  };
   const info = (guide.details || []).filter(([, v]) => v);
   if (info.length && th.details !== 'hidden') {
     gap(4);
@@ -181,6 +200,7 @@ export function buildPdf(guide) {
     } else for (const [k, v] of info) block(`${k}: ${v}`, { size: 10.5, color: GREY });
     gap(6);
   }
+  if (revs.length && th.details !== 'hidden') revTable();
   if (guide.description && guide.description.trim()) {
     gap(4);
     block('Description', { font: 'F2', size: 13 * K, color: HEAD });
@@ -219,7 +239,7 @@ export function buildPdf(guide) {
     if (th.toc && room() < 40) newPage();
     marks.push({ label: `Step ${i + 1}${t ? ': ' + t : ''}`, level: s.section ? 1 : 0, page });
     gap(8);
-    block(`Step ${i + 1}${t ? ': ' + t : ''}`, { font: 'F2', size: (s.section ? 12.5 : 14) * K, color: HEAD });
+    block(`Step ${i + 1}${t ? ': ' + t : ''}${s.mins ? `  (${s.mins} min)` : ''}`, { font: 'F2', size: (s.section ? 12.5 : 14) * K, color: HEAD });
     gap(3);
     if (s.text && s.text.trim()) { md(s.text); gap(4); }
     if (co) {
@@ -231,6 +251,7 @@ export function buildPdf(guide) {
       coLines.forEach((l, k) => { if (l) text(l, M + 13, 'F1', 10, INK, top + 8 + 13 + 10 + k * 13.8 - 2); });
       y += coH + 8;
     }
+    if (s.decision) { gap(2); block(`Decision: ${s.decision.text}${s.decision.text && s.decision.to ? ', ' : ''}${s.decision.to ? `${s.decision.text ? 'go' : 'Go'} to Step ${s.decision.to}` : ''}.`, { font: 'F2', size: 10.5, color: HEAD }); gap(4); }
     if (img) {
       if (room() < ih + 2) newPage();
       let idx = images.indexOf(img);

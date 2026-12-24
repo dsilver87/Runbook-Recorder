@@ -167,6 +167,8 @@ function normalise(s) {
   s.title = s.title || '';
   s.calloutType = CALLOUTS[calloutKey(s.calloutType)] ? calloutKey(s.calloutType) : '';
   s.calloutText = s.calloutText || '';
+  s.minutes = Number(s.minutes) > 0 ? Math.round(Number(s.minutes)) : 0;
+  s.decision = s.decision && typeof s.decision === 'object' ? { text: String(s.decision.text || ''), to: s.decision.to || '' } : null;
   return s;
 }
 
@@ -192,11 +194,50 @@ function exportSteps() {
 const visNo = (step) => (step.hidden ? 0 : steps.filter((s) => !s.hidden).indexOf(step) + 1);
 const stepLabel = (s) => (s.hidden ? 'Step (hidden)' : `Step ${visNo(s)}`);
 const sectionOf = (s) => (typeof s.section === 'string' && s.section.trim() ? oneLineSimple(s.section) : '');
+// time estimates, decision branches and the revision table travel to every export
+const minsOf = (s) => (Number(s.minutes) > 0 ? Math.round(Number(s.minutes)) : 0);
+const fmtMins = (n) => (n >= 60 ? `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ''}` : `${n} min`);
+function decisionOf(s) {
+  const d = s.decision;
+  if (!d || (!String(d.text || '').trim() && !d.to)) return null;
+  const idx = exportSteps().findIndex((x) => x.id === d.to);
+  return { text: oneLineSimple(d.text || ''), to: idx >= 0 ? idx + 1 : 0 };
+}
+const decisionText = (dc) => `${dc.text}${dc.text && dc.to ? ', ' : ''}${dc.to ? `${dc.text ? 'go' : 'Go'} to Step ${dc.to}` : ''}.`;
+const stepExtras = (s) => ({ mins: minsOf(s), decision: decisionOf(s), id: s.id });
+function detailsOf(d, withTags = true) {
+  const tot = exportSteps().reduce((n, s) => n + minsOf(s), 0);
+  return [['System', oneLine(d.system)], ['Owner', oneLine(d.owner)], ...(withTags ? [['Tags', tagList(d.tags).join(', ')]] : []), ['Estimated time', tot ? fmtMins(tot) : ''], ['Last reviewed', d.reviewed || '']];
+}
+const revisionsOf = (d) => (Array.isArray(d.revisions) ? d.revisions : []).map((r) => [oneLine(r.v), oneLine(r.date), oneLine(r.author), oneLine(r.change)]).filter((r) => r.some(Boolean));
+// Mermaid flowchart of the guide: sections as groups, steps in order, decision steps branch
+function buildMermaid() {
+  const list = exportSteps();
+  const q = (t) => String(t || '').replace(/"/g, '#quot;').replace(/\s+/g, ' ').trim();
+  const lines = ['flowchart TD', '  Start([Start])'];
+  let open = null, secN = 0;
+  const close = () => { if (open) { lines.push('  end'); open = null; } };
+  list.forEach((s, i) => {
+    const sec = sectionOf(s);
+    if (sec) { close(); open = `sec${++secN}`; lines.push(`  subgraph ${open}["${q(sec)}"]`); }
+    const t = q(oneLine(s.title)).slice(0, 60) || 'Step';
+    const dc = decisionOf(s);
+    lines.push(dc ? `    S${i + 1}{"${i + 1}. ${t}"}` : `    S${i + 1}["${i + 1}. ${t}"]`);
+  });
+  close();
+  lines.push(list.length ? '  Start --> S1' : '  Start --> End([End])');
+  list.forEach((s, i) => {
+    const dc = decisionOf(s), next = i + 1 < list.length ? `S${i + 2}` : 'End([End])';
+    if (dc && dc.to) { lines.push(`  S${i + 1} -->|"${q(dc.text) || 'yes'}"| S${dc.to}`); lines.push(`  S${i + 1} -->|otherwise| ${next}`); }
+    else lines.push(`  S${i + 1} --> ${next}`);
+  });
+  return lines.join('\n') + '\n';
+}
 const oneLineSimple = (t) => String(t || '').replace(/\s+/g, ' ').trim();
 
 // ---------- markdown ----------
 // Export options (global): image link style, image folder, file-name prefix, YAML front matter.
-let exp = { linkStyle: 'md', imageDir: 'images', prefix: false, frontmatter: false, maxWidth: 0, border: false, shadow: false, pdf: false, callouts: 'obsidian', noUrls: false };
+let exp = { linkStyle: 'md', imageDir: 'images', prefix: false, frontmatter: false, flow: false, maxWidth: 0, border: false, shadow: false, pdf: false, callouts: 'obsidian', noUrls: false };
 const safeDir = (v) => String(v || '').trim().replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '');
 const imgFile = (i) => `${exp.prefix ? (slug(session.name) || 'guide') + '-' : ''}step-${pad(i + 1)}.png`;
 const imgPath = (i) => { const d = safeDir(exp.imageDir); return (d ? d + '/' : '') + imgFile(i); };
@@ -223,20 +264,24 @@ function buildMarkdown(sess, list) {
   const tg = tagList(d.tags);
   if (tg.length) head.push(`**Tags:** ${tg.join(', ')}`);
   if (d.reviewed) head.push(`**Last reviewed:** ${d.reviewed}`);
+  { const tot = list.reduce((n, s) => n + minsOf(s), 0); if (tot) head.push(`**Estimated time:** ${fmtMins(tot)}`); }
   if (head.length) out.push('## Document information', '', ...head.map((l) => l + '  '), '');
+  { const rv = revisionsOf(d); if (rv.length) out.push('## Revision history', '', '| Version | Date | Author | Change |', '| --- | --- | --- | --- |', ...rv.map((x) => `| ${x.map((c) => c.replace(/\|/g, '/')).join(' | ')} |`), ''); }
+  if (exp.flow && list.length) out.push('## Flow', '', '```mermaid', buildMermaid().trimEnd(), '```', '');
   if (d.description && d.description.trim()) out.push('## Description', '', d.description.trim(), '');
   if (d.prerequisites && d.prerequisites.trim()) out.push('## Prerequisites', '', d.prerequisites.trim(), '');
   const hasSec = list.some((s) => sectionOf(s));
   list.forEach((s, i) => {
     const t = oneLine(s.title);
     if (sectionOf(s)) out.push(`## ${sectionOf(s)}`, '');
-    out.push(`${hasSec ? '###' : '##'} Step ${i + 1}${t ? `: ${t}` : ''}`, '');
+    out.push(`${hasSec ? '###' : '##'} Step ${i + 1}${t ? `: ${t}` : ''}${minsOf(s) ? ` (${minsOf(s)} min)` : ''}`, '');
     if (s.text.trim()) out.push(s.text.trim(), '');
     const co = calloutOf(s);
     if (co) {
       if (exp.callouts === 'plain') out.push(`> **${co.label}:** ${co.text.replace(/\n+/g, ' ')}`, '');
       else out.push(`> [!${s.calloutType}]`, ...co.text.split('\n').map((l) => `> ${l}`), '');
     }
+    { const dc = decisionOf(s); if (dc) out.push(`> **Decision:** ${decisionText(dc)}`, ''); }
     if (s.image) out.push(exp.linkStyle === 'wiki' ? `![[${imgFile(i)}]]` : `![Step ${i + 1}](${imgPath(i)})`, '');
     if (s.includeUrl && s.url) out.push(`> URL: ${s.url}`, '');
   });
@@ -472,13 +517,28 @@ function buildCard(step) {
   coWrap.hidden = !step.calloutType;
   const coRow = h('div', { class: `callout-row ${step.calloutType}` }, coSel, coWrap);
   autosizeSoon(coTa);
+  const minIn = h('input', { type: 'number', min: 0, max: 600, step: 1, value: step.minutes || '', placeholder: '–', title: 'Estimated minutes for this step (added up in the document information)',
+    oninput: () => { step.minutes = Math.max(0, Math.round(Number(minIn.value) || 0)); saveSoon(step); updateMd(); } });
+  const decTxt = h('input', { type: 'text', class: 'dec-text', placeholder: 'e.g. If the user already exists', value: step.decision ? step.decision.text : '',
+    oninput: () => { step.decision = { text: decTxt.value, to: step.decision ? step.decision.to : '' }; if (!decTxt.value && !step.decision.to) step.decision = null; saveSoon(step); updateMd(); } });
+  const decSel = h('select', { title: 'Which step to go to when the condition is true',
+    onchange: () => { const to = decSel.value ? Number(decSel.value) : ''; step.decision = { text: decTxt.value, to }; if (!decTxt.value && !to) step.decision = null; saveSoon(step); updateMd(); } },
+    h('option', { value: '' }, 'no jump'));
+  const fillDecSel = () => {
+    const keep = step.decision && step.decision.to;
+    decSel.replaceChildren(h('option', { value: '' }, 'no jump'), ...steps.filter((x) => !x.hidden && x.id !== step.id).map((x) => h('option', { value: x.id }, `go to ${stepLabel(x)}${x.title ? ': ' + String(x.title).slice(0, 28) : ''}`)));
+    decSel.value = keep ? String(keep) : '';
+  };
+  fillDecSel();
+  decSel.addEventListener('focus', fillDecSel);
+  const extraRow = h('div', { class: 'extra-row' }, h('span', { class: 'dec-lab' }, 'Time'), minIn, h('span', {}, 'min'), h('span', { class: 'dec-lab' }, 'Decision'), decTxt, decSel);
   const secIn = h('input', { type: 'text', class: 'secin', placeholder: 'Section heading, e.g. Create the account', value: step.section || '',
     oninput: () => { step.section = secIn.value; saveSoon(step); updateMd(); } });
   const secRow = h('div', { class: 'secrow' }, h('span', { class: 'seclabel' }, 'Section'), secIn,
     h('button', { title: 'Remove this section heading (the steps stay)', onclick: () => { step.section = null; secIn.value = ''; secRow.hidden = true; saveSoon(step); updateMd(); commit('Remove section'); } }, 'Remove'));
   secRow.hidden = step.section == null;
   card.classList.toggle('is-hidden', !!step.hidden);
-  card.append(head, secRow, titleRow, taRow, coRow, narrBox);
+  card.append(head, secRow, titleRow, taRow, coRow, extraRow, narrBox);
   autosizeSoon(ta);
 
   if (step.image) buildImageUi(card, step);
@@ -1403,7 +1463,7 @@ let applying = false;
 const blobIds = new WeakMap();
 let blobSeq = 0;
 const bid = (b) => { if (!b) return 0; if (!blobIds.has(b)) blobIds.set(b, ++blobSeq); return blobIds.get(b); };
-const stepSig = (s) => JSON.stringify([s.id, s.order, s.section, s.hidden, s.title, s.text, s.calloutType || '', s.calloutText || '', s.narration || '', s.audioMs || 0,
+const stepSig = (s) => JSON.stringify([s.id, s.order, s.section, s.hidden, s.title, s.text, s.calloutType || '', s.calloutText || '', s.minutes || 0, JSON.stringify(s.decision || null), s.narration || '', s.audioMs || 0,
   bid(s.image), bid(s.audio), s.includeUrl, s.url, s.showMarker, s.rev || 0, s.redactions, s.crop, s.annotations, s.point, s.rect]);
 const sigOf = (list) => list.map(stepSig).join('|');
 // Snapshots share the image and audio blobs with the live steps (blobs are immutable), so they cost almost nothing to take.
@@ -1766,7 +1826,7 @@ function exportIssues() {
   return out;
 }
 {
-  const ids = ['#saveBtn', '#expSave', '#expCopyMd', '#expCopyRich', '#expHtml', '#expPdf', '#expDocx', '#expZip', '#vidGo', '#snowCopy', '#snowFile', '#copCopy', '#copFile', '#copImgs'];
+  const ids = ['#saveBtn', '#expSave', '#expCopyMd', '#expCopyFlow', '#expFlow', '#expCopyRich', '#expHtml', '#expPdf', '#expDocx', '#expZip', '#vidGo', '#snowCopy', '#snowFile', '#copCopy', '#copFile', '#copImgs'];
   let bypass = false, pending = null;
   const goTo = (step) => {
     $('#checkDlg').close();
@@ -2115,13 +2175,13 @@ async function makePdfBlob() {
       image = { bytes: new Uint8Array(await blob.arrayBuffer()), w: flat.width, h: flat.height };
     }
     const co = calloutOf(s);
-    pdfSteps.push({ section: sectionOf(s), title: s.title, text: s.text, url: s.includeUrl ? s.url : '', image, callout: co ? { label: co.label, text: co.text, rgb: co.rgb, bgRgb: co.bgRgb } : null });
+    pdfSteps.push({ ...stepExtras(s), section: sectionOf(s), title: s.title, text: s.text, url: s.includeUrl ? s.url : '', image, callout: co ? { label: co.label, text: co.text, rgb: co.rgb, bgRgb: co.bgRgb } : null });
   }
   const to = await themeOpts('jpeg');
   return buildPdf({
     ...to,
     title: session.name,
-    details: [['System', oneLine(d.system)], ['Owner', oneLine(d.owner)], ['Tags', tagList(d.tags).join(', ')], ['Last reviewed', d.reviewed || '']],
+    details: detailsOf(d), revisions: revisionsOf(d),
     description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: pdfSteps,
   });
 }
@@ -2194,13 +2254,13 @@ async function buildDocxBlob(q) {
         // Word sizes pictures at 96 dpi, so report the on-page size, not the pixel size
         image = { ext: q.jpeg ? 'jpg' : 'png', bytes: new Uint8Array(await blob.arrayBuffer()), w: Math.min(c.width, 640), h: Math.round(c.height * Math.min(1, 640 / c.width)) };
       }
-      list.push({ section: sectionOf(s), title: s.title, text: s.text, url: s.includeUrl ? s.url : '', image, callout: calloutOf(s) });
+      list.push({ ...stepExtras(s), section: sectionOf(s), title: s.title, text: s.text, url: s.includeUrl ? s.url : '', image, callout: calloutOf(s) });
     }
     const to = await themeOpts('png');
     const blob = buildDocx({
       ...to,
       title: session.name,
-      details: [['System', oneLine(d.system)], ['Owner', oneLine(d.owner)], ['Tags', tagList(d.tags).join(', ')], ['Last reviewed', d.reviewed || '']],
+      details: detailsOf(d), revisions: revisionsOf(d),
       description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
     });
     return blob;
@@ -2231,12 +2291,12 @@ async function makeHtml({ maxW = 1400, jpeg = false, cache = null } = {}) {
         if (key) cache.set(key, image);
       }
     }
-    list.push({ section: sectionOf(s), title: s.title, text: s.text, url: s.includeUrl ? s.url : '', image, callout: calloutOf(s) });
+    list.push({ ...stepExtras(s), section: sectionOf(s), title: s.title, text: s.text, url: s.includeUrl ? s.url : '', image, callout: calloutOf(s) });
   }
   return buildPageHtml({
     theme: curTheme(), themeCtx: themeCtx(),
     title: session.name,
-    details: [['System', oneLine(d.system)], ['Owner', oneLine(d.owner)], ['Tags', tagList(d.tags).join(', ')], ['Last reviewed', d.reviewed || '']],
+    details: detailsOf(d), revisions: revisionsOf(d),
     description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
   });
 }
@@ -2494,12 +2554,12 @@ async function snowHtml() {
       const src64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
       image = { src: src64, w: c.width, h: c.height };
     }
-    list.push({ section: sectionOf(s), title: s.title, text: s.text, url: snow.url && s.includeUrl ? s.url : '', image, callout: calloutOf(s) });
+    list.push({ ...stepExtras(s), section: sectionOf(s), title: s.title, text: s.text, url: snow.url && s.includeUrl ? s.url : '', image, callout: calloutOf(s) });
   }
   return buildSnowHtml({
     theme: curTheme(), themeCtx: themeCtx(),
     title: session.name, includeTitle: snow.title,
-    details: [['System', oneLine(d.system)], ['Owner', oneLine(d.owner)], ['Last reviewed', d.reviewed || '']],
+    details: detailsOf(d, false),
     description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
   });
 }
@@ -2940,6 +3000,25 @@ $('#expCopyMd').addEventListener('click', async () => {
     setStatus('Markdown copied (text only). To keep the screenshots, use Save to folder, Markdown + images (.zip), or Copy > Formatted, with screenshots.');
   } catch (e) { setStatus(`Could not copy: ${e.message}`); }
 });
+$('#expCopyFlow').addEventListener('click', async () => {
+  if (!session) return;
+  flushDirty();
+  expOver = readExpOpts();
+  try {
+    await navigator.clipboard.writeText('```mermaid\n' + buildMermaid() + '```\n');
+    setStatus('Flow diagram copied as a Mermaid code block. Paste it into Obsidian, GitHub, Confluence (Mermaid macro) or Loop.');
+  } catch (e) { setStatus(`Could not copy: ${e.message}`); }
+});
+$('#expFlow').addEventListener('click', () => {
+  if (!session) return;
+  flushDirty();
+  expOver = readExpOpts();
+  const url = URL.createObjectURL(new Blob([buildMermaid()], { type: 'text/plain' }));
+  const a = h('a', { href: url, download: `${slug(session.name) || 'guide'}.mmd` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  setStatus('Flow diagram saved (.mmd). Mermaid Live Editor, Obsidian and GitHub can open it.');
+});
 $('#expCopyRich').addEventListener('click', async () => {
   if (!session) return;
   flushDirty();
@@ -3109,7 +3188,7 @@ async function removeCustomColor(c) {
 }
 
 // ---------- backup / restore (all recordings) ----------
-const META_KEYS = ['tpl', 'exp', 'colors', 'ann', 'dict', 'vid', 'cop', 'snow', 'clickCrop', 'navSteps', 'accents', 'gthemes'];
+const META_KEYS = ['tpl', 'exp', 'colors', 'ann', 'dict', 'vid', 'cop', 'snow', 'clickCrop', 'navSteps', 'accents', 'gthemes', 'gtpl'];
 
 // With a session id, writes just that recording (no settings) as a file someone else can restore.
 async function exportBackup(onlyId, handle) {
@@ -3192,7 +3271,7 @@ async function importBackup(file, parsed) {
   // themes that came with the file: add the ones missing here (same id means the same theme, so the local copy wins)
   {
     const inc = [...(Array.isArray(data.themes) ? data.themes : []), ...((data.meta && data.meta.gthemes && data.meta.gthemes.list) || [])];
-    await loadThemes();
+    await loadThemes(); await loadTpls();
     let any = false;
     for (const t of inc) if (t && t.id && !themeById(t.id)) { gthemes.list.push({ ...cleanTheme(t), id: String(t.id), builtin: false }); any = true; }
     if (any) { await saveThemes(); fillThemeSelects(); }
@@ -3298,6 +3377,7 @@ async function ensureDoc() {
 function fillGuideSettings() {
   const d = session.doc || {};
   for (const [id, key] of Object.entries(DOC_FIELDS)) $('#' + id).value = d[key] || '';
+  fillRevRows(d.revisions || []);
   $('#docReviewed').classList.remove('bad');
 }
 
@@ -3424,6 +3504,7 @@ async function fillAppSettings() {
   $('#expDir').value = exp.imageDir;
   $('#expPrefix').checked = exp.prefix;
   $('#expFront').checked = exp.frontmatter;
+  $('#expFlowOn').checked = !!exp.flow;
   $('#expMax').value = exp.maxWidth || '';
   $('#expBorder').checked = !!exp.border;
   $('#expShadow').checked = !!exp.shadow;
@@ -3482,12 +3563,118 @@ $('#tplLoad').addEventListener('click', async () => {
   $('#tplMsg').textContent = 'Template loaded into this guide.';
   saveGuideDetails();
 });
+// ---------- named guide templates ----------
+const TPL_KEYS = ['description', 'system', 'prerequisites', 'tags', 'owner', 'notes'];
+let gtpl = [];
+const cleanTpl = (t) => ({ id: String((t && t.id) || 'tpl' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)), name: String((t && t.name) || 'Template').slice(0, 60),
+  doc: Object.fromEntries(TPL_KEYS.map((k) => [k, String(((t && t.doc) || {})[k] || '').slice(0, 20000)])), themeId: String((t && t.themeId) || ''),
+  revisions: Array.isArray(t && t.revisions) ? t.revisions.slice(0, 50).map((r) => ({ v: String(r.v || ''), date: String(r.date || ''), author: String(r.author || ''), change: String(r.change || '') })) : [] });
+async function loadTpls() { const v = await db.getMeta('gtpl'); gtpl = Array.isArray(v) ? v.map(cleanTpl) : []; fillTplSel(); }
+const saveTpls = () => db.setMeta('gtpl', gtpl);
+function fillTplSel(sel) {
+  const el = $('#tplSel');
+  const keep = sel || el.value;
+  el.replaceChildren(h('option', { value: '' }, gtpl.length ? 'Choose a template…' : 'No templates yet'), ...gtpl.map((t) => h('option', { value: t.id }, t.name)));
+  el.value = gtpl.some((t) => t.id === keep) ? keep : '';
+}
+const tplMsg = (m) => { $('#tplMsg2').textContent = m; };
+$('#tplNew').addEventListener('click', async () => {
+  const name = $('#tplName').value.trim();
+  if (!name) { tplMsg('Type a template name first.'); $('#tplName').focus(); return; }
+  const doc = Object.fromEntries(TPL_KEYS.map((k) => [k, $('#' + Object.keys(DOC_FIELDS).find((i) => DOC_FIELDS[i] === k)).value]));
+  const prev = gtpl.find((t) => t.name.toLowerCase() === name.toLowerCase());
+  const t = cleanTpl({ id: prev && prev.id, name, doc, themeId: session && session.themeId, revisions: readRevRows() });
+  gtpl = prev ? gtpl.map((x) => (x === prev ? t : x)) : [...gtpl, t];
+  await saveTpls();
+  fillTplSel(t.id);
+  $('#tplName').value = '';
+  tplMsg(prev ? 'Template updated.' : 'Template saved.');
+});
+$('#tplApply').addEventListener('click', async () => {
+  const t = gtpl.find((x) => x.id === $('#tplSel').value);
+  if (!t) { tplMsg('Choose a template first.'); return; }
+  for (const [id, key] of Object.entries(DOC_FIELDS)) if (TPL_KEYS.includes(key) && t.doc[key]) $('#' + id).value = t.doc[key];
+  if (t.revisions.length) fillRevRows(t.revisions);
+  if (t.themeId && themeById(t.themeId) && session) { session.themeId = t.themeId; await db.putSession(session); fillThemeSelects(); }
+  await saveGuideDetails();
+  tplMsg(`Applied "${t.name}". Fields it leaves blank keep their current text.`);
+});
+$('#tplDel').addEventListener('click', async () => {
+  const t = gtpl.find((x) => x.id === $('#tplSel').value);
+  if (!t) { tplMsg('Choose a template first.'); return; }
+  gtpl = gtpl.filter((x) => x !== t);
+  await saveTpls();
+  fillTplSel('');
+  tplMsg(`Deleted "${t.name}".`);
+});
+$('#tplExp').addEventListener('click', () => {
+  const t = gtpl.find((x) => x.id === $('#tplSel').value);
+  const payload = t ? { runbookTemplate: 1, ...t } : { runbookTemplates: 1, list: gtpl };
+  if (!t && !gtpl.length) { tplMsg('Nothing to export yet.'); return; }
+  const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' }));
+  const a = h('a', { href: url, download: t ? `${slug(t.name) || 'template'}.template.json` : 'templates.json' });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  tplMsg(t ? 'Exported the selected template.' : 'Exported all templates.');
+});
+$('#tplImp').addEventListener('click', () => $('#tplFile').click());
+$('#tplFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    const incoming = j.runbookTemplate ? [j] : j.runbookTemplates && Array.isArray(j.list) ? j.list : null;
+    if (!incoming) throw new Error('not a Runbook Recorder template file');
+    let n = 0;
+    for (const raw of incoming.slice(0, 50)) {
+      const t = cleanTpl(raw);
+      if (gtpl.some((x) => x.id === t.id)) t.id = cleanTpl({}).id;
+      gtpl.push(t); n++;
+    }
+    await saveTpls();
+    fillTplSel();
+    tplMsg(`Imported ${n} template${n === 1 ? '' : 's'}.`);
+  } catch (err) { tplMsg(`Could not import: ${err.message}`); }
+});
+
+function fillRevRows(rows) {
+  const box = $('#revRows');
+  box.replaceChildren();
+  rows.forEach((r) => addRevRow(r));
+}
+function addRevRow(r = {}) {
+  const ch = (k, ph, cls) => h('input', { type: 'text', 'data-k': k, placeholder: ph, value: r[k] || '', class: cls || '', maxlength: k === 'change' ? 300 : 60 });
+  const row = h('div', { class: 'rev-row' }, ch('v', '1.0'), ch('date', 'yyyy-mm-dd'), ch('author', 'Author'),
+    h('button', { type: 'button', class: 'ico danger', title: 'Remove this revision', 'aria-label': 'Remove revision', onclick: () => { row.remove(); saveGuideDetails(); } }, '✕'),
+    ch('change', 'What changed', 'rev-ch'));
+  row.addEventListener('input', () => saveGuideDetailsSoon());
+  $('#revRows').append(row);
+  return row;
+}
+function readRevRows() {
+  return [...document.querySelectorAll('#revRows .rev-row')].map((row) => {
+    const o = {};
+    row.querySelectorAll('input[data-k]').forEach((i) => { o[i.dataset.k] = i.value.trim(); });
+    return o;
+  }).filter((o) => o.v || o.date || o.author || o.change);
+}
+let revTimer = null;
+function saveGuideDetailsSoon() { clearTimeout(revTimer); revTimer = setTimeout(saveGuideDetails, 600); }
+$('#revAdd').addEventListener('click', () => {
+  const rows = $('#revRows').children.length, last = readRevRows().slice(-1)[0];
+  const next = last && /^\d+(\.\d+)*$/.test(last.v) ? last.v.replace(/(\d+)$/, (m) => String(Number(m) + 1)) : '1.0';
+  const row = addRevRow({ v: rows ? next : '1.0', date: new Date().toLocaleDateString('en-CA'), author: (session && session.doc && session.doc.owner) || '' });
+  row.querySelector('[data-k=change]').focus();
+});
 async function saveGuideDetails() {
   const sess = session;
   if (!sess) return;
   const doc = { ...(sess.doc || {}) };
   for (const [id, key] of Object.entries(DOC_FIELDS)) doc[key] = $('#' + id).value;
   doc.reviewed = checkReviewed() || '';
+  doc.revisions = readRevRows();
+  if (!doc.revisions.length) delete doc.revisions;
   if (JSON.stringify(doc) === JSON.stringify(sess.doc || {})) return;
   sess.doc = doc;
   await db.putSession(sess);
@@ -3512,7 +3699,7 @@ $('#appGo').addEventListener('click', async (e) => {
   if (window.RRTheme) { window.RRTheme.setAccent(accentPick, secPick); accentSaved = accentPick; secSaved = secPick; }
   await db.setMeta('accents', savedPairs); // before close, or the close handler would undo it
   $('#appDlg').close();
-  exp = { linkStyle: $('#expStyle').value, imageDir: $('#expDir').value.trim(), prefix: $('#expPrefix').checked, frontmatter: $('#expFront').checked,
+  exp = { linkStyle: $('#expStyle').value, imageDir: $('#expDir').value.trim(), prefix: $('#expPrefix').checked, frontmatter: $('#expFront').checked, flow: $('#expFlowOn').checked,
     maxWidth: Math.max(0, Math.round(Number($('#expMax').value) || 0)), border: $('#expBorder').checked, shadow: $('#expShadow').checked, pdf: $('#expPdfSave').checked, callouts: $('#expCallout').value, noUrls: $('#expNoUrls').checked };
   const { narr } = await chrome.storage.local.get('narr');
   await chrome.storage.local.set({ narr: { on: false, transcribe: false, ...(narr || {}), lead: Math.min(10, Math.max(0, Number($('#narrLead').value) || 0)), transcribe: $('#narrTranscribe').checked } });
@@ -3939,7 +4126,7 @@ const folderApi = typeof window.showDirectoryPicker === 'function';
   dirHandle = (await db.getMeta('dir')) || null;
   autoSaveOn = (await db.getMeta('autosave')) !== false;
   customColors = (await db.getMeta('colors')) || [];
-  await loadThemes(); fillThemeSelects();
+  await loadThemes(); await loadTpls(); fillThemeSelects();
   exp = { ...exp, ...((await db.getMeta('exp')) || {}) };
   setDictation({ ...getDictation(), ...((await db.getMeta('dict')) || {}) });
   vid = { ...vid, ...((await db.getMeta('vid')) || {}) };

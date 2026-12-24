@@ -365,6 +365,7 @@
         <button type="button" id="expCopyBtn" aria-haspopup="true" aria-expanded="false">Copy ▾</button>
         <div class="ddmenu up" hidden>
           <button type="button" id="expCopyMd"><b>Markdown (text only)</b><small>For Obsidian or GitHub. To keep images, use Save to folder.</small></button>
+          <button type="button" id="expCopyFlow"><b>Flow diagram (Mermaid)</b><small>Sections, steps and decisions as a flowchart for Obsidian, Confluence or Loop.</small></button>
           <button type="button" id="expCopyRich"><b>Formatted, with screenshots</b><small>For Word, Outlook, Confluence or Loop.</small></button>
         </div>
       </div>
@@ -375,6 +376,7 @@
           <button type="button" id="expHtml"><b>Web page (.html)</b><small>One file that opens in any browser. Easy to share.</small></button>
           <button type="button" id="expPdf"><b>PDF</b><small>Fixed layout for printing or sending.</small></button>
           <button type="button" id="expDocx"><b>Word (.docx)</b><small>Editable, for documents you will keep working on.</small></button>
+          <button type="button" id="expFlow"><b>Flow diagram (.mmd)</b><small>Mermaid flowchart of the steps and decisions.</small></button>
           <button type="button" id="expZip"><b>Markdown + images (.zip)</b><small>For Obsidian, GitHub or Confluence import.</small></button>
           <button type="button" id="expRunbook" title="Save this recording as one file that someone else can open and keep editing (use Import in the sidebar)"><b>Editable recording (.runbook)…</b><small>Keeps everything editable. Import it later or share it.</small></button>
         </div>
@@ -507,6 +509,7 @@
         <div class="srow2"><div class="st"><b>Prefix image names with the guide name</b><span class="hint">Avoids clashes in a shared attachments folder.</span></div><div class="segmented" data-for="expPrefix" role="group" aria-label="Prefix image names with the guide name"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expPrefix" hidden></div>
 
         <div class="srow2"><div class="st"><b>Callouts</b><span class="hint">Obsidian uses &gt; [!warning]. Plain quote uses &gt; **Warning:** and works in Confluence and GitHub.</span></div><select id="expCallout" aria-label="Callouts"><option value="obsidian">Obsidian</option><option value="plain">Plain quote</option></select></div>
+        <div class="srow2"><div class="st"><b>Include a flow diagram</b><span class="hint">Adds a Mermaid flowchart of the steps and decisions after the introduction.</span></div><div class="segmented" data-for="expFlowOn" role="group" aria-label="Include a flow diagram"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expFlowOn" hidden></div>
         <div class="srow2"><div class="st"><b>Add YAML front matter</b><span class="hint">Title, system, tags and date.</span></div><div class="segmented" data-for="expFront" role="group" aria-label="Add YAML front matter"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expFront" hidden></div>
 
       </section>
@@ -541,12 +544,21 @@
         <label class="fld">Owner <input id="docOwner" type="text" placeholder="Who looks after this guide"></label>
         <label class="fld">Last reviewed <span class="inl"><input id="docReviewed" type="text" inputmode="numeric" maxlength="10" placeholder="yyyy-mm-dd" autocomplete="off"> <button type="button" id="docReviewedToday">Today</button></span></label>
         <label class="fld">Notes (added at the end) <textarea id="docNotes" rows="3"></textarea></label>
+        <div class="fld">Revision history <span class="hint">Shown with the document information in every export.</span>
+          <div id="revRows" class="rev-rows"></div>
+          <div class="row2"><button type="button" id="revAdd">Add revision</button></div>
+        </div>
         <div class="row2">
           <button type="button" id="tplSave" title="Use this system, prerequisites, tags and owner for every new recording">Save as default template</button>
           <button type="button" id="tplLoad">Load default template</button>
           <span id="tplMsg" class="hint"></span>
         </div>
         <p class="hint sub">The default template fills System, Prerequisites, Tags and Owner on every new recording.</p>
+        <div class="fld">Named templates <span class="hint">Description, prerequisites, notes, tags, system, owner and theme. Apply one to this guide.</span>
+          <div class="row2"><select id="tplSel" aria-label="Template"></select><button type="button" id="tplApply">Apply</button><button type="button" id="tplDel" class="danger">Delete</button></div>
+          <div class="row2"><input id="tplName" type="text" maxlength="60" placeholder="Template name, e.g. Saviynt change" aria-label="Template name"><button type="button" id="tplNew">Save this guide as template</button></div>
+          <div class="row2"><button type="button" id="tplExp">Export…</button><button type="button" id="tplImp">Import…</button><input id="tplFile" type="file" accept=".json,application/json" hidden><span id="tplMsg2" class="hint"></span></div>
+        </div>
       </section>
       <section class="grp">
       <h4>Formatting (this guide)</h4>
