@@ -184,12 +184,13 @@
         <div class="fld"><span class="gt-l">Font</span><div class="segmented wide" id="gtFont" role="group" aria-label="Font"><button type="button" data-k="sans">Sans-serif</button><button type="button" data-k="serif">Serif</button><button type="button" data-k="mono">Monospace</button></div></div>
         <span class="hint gt-sub">PDF uses the standard PDF fonts. Word and web pages use the matching font on the reader's computer.</span>
         <div class="fld"><span class="gt-l">Heading size</span><div class="segmented wide" id="gtSize" role="group" aria-label="Heading size"><button type="button" data-k="compact">Compact</button><button type="button" data-k="normal">Normal</button><button type="button" data-k="large">Large</button></div></div>
-        <div class="gt-cols">
-          <div class="fld"><span class="gt-l">Heading colour</span><span class="gt-col"><input id="gtHead" type="color" value="#1d2433"><button type="button" id="gtHeadX" class="small">Default</button></span></div>
-          <div class="fld"><span class="gt-l">Accent colour</span><span class="gt-col"><input id="gtAcc" type="color" value="#2b5ad7"><button type="button" id="gtAccX" class="small">None</button></span></div>
-          <div class="fld"><span class="gt-l">Secondary colour</span><span class="gt-col"><input id="gtAcc2" type="color" value="#6b7387"><button type="button" id="gtAcc2X" class="small">Default</button></span></div>
+        <div class="gt-group"><span class="gt-h">Colours</span>
+          <div class="gt-cols">
+            <div class="fld"><span class="gt-l">Headings</span><span class="gt-col"><input id="gtHead" type="color" value="#1d2433"><button type="button" id="gtHeadX" class="small">Default</button></span><span class="hint">Titles and step headings</span></div>
+            <div class="fld"><span class="gt-l">Primary</span><span class="gt-col"><input id="gtAcc" type="color" value="#2b5ad7"><button type="button" id="gtAccX" class="small">None</button></span><span class="hint">Lines and links</span></div>
+            <div class="fld"><span class="gt-l">Secondary</span><span class="gt-col"><input id="gtAcc2" type="color" value="#6b7387"><button type="button" id="gtAcc2X" class="small">Default</button></span><span class="hint">Subtitle, header and footer text</span></div>
+          </div>
         </div>
-        <span class="hint gt-sub">Accent: links and lines. Secondary: subtitle, author, header and footer text.</span>
         <div class="fld"><span class="gt-l">Logo</span>
           <div class="gt-logo"><img id="gtLogoImg" alt="" hidden><button type="button" id="gtLogoPick">Choose image…</button><button type="button" id="gtLogoX" class="small" hidden>Remove</button><input id="gtLogoFile" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></div>
           <span class="hint" id="gtLogoMsg">PNG, JPEG or SVG. It is shrunk to fit and stays in your browser.</span>

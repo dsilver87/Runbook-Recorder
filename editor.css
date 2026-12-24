@@ -730,3 +730,7 @@ a.inl { display: inline !important; width: auto; }
 .exp-theme-note { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .exp-theme select { width: 170px; height: 28px; }
 .exp-theme.na { opacity: .45; }
+
+.gt-group { display: flex; flex-direction: column; gap: 10px; }
+.gt-h { font-size: var(--fs-ui); font-weight: 700; color: var(--text); }
+.gt-cols .hint { font-size: 11px; line-height: 1.3; }

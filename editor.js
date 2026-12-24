@@ -1934,7 +1934,8 @@ let gtEdit = null; // working copy of the theme being edited
 const gtSet = (id, v) => { $(id).value = v; };
 function gtFill() {
   const t = gtEdit, lock = t.builtin;
-  $('#gtList').replaceChildren(...allThemes().map((x) => h('option', { value: x.id, selected: x.id === t.id }, x.name)));
+  const known = allThemes();
+  $('#gtList').replaceChildren(...(known.some((x) => x.id === t.id) ? known : [...known, t]).map((x) => h('option', { value: x.id, selected: x.id === t.id }, x.id === t.id ? t.name : x.name)));
   $('#gtLock').classList.toggle('off', !lock); $('#gtForm').classList.toggle('locked', lock);
   $('#gtDel').disabled = lock; $('#gtSave').disabled = lock; $('#gtExport').disabled = false;
   gtSet('#gtName', t.name); $('#gtName').disabled = lock;
@@ -2042,8 +2043,8 @@ $('#gtLogoFile').addEventListener('change', async (e) => {
     gtFill(); $('#gtMsg').textContent = '';
   } catch (err) { $('#gtMsg').textContent = err.message; }
 });
-$('#gtNew').addEventListener('click', () => { gtEdit = { ...JSON.parse(JSON.stringify(DEFAULT_THEME)), id: newThemeId(), name: 'New theme', builtin: false }; gtFill(); $('#gtList').append(h('option', { value: gtEdit.id }, gtEdit.name)); $('#gtList').value = gtEdit.id; $('#gtName').focus(); });
-$('#gtDup').addEventListener('click', () => { gtRead(); gtEdit = { ...JSON.parse(JSON.stringify(gtEdit)), id: newThemeId(), builtin: false, name: (gtEdit.name + ' copy').slice(0, 40) }; gtFill(); $('#gtList').append(h('option', { value: gtEdit.id }, gtEdit.name)); $('#gtList').value = gtEdit.id; });
+$('#gtNew').addEventListener('click', () => { gtEdit = { ...JSON.parse(JSON.stringify(DEFAULT_THEME)), id: newThemeId(), name: 'New theme', builtin: false }; gtFill();  $('#gtName').focus(); });
+$('#gtDup').addEventListener('click', () => { gtRead(); gtEdit = { ...JSON.parse(JSON.stringify(gtEdit)), id: newThemeId(), builtin: false, name: (gtEdit.name + ' copy').slice(0, 40) }; gtFill();  });
 $('#gtDel').addEventListener('click', async () => {
   if (gtEdit.builtin) return;
   gthemes.list = gthemes.list.filter((x) => x.id !== gtEdit.id);
