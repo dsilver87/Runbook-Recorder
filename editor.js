@@ -598,6 +598,7 @@ function inspectCard(card) {
   if (card === inspCard && body.firstChild && card.__insp.nodes[0].parentNode === body) return;
   if (inspCard && inspCard !== card && inspCard.__insp) { inspCard.__insp.home.append(...inspCard.__insp.nodes); inspCard.classList.remove('insp-active'); }
   inspCard = card;
+  if (viewId !== card.dataset.id) { viewId = card.dataset.id; markOutline(); }
   card.classList.add('insp-active');
   const st = whoStep(card);
   $('#inspWho').textContent = st ? stepLabel(st) : 'Step settings';
@@ -4063,8 +4064,8 @@ $('#outline').addEventListener('click', (e) => {
     const line = $('#annHost').getBoundingClientRect().bottom + 16;
     let cur = cards[0];
     for (const c of cards) { if (c.getBoundingClientRect().top <= line) cur = c; else break; }
-    if (viewId !== cur.dataset.id) { viewId = cur.dataset.id; markOutline(); }
-    { const a = document.activeElement; if (!$('#insp').contains(a) && !(a && a.closest && a.closest('#steps .card'))) inspectCard(cur); }
+    // while you are working in a card or the inspector, that step stays current; scrolling only takes over otherwise
+    { const a = document.activeElement; if (!$('#insp').contains(a) && !(a && a.closest && a.closest('#steps .card'))) { if (viewId !== cur.dataset.id) { viewId = cur.dataset.id; markOutline(); } inspectCard(cur); } }
   };
   window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
 }
