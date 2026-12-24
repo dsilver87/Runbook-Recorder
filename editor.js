@@ -3576,7 +3576,7 @@ async function exportBackup(onlyId, handle) {
       }
       rows.push(rec);
     }
-    out.sessions.push({ session: sess, steps: rows });
+    out.sessions.push({ session: onlyId == null ? sess : { ...sess, folder: '' }, steps: rows });
   }
   if (onlyId != null && list[0] && list[0].themeId) { const th = themeById(list[0].themeId); if (th && !th.builtin) out.themes = [th]; }
   if (onlyId == null) for (const k of META_KEYS) { const v = await db.getMeta(k); if (v !== undefined) out.meta[k] = v; }
