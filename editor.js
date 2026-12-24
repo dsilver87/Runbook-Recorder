@@ -7,6 +7,7 @@ import { buildPdf } from './pdf.js';
 import { buildSnowHtml, buildPageHtml, snowFile } from './snow.js';
 import { calloutOf, calloutKey, CALLOUTS } from './callouts.js';
 import { buildDocx } from './docx.js';
+import { flowSvg, FLOW_MAX_STEPS } from './flow.js';
 import { DEFAULT_THEME, cleanTheme, newThemeId, themeToFile, themeFromFile, MAX_LOGO_CHARS } from './gtheme.js';
 import { exportVideo, exportGif, pickVideoMime, introFrame, stepFrame, noteFrame, noteLineCount, needsNoteSlide, noteDur, STRIP_LINES, OWN_SLIDE_LINES } from './video.js';
 import { openPicker } from './colorpicker.js';
@@ -2006,7 +2007,7 @@ function gtFill() {
   $('#gtLogoImg').hidden = !t.logo; if (t.logo) $('#gtLogoImg').src = t.logo;
   $('#gtLogoX').hidden = !t.logo; $('#gtLogoPosRow').hidden = !t.logo;
   $('#gtCover').checked = t.coverOn; $('#gtDate').checked = t.coverDate; $('#gtCoverLogo').checked = t.coverLogo; $('#gtBar').checked = t.coverBar; $('#gtDetails').checked = t.coverDetails;
-  $('#gtToc').checked = t.toc; gtSet('#gtWm', t.watermark);
+  $('#gtToc').checked = t.toc; $('#gtFlow').checked = !!t.flow; gtSet('#gtWm', t.watermark);
   gtSet('#gtVer', t.coverVersion); gtSet('#gtNote', t.coverNote);
   gtSet('#gtSub', t.coverSubtitle); gtSet('#gtAuthor', t.coverAuthor);
   $('#gtCoverOpts').hidden = !t.coverOn;
@@ -2028,7 +2029,7 @@ function gtRead() {
   t.footer = { l: $('#gtFl').value, c: $('#gtFc').value, r: $('#gtFr').value };
   t.footerDefault = !(t.footer.l || t.footer.c || t.footer.r);
   t.coverOn = $('#gtCover').checked; t.coverDate = $('#gtDate').checked; t.coverLogo = $('#gtCoverLogo').checked; t.coverBar = $('#gtBar').checked; t.coverDetails = $('#gtDetails').checked;
-  t.toc = $('#gtToc').checked; t.watermark = $('#gtWm').value.trim();
+  t.toc = $('#gtToc').checked; t.flow = $('#gtFlow').checked; t.watermark = $('#gtWm').value.trim();
   t.coverVersion = $('#gtVer').value; t.coverNote = $('#gtNote').value;
   t.coverSubtitle = $('#gtSub').value; t.coverAuthor = $('#gtAuthor').value;
 }
@@ -2181,7 +2182,7 @@ async function makePdfBlob() {
   return buildPdf({
     ...to,
     title: session.name,
-    details: detailsOf(d), revisions: revisionsOf(d),
+    details: detailsOf(d), revisions: revisionsOf(d), flow: await flowFor('jpeg'),
     description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: pdfSteps,
   });
 }
@@ -2260,7 +2261,7 @@ async function buildDocxBlob(q) {
     const blob = buildDocx({
       ...to,
       title: session.name,
-      details: detailsOf(d), revisions: revisionsOf(d),
+      details: detailsOf(d), revisions: revisionsOf(d), flow: await flowFor('png'),
       description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
     });
     return blob;
@@ -2296,7 +2297,7 @@ async function makeHtml({ maxW = 1400, jpeg = false, cache = null } = {}) {
   return buildPageHtml({
     theme: curTheme(), themeCtx: themeCtx(),
     title: session.name,
-    details: detailsOf(d), revisions: revisionsOf(d),
+    details: detailsOf(d), revisions: revisionsOf(d), flow: await flowFor('svg'),
     description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
   });
 }
@@ -3637,6 +3638,26 @@ $('#tplFile').addEventListener('change', async (e) => {
     tplMsg(`Imported ${n} template${n === 1 ? '' : 's'}.`);
   } catch (err) { tplMsg(`Could not import: ${err.message}`); }
 });
+
+// flow diagram picture for the exports (only when the theme asks for it)
+async function flowFor(kind) {
+  const th = curTheme();
+  const list = exportSteps();
+  if (!th.flow || !list.length || list.length > FLOW_MAX_STEPS) return null;
+  const f = flowSvg(list.map((s) => { const dc = decisionOf(s); return { section: sectionOf(s), title: s.title, decision: dc }; }), { accent: th.accent || '#2a5bd7' });
+  if (kind === 'svg') return f;
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(f.svg);
+  await img.decode();
+  const k = 2, c = document.createElement('canvas');
+  c.width = f.w * k; c.height = f.h * k;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(img, 0, 0, c.width, c.height);
+  const blob = await new Promise((r) => (kind === 'jpeg' ? c.toBlob(r, 'image/jpeg', 0.92) : c.toBlob(r, 'image/png')));
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  return kind === 'jpeg' ? { bytes, w: c.width, h: c.height, cw: f.w, ch: f.h } : { ext: 'png', bytes, w: Math.min(f.w, 560), h: Math.round(f.h * Math.min(1, 560 / f.w)) };
+}
 
 function fillRevRows(rows) {
   const box = $('#revRows');

@@ -173,6 +173,7 @@ export function buildDocx(o) {
     b.push(`<w:tbl><w:tblPr><w:tblW w:w="${W.reduce((a, c) => a + c, 0)}" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/></w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${W.map((w) => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rr(['Version', 'Date', 'Author', 'Change'], true)}${revs.map((r) => rr(r, false)).join('')}</w:tbl>`);
     b.push(para('', { spacing: 'w:before="0" w:after="60"' }));
   }
+  if (o.flow) { b.push(para(run('Flow diagram'), { style: 'Heading1' })); b.push(image(o.flow, 'Flow diagram')); }
   if (o.description && o.description.trim()) { b.push(para(run('Description'), { style: 'Heading1' })); b.push(md(o.description)); }
   if (o.prerequisites && o.prerequisites.trim()) { b.push(para(run('Prerequisites'), { style: 'Heading1' })); b.push(md(o.prerequisites)); }
   b.push(para(run('Steps'), { style: 'Heading1' }));

@@ -19,7 +19,7 @@ export const DEFAULT_THEME = Object.freeze({
   footer: { l: '', c: '', r: '' }, footerDefault: true, // PDF keeps its original "title - page n of N" footer, Word has none
   logo: '', logoPos: 'none',
   coverOn: false, coverLogo: true, coverSubtitle: '', coverAuthor: '', coverDate: true,
-  pageSize: 'a4', details: 'lines', toc: false, watermark: '',
+  pageSize: 'a4', details: 'lines', toc: false, flow: false, watermark: '',
   coverAlign: 'left', coverPos: 'middle', coverBar: true, coverDetails: false, coverVersion: '', coverNote: '',
 });
 
@@ -42,7 +42,7 @@ export function cleanTheme(t) {
     logo, logoPos: logo && LOGO_POS.includes(t.logoPos) ? t.logoPos : 'none',
     coverOn: !!t.coverOn, coverLogo: t.coverLogo !== false, coverSubtitle: clip(t.coverSubtitle, 120), coverAuthor: clip(t.coverAuthor, 80), coverDate: t.coverDate !== false,
     coverAlign: ['center', 'right'].includes(t.coverAlign) ? t.coverAlign : 'left', coverPos: ['top', 'bottom'].includes(t.coverPos) ? t.coverPos : 'middle', coverBar: t.coverBar !== false, coverDetails: !!t.coverDetails,
-    pageSize: t.pageSize === 'letter' ? 'letter' : 'a4', details: ['table', 'hidden'].includes(t.details) ? t.details : 'lines', toc: !!t.toc, watermark: clip(t.watermark, 30).trim(),
+    pageSize: t.pageSize === 'letter' ? 'letter' : 'a4', details: ['table', 'hidden'].includes(t.details) ? t.details : 'lines', toc: !!t.toc, flow: !!t.flow, watermark: clip(t.watermark, 30).trim(),
     coverVersion: clip(t.coverVersion, 60), coverNote: clip(t.coverNote, 120),
   };
 }
@@ -52,7 +52,7 @@ export const newThemeId = () => 't' + Date.now().toString(36) + Math.random().to
 // True when a theme changes nothing about the output, so builders can skip all theme code.
 export function isPlain(t) {
   const d = DEFAULT_THEME;
-  return !t || (t.font === d.font && !t.headingColor && !t.accent && !t.accent2 && t.pageSize === 'a4' && t.details === 'lines' && !t.toc && !t.watermark && t.headingSize === 'normal' && !t.coverOn
+  return !t || (t.font === d.font && !t.headingColor && !t.accent && !t.accent2 && t.pageSize === 'a4' && t.details === 'lines' && !t.toc && !t.flow && !t.watermark && t.headingSize === 'normal' && !t.coverOn
     && t.logoPos === 'none' && !t.header.l && !t.header.c && !t.header.r && t.footerDefault && !t.footer.l && !t.footer.c && !t.footer.r);
 }
 

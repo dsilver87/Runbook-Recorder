@@ -109,6 +109,7 @@ p{margin:8px 0}ul,ol{padding-left:22px}
 code{padding:1px 5px;background:#e9ecf4;border-radius:4px;font:13px ui-monospace,Menlo,monospace}
 img{max-width:100%;height:auto;border:1px solid #cfd4e0;border-radius:4px}
 .meta{padding:10px 14px;background:#f3f5fa;border-radius:8px;font-size:14px}
+div.flow svg{max-width:100%;height:auto}
 table.rev{border-collapse:collapse;width:100%;font-size:14px}table.rev td,table.rev th{border-bottom:1px solid #dde1ec;padding:7px 10px;text-align:left;vertical-align:top}table.rev th{background:#f6f7fb}
 .mins{color:#6b7280;font-weight:400}.decision{background:#f6f7fb;border-left:4px solid #6b7280;padding:6px 12px;border-radius:4px}
 .callout{margin:10px 0;padding:8px 14px;border-left:4px solid;border-radius:4px}
@@ -128,8 +129,9 @@ export function buildPageHtml(o) {
   const meta = !det.length || dm === 'hidden' ? '' : dm === 'table' ? `<h2>Document information</h2><table class="info">${det.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : `<h2>Document information</h2><p class="meta">${det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>')}</p>`;
   const rv = (o.revisions || []).filter((r) => r.some(Boolean));
   const revHtml = rv.length && dm !== 'hidden' ? `<h2>Revision history</h2><table class="rev"><tr><th>Version</th><th>Date</th><th>Author</th><th>Change</th></tr>${rv.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>` : '';
+  const flowHtml = o.flow ? `<h2>Flow diagram</h2><div class="flow">${o.flow.svg}</div>` : '';
   const body = render({ ...o, includeTitle: false, details: [] }, 'page');
   const th = themeHtml(o.theme, o.themeCtx || { title: o.title }, esc);
   const title = th.cover ? '' : `<h1>${esc(o.title)}</h1>`;
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.title)}</title><style>${PAGE_CSS}${themeCss(o.theme)}</style></head>\n<body><main>\n${th.head}${th.cover}${title}\n${meta}${revHtml}\n${body}\n</main></body></html>\n`;
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.title)}</title><style>${PAGE_CSS}${themeCss(o.theme)}</style></head>\n<body><main>\n${th.head}${th.cover}${title}\n${meta}${revHtml}${flowHtml}\n${body}\n</main></body></html>\n`;
 }

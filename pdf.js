@@ -201,6 +201,19 @@ export function buildPdf(guide) {
     gap(6);
   }
   if (revs.length && th.details !== 'hidden') revTable();
+  if (guide.flow) {
+    const fl = guide.flow, full = PH - M - 22 - M;
+    const k = Math.min(0.85, CW / fl.cw, (full - 40) / fl.ch);
+    const iw = fl.cw * k, ih = fl.ch * k;
+    gap(4); if (room() < ih + 40) newPage();
+    block('Flow diagram', { font: 'F2', size: 13 * K, color: HEAD }); gap(4);
+    let idx = images.indexOf(fl);
+    if (idx < 0) { images.push(fl); idx = images.length - 1; }
+    page.imgs.add(idx);
+    const x = M + (CW - iw) / 2;
+    page.ops.push(`q ${num(iw)} 0 0 ${num(ih)} ${num(x)} ${num(PH - y - ih)} cm /Im${idx} Do Q`);
+    y += ih + 10;
+  }
   if (guide.description && guide.description.trim()) {
     gap(4);
     block('Description', { font: 'F2', size: 13 * K, color: HEAD });
