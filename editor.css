@@ -725,6 +725,8 @@ a.inl { display: inline !important; width: auto; }
 .gtdlg .dlgbtns { margin-top: 12px; display: flex; align-items: center; gap: 8px; }
 .gtdlg .dlgbtns .grow { flex: 1; }
 
-.exp-theme { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text2); }
+.exp-theme { display: flex; align-items: center; gap: 12px; font-size: var(--fs-sm); color: var(--text2); }
+.exp-theme label { display: flex; align-items: center; gap: 8px; }
+.exp-theme-note { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .exp-theme select { width: 170px; height: 28px; }
 .exp-theme.na { opacity: .45; }
