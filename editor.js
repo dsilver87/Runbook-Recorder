@@ -539,7 +539,8 @@ function buildCard(step) {
     h('button', { title: 'Remove this section heading (the steps stay)', onclick: () => { step.section = null; secIn.value = ''; secRow.hidden = true; saveSoon(step); updateMd(); commit('Remove section'); } }, 'Remove'));
   secRow.hidden = step.section == null;
   card.classList.toggle('is-hidden', !!step.hidden);
-  card.append(head, secRow, titleRow, taRow, coRow, extraRow, narrBox);
+  const chips = h('div', { class: 'chips' });
+  card.append(head, secRow, titleRow, taRow, chips, narrBox);
   autosizeSoon(ta);
 
   if (step.image) buildImageUi(card, step);
@@ -550,16 +551,72 @@ function buildCard(step) {
   }
 
   const urlInput = h('input', { type: 'text', value: step.url || '', placeholder: 'URL', oninput: () => { step.url = urlInput.value; saveSoon(step); updateMd(); } });
-  card.append(h('div', { class: 'urlrow' },
+  const urlRow = h('div', { class: 'urlrow' },
     h('label', {},
       h('input', { type: 'checkbox', checked: step.includeUrl, oninput: (e) => { step.includeUrl = e.target.checked; saveSoon(step); updateMd(); } }),
       ' Include URL in export'),
-    urlInput,
+    urlInput);
+  const hideRow = h('div', { class: 'urlrow' },
     h('label', { class: 'hidechk', title: 'Keep this step in the editor but leave it out of every export. The other steps are renumbered.' },
       h('input', { type: 'checkbox', checked: !!step.hidden, oninput: (e) => { step.hidden = e.target.checked; card.classList.toggle('is-hidden', step.hidden); saveSoon(step); renumber(); commit(step.hidden ? 'Hide step' : 'Show step'); } }),
-      ' Hide from exports')));
+      ' Hide from exports'));
+  // callout, time, decision, page address and visibility live in the step inspector (right panel); on narrow windows they stay here
+  const nodes = [h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Callout'), coRow),
+    h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Time and decision'), extraRow),
+    h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Page address'), urlRow),
+    h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Visibility'), hideRow)];
+  const home = h('div', { class: 'insp-home' }, ...nodes);
+  const refreshChips = () => {
+    const bits = [];
+    const c = CALLOUTS[step.calloutType];
+    if (c && step.calloutText) bits.push(h('span', { class: `chip co-${step.calloutType}` }, c.label));
+    if (minsOf(step)) bits.push(h('span', { class: 'chip' }, `${minsOf(step)} min`));
+    if (step.decision) bits.push(h('span', { class: 'chip dec' }, `Decision${step.decision.to ? ' → ' + (steps.filter((x) => !x.hidden).findIndex((x) => x.id === step.decision.to) + 1 || '?') : ''}`));
+    if (step.includeUrl && step.url) bits.push(h('span', { class: 'chip' }, 'URL'));
+    if (step.hidden) bits.push(h('span', { class: 'chip warn' }, 'Hidden from exports'));
+    chips.replaceChildren(...bits);
+    chips.hidden = !bits.length;
+  };
+  for (const n of nodes) { n.addEventListener('input', refreshChips); n.addEventListener('change', refreshChips); }
+  refreshChips();
+  card.__insp = { home, nodes, refreshChips };
+  card.append(home);
+  const pick2 = () => inspectCard(card);
+  card.addEventListener('pointerdown', pick2, true);
+  card.addEventListener('focusin', pick2);
+  chips.addEventListener('click', () => { pick2(); const f = $('#insp').querySelector('textarea, input, select'); if (f && inspMq.matches) f.focus(); });
   return card;
 }
+
+// ---------- step inspector (right panel) ----------
+const inspMq = window.matchMedia('(min-width: 1181px)');
+let inspCard = null;
+function inspectCard(card) {
+  if (!card || !card.__insp || !card.isConnected) return;
+  const body = $('#inspBody');
+  if (!inspMq.matches) { inspCard = card; return; }
+  if (card === inspCard && body.firstChild && card.__insp.nodes[0].parentNode === body) return;
+  if (inspCard && inspCard !== card && inspCard.__insp) { inspCard.__insp.home.append(...inspCard.__insp.nodes); inspCard.classList.remove('insp-active'); }
+  inspCard = card;
+  card.classList.add('insp-active');
+  const st = whoStep(card);
+  $('#inspWho').textContent = st ? stepLabel(st) : 'Step settings';
+  $('#inspTitle').textContent = st && st.title ? String(st.title).slice(0, 60) : '';
+  $('#inspEmpty').hidden = true;
+  body.replaceChildren(...card.__insp.nodes);
+}
+function inspClear() {
+  const body = $('#inspBody');
+  body.replaceChildren();
+  $('#inspEmpty').hidden = false;
+  $('#inspWho').textContent = 'Step settings';
+  $('#inspTitle').textContent = '';
+  inspCard = null;
+}
+inspMq.addEventListener('change', () => {
+  if (inspMq.matches) { const c = inspCard || document.querySelector('#steps .card'); inspCard = null; if (c) inspectCard(c); }
+  else { const c = inspCard; if (c && c.__insp) c.__insp.home.append(...c.__insp.nodes); $('#inspBody').replaceChildren(); }
+});
 
 const snapOf = (step) => JSON.stringify({ a: step.annotations, r: step.redactions, c: step.crop });
 function histOf(step) {
@@ -1115,9 +1172,11 @@ function buildImageUi(card, step) {
 function renderAll() {
   const root = $('#steps');
   const keepId = activeCard && activeCard.dataset.id;
+  const keepInsp = inspCard && inspCard.dataset.id;
   activeCard = null;
   root.replaceChildren();
   if (!session) {
+    inspClear();
     ensureActiveCard();
     const imp = h('button', { type: 'button', onclick: () => $('#recImport').click() }, 'Import a recording');
     root.append(h('div', { class: 'empty hero' },
@@ -1132,7 +1191,10 @@ function renderAll() {
     updateMd();
     return;
   }
+  inspCard = null;
+  $('#inspBody').replaceChildren();
   steps.forEach((s) => root.append(buildCard(s)));
+  { const want = [...root.querySelectorAll('.card')].find((c) => c.dataset.id === String(keepInsp)) || root.querySelector('.card'); if (want) inspectCard(want); else inspClear(); }
   ensureActiveCard(keepId);
   updateMergeBar();
   updateFmtBtns();
@@ -3962,6 +4024,7 @@ function goStep(s) {
   if (!card) return;
   card.scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (card.__ann) activateCard(card);
+  inspectCard(card);
   viewId = String(s.id);
   markOutline();
 }
@@ -4001,6 +4064,7 @@ $('#outline').addEventListener('click', (e) => {
     let cur = cards[0];
     for (const c of cards) { if (c.getBoundingClientRect().top <= line) cur = c; else break; }
     if (viewId !== cur.dataset.id) { viewId = cur.dataset.id; markOutline(); }
+    { const a = document.activeElement; if (!$('#insp').contains(a) && !(a && a.closest && a.closest('#steps .card'))) inspectCard(cur); }
   };
   window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
 }
