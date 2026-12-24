@@ -533,44 +533,50 @@
       </menu>
     </form>
   </dialog>
-  <dialog id="settingsDlg" class="compact">
-    <form method="dialog">
-      <h3>Guide details</h3>
-      <section class="grp">
-      <h4>Details (this guide)</h4>
-        <label class="fld">System <input id="docSystem" type="text" placeholder="e.g. Saviynt EIC"></label>
-        <label class="fld">Description <textarea id="docDesc" rows="3" placeholder="A short introduction shown under the title in every export (bold, italic and links work)"></textarea></label>
-        <label class="fld">Prerequisites <textarea id="docPrereq" rows="3" placeholder="- Access to the Saviynt admin console"></textarea></label>
+  <dialog id="settingsDlg" class="gtdlg gddlg">
+    <h3>Guide details</h3>
+    <p class="hint">Saved as you type. These appear in every export of this guide.</p>
+    <div class="rtabs gt-tabs" id="gdTabs" role="tablist" aria-label="Guide details sections"><button type="button" role="tab" data-t="details" class="a" aria-selected="true">Details</button><button type="button" role="tab" data-t="content" aria-selected="false">Content</button><button type="button" role="tab" data-t="revisions" aria-selected="false">Revisions</button><button type="button" role="tab" data-t="templates" aria-selected="false">Templates</button><button type="button" role="tab" data-t="tools" aria-selected="false">Tools</button></div>
+    <div id="gdForm" class="gt-form">
+      <div class="gt-pane" data-p="details">
+        <div class="gd-2">
+          <label class="fld">System <input id="docSystem" type="text" placeholder="e.g. Saviynt EIC"></label>
+          <label class="fld">Owner <input id="docOwner" type="text" placeholder="Who looks after this guide"></label>
+        </div>
         <label class="fld">Tags <input id="docTags" type="text" placeholder="saviynt, entra, runbook"></label>
-        <label class="fld">Owner <input id="docOwner" type="text" placeholder="Who looks after this guide"></label>
         <label class="fld">Last reviewed <span class="inl"><input id="docReviewed" type="text" inputmode="numeric" maxlength="10" placeholder="yyyy-mm-dd" autocomplete="off"> <button type="button" id="docReviewedToday">Today</button></span></label>
-        <label class="fld">Notes (added at the end) <textarea id="docNotes" rows="3"></textarea></label>
-        <div class="fld">Revision history <span class="hint">Shown with the document information in every export.</span>
-          <div id="revRows" class="rev-rows"></div>
-          <div class="row2"><button type="button" id="revAdd">Add revision</button></div>
-        </div>
-        <div class="row2">
-          <button type="button" id="tplSave" title="Use this system, prerequisites, tags and owner for every new recording">Save as default template</button>
-          <button type="button" id="tplLoad">Load default template</button>
-          <span id="tplMsg" class="hint"></span>
-        </div>
-        <p class="hint sub">The default template fills System, Prerequisites, Tags and Owner on every new recording.</p>
-        <div class="fld">Named templates <span class="hint">Description, prerequisites, notes, tags, system, owner and theme. Apply one to this guide.</span>
+      </div>
+      <div class="gt-pane" data-p="content" hidden>
+        <label class="fld">Description <textarea id="docDesc" rows="4" placeholder="A short introduction shown under the title in every export (bold, italic and links work)"></textarea></label>
+        <label class="fld">Prerequisites <textarea id="docPrereq" rows="4" placeholder="- Access to the Saviynt admin console"></textarea></label>
+        <label class="fld">Notes (added at the end) <textarea id="docNotes" rows="4"></textarea></label>
+      </div>
+      <div class="gt-pane" data-p="revisions" hidden>
+        <span class="hint">Shown as a table with the document information in the PDF, Word file, web page and Markdown.</span>
+        <div class="gd-revhead"><span>Version</span><span>Date</span><span>Author</span><span>Change</span><span></span></div>
+        <div id="revRows" class="rev-rows"></div>
+        <div class="row2"><button type="button" id="revAdd">Add revision</button></div>
+      </div>
+      <div class="gt-pane" data-p="templates" hidden>
+        <div class="gt-group"><span class="gt-h">Named templates</span>
+          <span class="hint">Description, prerequisites, notes, tags, system, owner, revisions and theme. Apply one to this guide.</span>
           <div class="row2"><select id="tplSel" aria-label="Template"></select><button type="button" id="tplApply">Apply</button><button type="button" id="tplDel" class="danger">Delete</button></div>
           <div class="row2"><input id="tplName" type="text" maxlength="60" placeholder="Template name, e.g. Saviynt change" aria-label="Template name"><button type="button" id="tplNew">Save this guide as template</button></div>
           <div class="row2"><button type="button" id="tplExp">Export…</button><button type="button" id="tplImp">Import…</button><input id="tplFile" type="file" accept=".json,application/json" hidden><span id="tplMsg2" class="hint"></span></div>
         </div>
-      </section>
-      <section class="grp">
-      <h4>Formatting (this guide)</h4>
-        <p class="hint">Removes bold, italic, strikethrough and code (not links) from every step and callout in this guide. Undo at the top of the editor reverses it.</p>
-        <button type="button" id="clearAllFmt">Clear formatting from all steps</button>
-      </section>
-      <p class="hint">Changes save as you go. The panel stays open when you switch recordings; hide it here or with the Guide details button.</p>
-      <menu>
-        <button id="settingsGo" value="go">Hide</button>
-      </menu>
-    </form>
+        <div class="gt-group"><span class="gt-h">Default for new recordings</span>
+          <span class="hint">System, prerequisites, tags and owner fill in on every new recording.</span>
+          <div class="row2"><button type="button" id="tplSave" title="Use this system, prerequisites, tags and owner for every new recording">Save as default</button><button type="button" id="tplLoad">Load default</button><span id="tplMsg" class="hint"></span></div>
+        </div>
+      </div>
+      <div class="gt-pane" data-p="tools" hidden>
+        <div class="gt-group"><span class="gt-h">Formatting</span>
+          <span class="hint">Removes bold, italic, strikethrough and code (not links) from every step and callout in this guide. Undo at the top of the editor reverses it.</span>
+          <div class="row2"><button type="button" id="clearAllFmt">Clear formatting from all steps</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="dlgbtns"><span class="grow"></span><button id="settingsGo" class="primary" value="go">Done</button></div>
   </dialog>
   <script type="module" src="editor.js"></script>
 </body>

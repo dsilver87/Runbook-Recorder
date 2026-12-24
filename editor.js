@@ -3085,7 +3085,6 @@ async function loadSession(id) {
   if (session) history.replaceState(null, '', `#s=${session.id}`);
   renderAll();
   histInit();
-  await showGuidePanel();
 }
 
 $('#sessionSel').addEventListener('change', (e) => loadSession(Number(e.target.value)));
@@ -3379,6 +3378,7 @@ function fillGuideSettings() {
   const d = session.doc || {};
   for (const [id, key] of Object.entries(DOC_FIELDS)) $('#' + id).value = d[key] || '';
   fillRevRows(d.revisions || []);
+  if ($('#settingsDlg').open || true) gdBadges();
   $('#docReviewed').classList.remove('bad');
 }
 
@@ -3525,29 +3525,30 @@ async function fillAppSettings() {
 
 // Guide details is a panel docked on the right. It is open by default (and stays open when you switch
 // recordings); the Guide details button or Close hides it, and that choice is remembered.
-const guideWanted = () => {
-  let v = null;
-  try { v = localStorage.getItem('rrGuide'); } catch (e) { /* storage unavailable */ }
-  return v === null ? false : v === '1'; // closed until you open it (Guide details)
-};
-const rememberGuide = (open) => { try { localStorage.setItem('rrGuide', open ? '1' : '0'); } catch (e) { /* storage unavailable */ } };
 async function showGuidePanel() {
   const dlg = $('#settingsDlg');
   if (!session) { if (dlg.open) dlg.close(); return; }
   if (dlg.open) { fillGuideSettings(); return; }
-  if (!guideWanted()) return;
   await ensureDoc();
   fillGuideSettings();
-  dlg.show();
-  if (dlg.contains(document.activeElement)) document.activeElement.blur();
+  gdTab('details');
+  dlg.showModal();
 }
-$('#settingsBtn').addEventListener('click', async () => {
-  if (!session) return;
-  const dlg = $('#settingsDlg');
-  if (dlg.open) { await saveGuideDetails(); rememberGuide(false); dlg.close(); return; }
-  rememberGuide(true);
-  await showGuidePanel();
-});
+function gdTab(t) {
+  for (const b of $('#gdTabs').querySelectorAll('button')) { const on = b.dataset.t === t; b.classList.toggle('a', on); b.setAttribute('aria-selected', String(on)); }
+  for (const p of $('#gdForm').querySelectorAll('.gt-pane')) p.hidden = p.dataset.p !== t;
+  $('#gdForm').scrollTop = 0;
+}
+$('#gdTabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (b) gdTab(b.dataset.t); });
+// small hints on the tab names: a dot when Content has text, a count for revisions
+function gdBadges() {
+  const set = (t, txt) => { const b = $('#gdTabs [data-t=' + t + ']'); b.querySelector('.n')?.remove(); if (txt) b.append(h('span', { class: 'n' }, txt)); };
+  set('content', ['#docDesc', '#docPrereq', '#docNotes'].some((i) => $(i).value.trim()) ? '•' : '');
+  const n = readRevRows().length;
+  set('revisions', n ? `(${n})` : '');
+}
+$('#settingsDlg').addEventListener('input', gdBadges);
+$('#settingsBtn').addEventListener('click', () => { if (session) showGuidePanel(); });
 $('#tplSave').addEventListener('click', async () => {
   const d = {};
   for (const [id, key] of Object.entries(DOC_FIELDS)) d[key] = $('#' + id).value;
@@ -3704,14 +3705,13 @@ async function saveGuideDetails() {
 $('#settingsGo').addEventListener('click', async (e) => {
   e.preventDefault();
   await saveGuideDetails();
-  rememberGuide(false);
   $('#settingsDlg').close();
 });
 {
   const dlg = $('#settingsDlg');
   dlg.addEventListener('change', () => saveGuideDetails()); // runs before a click elsewhere switches recording
   dlg.addEventListener('focusout', () => saveGuideDetails());
-  dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape') e.preventDefault(); }); // the panel stays open; use Close
+  dlg.addEventListener('cancel', () => { saveGuideDetails(); });
 }
 // Cancel, Esc or any other way out puts the saved accent back
 $('#appDlg').addEventListener('close', () => { if (window.RRTheme && (!sameHex(accentPick, accentSaved) || !sameHex(secPick, secSaved))) { window.RRTheme.applyAccent(accentSaved, secSaved); accentPick = accentSaved; secPick = secSaved; } });
