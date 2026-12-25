@@ -2210,6 +2210,8 @@ $('#gtLogoFile').addEventListener('change', async (e) => {
   } catch (err) { $('#gtMsg').textContent = err.message; }
 });
 $('#gtNew').addEventListener('click', () => { gtEdit = { ...JSON.parse(JSON.stringify(DEFAULT_THEME)), id: newThemeId(), name: 'New theme', builtin: false }; gtFill();  $('#gtName').focus(); });
+const gtWmSync = () => { $('#gtWmColRow').hidden = !$('#gtWm').value.trim(); $('#gtWmHex').hidden = $('#gtWmCol').value !== 'custom'; };
+$('#gtWm').addEventListener('input', gtWmSync); $('#gtWmCol').addEventListener('change', gtWmSync);
 $('#gtDup').addEventListener('click', () => { gtRead(); gtEdit = { ...JSON.parse(JSON.stringify(gtEdit)), id: newThemeId(), builtin: false, name: (gtEdit.name + ' copy').slice(0, 40) }; gtFill();  });
 $('#gtDel').addEventListener('click', async () => {
   if (gtEdit.builtin) return;
