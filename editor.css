@@ -867,3 +867,12 @@ button[hidden], select[hidden] { display: none !important; }
 #expDetails { white-space: nowrap; flex: none; }
 .exp-top { flex-wrap: wrap; }
 @media (max-width: 1400px) { .exp-theme-note { display: none; } }
+#tplDlg[open] { display: flex; flex-direction: column; gap: 16px; }
+#tplDlg h3, #tplDlg p { margin: 0; }
+#tplDlg .gt-group { gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+#tplDlg .gt-group:last-of-type { border-bottom: 0; padding-bottom: 0; }
+#tplDlg .row2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+#tplDlg .row2 select, #tplDlg .row2 input[type=text] { flex: 1; min-width: 180px; width: auto; }
+#tplDlg .row2 button { flex: none; white-space: nowrap; }
+#tplDlg .dlgbtns { margin-top: 0; }
+#tplDlg { height: auto; min-height: 0; }
