@@ -3464,6 +3464,9 @@ async function loadSession(id) {
   $('#saveBtn').disabled = !session;
   $('#recFileBtn').disabled = !session;
   $('#mergeBtn').disabled = !session;
+  $('#tplOpen').disabled = !session;
+  $('#clearAllFmt').disabled = !session;
+  $('#expDetails').disabled = !session;
   $('#settingsBtn').disabled = !session;
   setTimeout(updateBar, 0);
   $('#numBadges').disabled = !session;
@@ -3931,7 +3934,7 @@ function renderVars() {
   const box = $('#varRows');
   box.replaceChildren(...names.map((k) => {
     const inp = h('input', { type: 'text', value: varsOf(session)[k] || '', placeholder: 'Value', 'aria-label': `Value for ${k}`,
-      oninput: () => { session.vars = { ...varsOf(session), [k]: inp.value }; clearTimeout(renderVars.t); renderVars.t = setTimeout(async () => { await db.putSession(session); updateMd(); gdBadges(); }, 400); } });
+      oninput: () => { session.vars = { ...varsOf(session), [k]: inp.value }; clearTimeout(renderVars.t); renderVars.t = setTimeout(async () => { await db.putSession(session); updateMd(); gdBadges(); refreshExpPreview(); }, 400); } });
     return h('label', { class: 'var-row' }, h('code', {}, `{{${k}}}`), inp);
   }));
   $('#varNone').hidden = names.length > 0;
@@ -3953,6 +3956,13 @@ function gdBadges() {
   { const names = session ? scanVars() : []; const left = names.filter((k) => !String(varsOf(session)[k] || '').trim()).length; set('vars', names.length ? (left ? `(${left})` : '✓') : ''); }
 }
 $('#settingsDlg').addEventListener('input', gdBadges);
+function refreshExpPreview() {
+  if (!$('#expDlg').open) return;
+  expCache.clear(); sizeReset();
+  if (expTab === 'doc') docPreviewSoon(); else if (expTab === 'snow') snowPreviewSoon(); else if (expTab === 'vid') buildVidPreview();
+}
+$('#expDetails').addEventListener('click', () => { if (session) showGuidePanel(); });
+$('#settingsDlg').addEventListener('close', refreshExpPreview);
 $('#settingsBtn').addEventListener('click', () => { if (session) showGuidePanel(); });
 $('#tplSave').addEventListener('click', async () => {
   const d = {};
@@ -3971,7 +3981,7 @@ $('#tplLoad').addEventListener('click', async () => {
   saveGuideDetails();
 });
 // ---------- named guide templates ----------
-const TPL_KEYS = ['description', 'system', 'prerequisites', 'tags', 'owner', 'notes'];
+const TPL_KEYS = ['description', 'system', 'prerequisites', 'tags', 'owner', 'notes', 'reviewEvery'];
 let gtpl = [];
 const cleanTpl = (t) => ({ id: String((t && t.id) || 'tpl' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)), name: String((t && t.name) || 'Template').slice(0, 60),
   doc: Object.fromEntries(TPL_KEYS.map((k) => [k, String(((t && t.doc) || {})[k] || '').slice(0, 20000)])), themeId: String((t && t.themeId) || ''),
@@ -3997,15 +4007,47 @@ $('#tplNew').addEventListener('click', async () => {
   $('#tplName').value = '';
   tplMsg(prev ? 'Template updated.' : 'Template saved.');
 });
+let tplCtx = 'guide';
+function applyTplTo(x, t) {
+  const d = { ...(x.doc || {}) };
+  for (const k of TPL_KEYS) if (t.doc[k]) d[k] = t.doc[k];
+  if (t.revisions.length) d.revisions = t.revisions.map((r) => ({ ...r }));
+  x.doc = d;
+  if (t.themeId && themeById(t.themeId)) x.themeId = t.themeId;
+}
 $('#tplApply').addEventListener('click', async () => {
   const t = gtpl.find((x) => x.id === $('#tplSel').value);
   if (!t) { tplMsg('Choose a template first.'); return; }
-  for (const [id, key] of Object.entries(DOC_FIELDS)) if (TPL_KEYS.includes(key) && t.doc[key]) $('#' + id).value = t.doc[key];
-  if (t.revisions.length) fillRevRows(t.revisions);
-  if (t.themeId && themeById(t.themeId) && session) { session.themeId = t.themeId; await db.putSession(session); fillThemeSelects(); }
-  await saveGuideDetails();
-  tplMsg(`Applied "${t.name}". Fields it leaves blank keep their current text.`);
+  const targets = tplCtx === 'library' ? libSel().map((r) => r.rec) : session ? [session] : [];
+  if (!targets.length) { tplMsg('Select one or more guides in the Library first.'); return; }
+  if (targets.length > 1 && !window.confirm(`Apply "${t.name}" to ${targets.length} guides? Fields it fills in will replace the current text.`)) return;
+  for (const x of targets) {
+    applyTplTo(x, t);
+    await db.putSession(x);
+    const inList = sessions.find((q) => q.id === x.id);
+    if (inList && inList !== x) { inList.doc = x.doc; inList.themeId = x.themeId; }
+    if (session && x.id === session.id && x !== session) { session.doc = x.doc; session.themeId = x.themeId; }
+  }
+  if (session) { fillGuideSettings(); fillThemeSelects(); updateMd(); }
+  renderRecs();
+  if ($('#libDlg').open) await libReload();
+  tplMsg(targets.length > 1 ? `Applied "${t.name}" to ${targets.length} guides.` : `Applied "${t.name}". Fields it leaves blank keep their current text.`);
 });
+async function openTemplates(ctx) {
+  tplCtx = ctx;
+  const inGuide = ctx === 'guide';
+  if (inGuide) { if (!session) return; await ensureDoc(); fillGuideSettings(); }
+  $('#tplSaveRow').hidden = !inGuide;
+  $('#tplDefaultGrp').hidden = !inGuide;
+  $('#tplApply').textContent = inGuide ? 'Apply to this guide' : 'Apply to selected guides';
+  $('#tplCtxNote').textContent = inGuide ? `Working on "${session.name}".` : lib.sel.size ? `${lib.sel.size} guide${lib.sel.size === 1 ? '' : 's'} selected in the Library.` : 'Select guides in the Library, then apply a template to them. To save a template, open a guide and use More, then Templates.';
+  tplMsg(''); $('#tplMsg').textContent = '';
+  fillTplSel();
+  if (!$('#tplDlg').open) $('#tplDlg').showModal();
+}
+$('#tplOpen').addEventListener('click', () => openTemplates('guide'));
+$('#libTpl').addEventListener('click', () => openTemplates('library'));
+$('#tplGo').addEventListener('click', (e) => { e.preventDefault(); $('#tplDlg').close(); });
 $('#tplDel').addEventListener('click', async () => {
   const t = gtpl.find((x) => x.id === $('#tplSel').value);
   if (!t) { tplMsg('Choose a template first.'); return; }
@@ -4113,6 +4155,7 @@ async function saveGuideDetails() {
   await db.putSession(sess);
   { const inList = sessions.find((x) => x.id === sess.id); if (inList && inList !== sess) inList.doc = doc; renderRecs(); }
   if (sess === session) { updateMd(); setStatus('Guide details saved.'); }
+  refreshExpPreview();
 }
 $('#settingsGo').addEventListener('click', async (e) => {
   e.preventDefault();

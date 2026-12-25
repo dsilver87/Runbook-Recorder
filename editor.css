@@ -861,3 +861,9 @@ a.inl { display: inline !important; width: auto; }
 .lib-rail-f button { white-space: nowrap; flex: 1 1 auto; }
 .lib-filters select { max-width: 170px; }
 button[hidden], select[hidden] { display: none !important; }
+#tplDlg { width: min(640px, 94vw); max-width: none; }
+#expDetails { margin-right: 8px; }
+[hidden].gt-group, [hidden].row2 { display: none !important; }
+#expDetails { white-space: nowrap; flex: none; }
+.exp-top { flex-wrap: wrap; }
+@media (max-width: 1400px) { .exp-theme-note { display: none; } }

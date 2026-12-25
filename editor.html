@@ -67,6 +67,8 @@
         <button id="moreBtn" type="button" class="iconbtn" title="More: merge recordings, Markdown preview, step badges" aria-label="More" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></g></svg></button>
         <div class="ddmenu" id="moreMenu" hidden>
           <button id="mergeBtn" type="button" title="Append other recordings to this guide">Merge recordings&hellip;</button>
+        <button id="tplOpen" type="button" title="Apply a template to this guide, save this guide as a template, or manage templates">Templates&hellip;</button>
+        <button id="clearAllFmt" type="button" title="Remove bold, italic, strikethrough and code (not links) from every step and callout in this guide. Undo reverses it.">Clear formatting from all steps</button>
           <button id="toggleMd" type="button" role="menuitemcheckbox" aria-checked="false">Markdown preview</button>
           <button id="numBadgesBtn" type="button" role="menuitemcheckbox" aria-checked="false" title="Show the step number on each screenshot, in the editor and in exports">Step badges</button>
           <input type="checkbox" id="numBadges" hidden>
@@ -260,6 +262,7 @@
         <button type="button" role="tab" data-t="cop" aria-selected="false">Copilot</button>
       </div>
       <span class="spacer"></span>
+      <button type="button" id="expDetails" title="Edit the guide details that appear in the export">Guide details&hellip;</button>
       <span class="exp-theme" id="expTheme"><span class="exp-theme-note" id="expThemeNote"></span><label>Theme <select id="gtSel" aria-label="Guide theme"></select></label></span>
       <button type="button" id="expX" class="rdel" title="Close" aria-label="Close">&#x2715;</button>
     </div>
@@ -543,6 +546,7 @@
       <h3>Library</h3>
       <span id="libCount" class="hint"></span>
       <span class="spacer"></span>
+      <button type="button" id="libTpl" title="Create, apply and manage templates">Templates&hellip;</button>
       <div class="segmented" id="libView" role="group" aria-label="View"><button type="button" data-k="table" class="on">Table</button><button type="button" data-k="cards">Cards</button></div>
       <button type="button" id="libX" class="rdel" aria-label="Close">&#x2715;</button>
     </div>
@@ -583,10 +587,25 @@
       <span id="lxMsg" class="hint"></span>
     </div>
   </dialog>
+  <dialog id="tplDlg" class="gtdlg">
+    <h3>Templates</h3>
+    <p class="hint" id="tplCtxNote"></p>
+    <div class="gt-group"><span class="gt-h">Named templates</span>
+      <span class="hint">A template holds description, prerequisites, notes, tags, system, owner, review interval, revisions and theme. Applying copies them in; fields the template leaves blank keep their current text.</span>
+      <div class="row2"><select id="tplSel" aria-label="Template"></select><button type="button" id="tplApply">Apply</button><button type="button" id="tplDel" class="danger">Delete</button></div>
+      <div class="row2" id="tplSaveRow"><input id="tplName" type="text" maxlength="60" placeholder="Template name, e.g. Saviynt change" aria-label="Template name"><button type="button" id="tplNew">Save this guide as template</button></div>
+      <div class="row2"><button type="button" id="tplExp">Export&hellip;</button><button type="button" id="tplImp">Import&hellip;</button><input id="tplFile" type="file" accept=".json,application/json" hidden><span id="tplMsg2" class="hint"></span></div>
+    </div>
+    <div class="gt-group" id="tplDefaultGrp"><span class="gt-h">Default for new recordings</span>
+      <span class="hint">System, prerequisites, tags and owner fill in on every new recording.</span>
+      <div class="row2"><button type="button" id="tplSave" title="Use this guide's system, prerequisites, tags and owner for every new recording">Save as default</button><button type="button" id="tplLoad">Load default into this guide</button><span id="tplMsg" class="hint"></span></div>
+    </div>
+    <div class="dlgbtns"><span class="grow"></span><button id="tplGo" class="primary" value="go">Done</button></div>
+  </dialog>
   <dialog id="settingsDlg" class="gtdlg gddlg">
     <h3>Guide details</h3>
     <p class="hint">Saved as you type. These appear in every export of this guide.</p>
-    <div class="rtabs gt-tabs" id="gdTabs" role="tablist" aria-label="Guide details sections"><button type="button" role="tab" data-t="details" class="a" aria-selected="true">Details</button><button type="button" role="tab" data-t="content" aria-selected="false">Content</button><button type="button" role="tab" data-t="revisions" aria-selected="false">Revisions</button><button type="button" role="tab" data-t="vars" aria-selected="false">Placeholders</button><button type="button" role="tab" data-t="templates" aria-selected="false">Templates</button><button type="button" role="tab" data-t="tools" aria-selected="false">Tools</button></div>
+    <div class="rtabs gt-tabs" id="gdTabs" role="tablist" aria-label="Guide details sections"><button type="button" role="tab" data-t="details" class="a" aria-selected="true">Details</button><button type="button" role="tab" data-t="content" aria-selected="false">Content</button><button type="button" role="tab" data-t="revisions" aria-selected="false">Revisions</button><button type="button" role="tab" data-t="vars" aria-selected="false">Placeholders</button></div>
     <div id="gdForm" class="gt-form">
       <div class="gt-pane" data-p="details">
         <div class="gd-2">
@@ -613,24 +632,6 @@
         <span class="hint">Type <code>{{name}}</code> anywhere in your steps, title, description or notes, for example <code>{{username}}</code> or <code>{{ticket}}</code>. Fill the values in here and every export uses them. Empty values leave the <code>{{name}}</code> in place.</span>
         <div id="varRows" class="var-rows"></div>
         <p id="varNone" class="hint" hidden>No placeholders found in this guide yet.</p>
-      </div>
-      <div class="gt-pane" data-p="templates" hidden>
-        <div class="gt-group"><span class="gt-h">Named templates</span>
-          <span class="hint">Description, prerequisites, notes, tags, system, owner, revisions and theme. Apply one to this guide.</span>
-          <div class="row2"><select id="tplSel" aria-label="Template"></select><button type="button" id="tplApply">Apply</button><button type="button" id="tplDel" class="danger">Delete</button></div>
-          <div class="row2"><input id="tplName" type="text" maxlength="60" placeholder="Template name, e.g. Saviynt change" aria-label="Template name"><button type="button" id="tplNew">Save this guide as template</button></div>
-          <div class="row2"><button type="button" id="tplExp">Export…</button><button type="button" id="tplImp">Import…</button><input id="tplFile" type="file" accept=".json,application/json" hidden><span id="tplMsg2" class="hint"></span></div>
-        </div>
-        <div class="gt-group"><span class="gt-h">Default for new recordings</span>
-          <span class="hint">System, prerequisites, tags and owner fill in on every new recording.</span>
-          <div class="row2"><button type="button" id="tplSave" title="Use this system, prerequisites, tags and owner for every new recording">Save as default</button><button type="button" id="tplLoad">Load default</button><span id="tplMsg" class="hint"></span></div>
-        </div>
-      </div>
-      <div class="gt-pane" data-p="tools" hidden>
-        <div class="gt-group"><span class="gt-h">Formatting</span>
-          <span class="hint">Removes bold, italic, strikethrough and code (not links) from every step and callout in this guide. Undo at the top of the editor reverses it.</span>
-          <div class="row2"><button type="button" id="clearAllFmt">Clear formatting from all steps</button></div>
-        </div>
       </div>
     </div>
     <div class="dlgbtns"><span class="grow"></span><button id="settingsGo" class="primary" value="go">Done</button></div>
