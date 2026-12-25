@@ -19,7 +19,7 @@ export const DEFAULT_THEME = Object.freeze({
   footer: { l: '', c: '', r: '' }, footerDefault: true, // PDF keeps its original "title - page n of N" footer, Word has none
   logo: '', logoPos: 'none',
   coverOn: false, coverLogo: true, coverSubtitle: '', coverAuthor: '', coverDate: true,
-  pageSize: 'a4', details: 'lines', toc: false, flow: false, watermark: '',
+  pageSize: 'a4', details: 'lines', toc: false, flow: false, watermark: '', wmColor: '',
   coverAlign: 'left', coverPos: 'middle', coverBar: true, coverDetails: false, coverVersion: '', coverNote: '',
 });
 
@@ -43,8 +43,17 @@ export function cleanTheme(t) {
     coverOn: !!t.coverOn, coverLogo: t.coverLogo !== false, coverSubtitle: clip(t.coverSubtitle, 120), coverAuthor: clip(t.coverAuthor, 80), coverDate: t.coverDate !== false,
     coverAlign: ['center', 'right'].includes(t.coverAlign) ? t.coverAlign : 'left', coverPos: ['top', 'bottom'].includes(t.coverPos) ? t.coverPos : 'middle', coverBar: t.coverBar !== false, coverDetails: !!t.coverDetails,
     pageSize: t.pageSize === 'letter' ? 'letter' : 'a4', details: ['table', 'hidden'].includes(t.details) ? t.details : 'lines', toc: !!t.toc, flow: !!t.flow, watermark: clip(t.watermark, 30).trim(),
+    wmColor: t.wmColor === 'red' || t.wmColor === 'accent' ? t.wmColor : isHex(t.wmColor) ? t.wmColor.toLowerCase() : '',
     coverVersion: clip(t.coverVersion, 60), coverNote: clip(t.coverNote, 120),
   };
+}
+
+// Watermark colour as a hex string, or '' for the original grey
+export function wmHex(t) {
+  if (!t || !t.wmColor) return '';
+  if (t.wmColor === 'red') return '#c0392b';
+  if (t.wmColor === 'accent') return t.accent || '';
+  return t.wmColor;
 }
 
 export const newThemeId = () => 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

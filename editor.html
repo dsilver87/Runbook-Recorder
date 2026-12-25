@@ -223,6 +223,7 @@
         <div class="gt-sw"><span>Contents list<small class="hint">Lists every section and step. PDF shows page numbers; Word and web page link to each one.</small></span><div class="segmented" data-for="gtToc" role="group" aria-label="Contents list"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="gtToc" hidden></div>
         <div class="gt-sw"><span>Flow diagram<small class="hint">Draws the steps and decisions as a flowchart after the document information (PDF, Word and web page). Up to 30 steps.</small></span><div class="segmented" data-for="gtFlow" role="group" aria-label="Flow diagram"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="gtFlow" hidden></div>
         <label class="fld"><span class="gt-l">Watermark</span><input id="gtWm" type="text" maxlength="30" placeholder="e.g. DRAFT"><span class="hint">Faint diagonal text on every page after the cover, in PDF and Word.</span></label>
+        <div class="fld" id="gtWmColRow"><span class="gt-l">Watermark colour</span><span class="gt-col"><select id="gtWmCol" aria-label="Watermark colour"><option value="">Grey</option><option value="red">Red</option><option value="accent">Theme accent</option><option value="custom">Custom</option></select><input id="gtWmHex" type="color" value="#c0392b" hidden></span><span class="hint">Always drawn faint so the text stays readable.</span></div>
       </div>
       <div class="gt-pane" data-p="cover" hidden>
         <div class="gt-sw"><span>Cover page<small class=hint>A first page with the title, in PDF, Word and web pages.</small></span><div class="segmented" data-for="gtCover" role="group" aria-label="Cover page"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="gtCover" hidden></div>
@@ -593,7 +594,23 @@
     <div class="gt-group"><span class="gt-h">Named templates</span>
       <span class="hint">A template holds description, prerequisites, notes, tags, system, owner, review interval, revisions and theme. Applying copies them in; fields the template leaves blank keep their current text.</span>
       <div class="row2"><select id="tplSel" aria-label="Template"></select><button type="button" id="tplApply">Apply</button><button type="button" id="tplDel" class="danger">Delete</button></div>
-      <div class="row2" id="tplSaveRow"><input id="tplName" type="text" maxlength="60" placeholder="Template name, e.g. Saviynt change" aria-label="Template name"><button type="button" id="tplNew">Save this guide as template</button></div>
+      <div class="row2" id="tplSaveRow"><input id="tplName" type="text" maxlength="60" placeholder="New template name, e.g. Saviynt change" aria-label="New template name"><button type="button" id="tplNew">Save this guide as template</button><button type="button" id="tplBlank">New blank template</button></div>
+      <div class="tpl-edit" id="tplEdit" hidden>
+        <span class="gt-h">Template contents</span>
+        <span class="hint">Edit what this template fills in. Leave a field empty to leave that field alone when the template is applied.</span>
+        <div class="gd-2">
+          <label class="fld">Template name <input id="teName" type="text" maxlength="60"></label>
+          <label class="fld">Theme <select id="teTheme"></select></label>
+          <label class="fld">System <input id="teSystem" type="text"></label>
+          <label class="fld">Owner <input id="teOwner" type="text"></label>
+        </div>
+        <label class="fld">Tags <input id="teTags" type="text" placeholder="saviynt, entra, runbook"></label>
+        <label class="fld">Review every <select id="teReview"></select></label>
+        <label class="fld">Description <textarea id="teDesc" rows="2"></textarea></label>
+        <label class="fld">Prerequisites <textarea id="tePrereq" rows="3"></textarea></label>
+        <label class="fld">Notes (added at the end) <textarea id="teNotes" rows="2"></textarea></label>
+        <div class="row2"><span class="hint" id="teRevInfo"></span><button type="button" id="teRevClear">Remove revisions</button><span class="grow"></span><button type="button" id="teSave" class="primary">Save changes</button></div>
+      </div>
       <div class="row2"><button type="button" id="tplExp">Export&hellip;</button><button type="button" id="tplImp">Import&hellip;</button><input id="tplFile" type="file" accept=".json,application/json" hidden><span id="tplMsg2" class="hint"></span></div>
     </div>
     <div class="gt-group" id="tplDefaultGrp"><span class="gt-h">Default for new recordings</span>

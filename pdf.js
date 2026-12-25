@@ -1,7 +1,7 @@
 // Minimal client-side PDF writer for guides: A4, Helvetica text, JPEG screenshots. No dependencies.
 let PW = 595.28, PH = 841.89, CW = PW - 96;
 const M = 48;
-import { coverLines, FONTS, SIZES, DEFAULT_THEME, cleanTheme, hexRgb, expandTokens } from './gtheme.js';
+import { coverLines, FONTS, SIZES, DEFAULT_THEME, cleanTheme, hexRgb, expandTokens, wmHex } from './gtheme.js';
 const BLUE = [0.165, 0.357, 0.843], INK = [0.114, 0.141, 0.2], GREY = [0.42, 0.45, 0.53];
 
 const WIN = { '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '–': 0x96, '—': 0x97, '…': 0x85, '•': 0x95, '€': 0x80, '™': 0x99, '→': 0x2D, '←': 0x2D, '✓': 0x2A, '×': 0xD7 };
@@ -310,7 +310,7 @@ export function buildPdf(guide) {
     const tw = measure(th.watermark, 'F2', size), c45 = Math.SQRT1_2;
     pages.forEach((p, i) => {
       if (i < (th.coverOn ? 1 : 0)) return;
-      p.ops.push(`q /GS1 gs 0.45 0.48 0.55 rg BT /F2 ${num(size)} Tf ${num(c45)} ${num(c45)} ${num(-c45)} ${num(c45)} ${num(PW / 2 - tw * c45 / 2 + size * 0.3 * c45)} ${num(PH / 2 - tw * c45 / 2 - size * 0.3 * c45)} Tm (${String.fromCharCode(...enc(th.watermark))}) Tj ET Q`);
+      p.ops.push(`q /GS1 gs ${wmHex(th) ? hexRgb(wmHex(th)).map(num).join(' ') : '0.45 0.48 0.55'} rg BT /F2 ${num(size)} Tf ${num(c45)} ${num(c45)} ${num(-c45)} ${num(c45)} ${num(PW / 2 - tw * c45 / 2 + size * 0.3 * c45)} ${num(PH / 2 - tw * c45 / 2 - size * 0.3 * c45)} Tm (${String.fromCharCode(...enc(th.watermark))}) Tj ET Q`);
     });
   }
   // headers and footers (never on the cover page)

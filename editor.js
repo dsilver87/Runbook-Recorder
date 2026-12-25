@@ -2111,6 +2111,7 @@ function gtFill() {
   $('#gtLogoX').hidden = !t.logo; $('#gtLogoPosRow').hidden = !t.logo;
   $('#gtCover').checked = t.coverOn; $('#gtDate').checked = t.coverDate; $('#gtCoverLogo').checked = t.coverLogo; $('#gtBar').checked = t.coverBar; $('#gtDetails').checked = t.coverDetails;
   $('#gtToc').checked = t.toc; $('#gtFlow').checked = !!t.flow; gtSet('#gtWm', t.watermark);
+  $('#gtWmCol').value = !t.wmColor ? '' : t.wmColor === 'red' || t.wmColor === 'accent' ? t.wmColor : 'custom'; if (/^#/.test(t.wmColor || '')) $('#gtWmHex').value = t.wmColor; $('#gtWmHex').hidden = $('#gtWmCol').value !== 'custom'; $('#gtWmColRow').hidden = !t.watermark;
   gtSet('#gtVer', t.coverVersion); gtSet('#gtNote', t.coverNote);
   gtSet('#gtSub', t.coverSubtitle); gtSet('#gtAuthor', t.coverAuthor);
   $('#gtCoverOpts').hidden = !t.coverOn;
@@ -2133,6 +2134,7 @@ function gtRead() {
   t.footerDefault = !(t.footer.l || t.footer.c || t.footer.r);
   t.coverOn = $('#gtCover').checked; t.coverDate = $('#gtDate').checked; t.coverLogo = $('#gtCoverLogo').checked; t.coverBar = $('#gtBar').checked; t.coverDetails = $('#gtDetails').checked;
   t.toc = $('#gtToc').checked; t.flow = $('#gtFlow').checked; t.watermark = $('#gtWm').value.trim();
+  { const c = $('#gtWmCol').value; t.wmColor = c === 'custom' ? $('#gtWmHex').value : c; $('#gtWmHex').hidden = c !== 'custom'; $('#gtWmColRow').hidden = !t.watermark; }
   t.coverVersion = $('#gtVer').value; t.coverNote = $('#gtNote').value;
   t.coverSubtitle = $('#gtSub').value; t.coverAuthor = $('#gtAuthor').value;
 }
@@ -3993,6 +3995,7 @@ function fillTplSel(sel) {
   const keep = sel || el.value;
   el.replaceChildren(h('option', { value: '' }, gtpl.length ? 'Choose a template…' : 'No templates yet'), ...gtpl.map((t) => h('option', { value: t.id }, t.name)));
   el.value = gtpl.some((t) => t.id === keep) ? keep : '';
+  fillTplEdit();
 }
 const tplMsg = (m) => { $('#tplMsg2').textContent = m; };
 $('#tplNew').addEventListener('click', async () => {
@@ -4008,6 +4011,47 @@ $('#tplNew').addEventListener('click', async () => {
   tplMsg(prev ? 'Template updated.' : 'Template saved.');
 });
 let tplCtx = 'guide';
+let teRevs = [];
+const teFields = { system: '#teSystem', owner: '#teOwner', tags: '#teTags', description: '#teDesc', prerequisites: '#tePrereq', notes: '#teNotes' };
+function fillTplEdit() {
+  const t = gtpl.find((x) => x.id === $('#tplSel').value);
+  $('#tplEdit').hidden = !t;
+  if (!t) return;
+  $('#teName').value = t.name;
+  for (const [k, id] of Object.entries(teFields)) $(id).value = t.doc[k] || '';
+  $('#teReview').replaceChildren(...[...$('#docReviewEvery').options].map((o) => h('option', { value: o.value }, o.value ? o.textContent : 'Leave unchanged')));
+  $('#teReview').value = t.doc.reviewEvery || '';
+  $('#teTheme').replaceChildren(h('option', { value: '' }, 'Leave the guide\u2019s theme'), ...allThemes().map((x) => h('option', { value: x.id }, x.name)));
+  $('#teTheme').value = t.themeId && themeById(t.themeId) ? t.themeId : '';
+  teRevs = t.revisions.map((r) => ({ ...r }));
+  $('#teRevInfo').textContent = teRevs.length ? `${teRevs.length} revision row${teRevs.length === 1 ? '' : 's'} included` : 'No revision rows';
+  $('#teRevClear').hidden = !teRevs.length;
+}
+$('#tplSel').addEventListener('change', fillTplEdit);
+$('#teRevClear').addEventListener('click', () => { teRevs = []; $('#teRevInfo').textContent = 'Revision rows will be removed when you save'; $('#teRevClear').hidden = true; });
+$('#teSave').addEventListener('click', async () => {
+  const t = gtpl.find((x) => x.id === $('#tplSel').value);
+  if (!t) return;
+  const name = $('#teName').value.trim();
+  if (!name) { tplMsg('A template needs a name.'); $('#teName').focus(); return; }
+  if (gtpl.some((x) => x !== t && x.name.toLowerCase() === name.toLowerCase())) { tplMsg('Another template already has that name.'); return; }
+  const doc = {};
+  for (const [k, id] of Object.entries(teFields)) doc[k] = $(id).value;
+  doc.reviewEvery = $('#teReview').value;
+  const n = cleanTpl({ id: t.id, name, doc, themeId: $('#teTheme').value, revisions: teRevs });
+  gtpl = gtpl.map((x) => (x === t ? n : x));
+  await saveTpls();
+  fillTplSel(n.id); fillTplEdit();
+  tplMsg(`Saved changes to "${n.name}".`);
+});
+$('#tplBlank').addEventListener('click', async () => {
+  const name = $('#tplName').value.trim();
+  if (!name) { tplMsg('Type a template name first.'); $('#tplName').focus(); return; }
+  if (gtpl.some((t) => t.name.toLowerCase() === name.toLowerCase())) { tplMsg('A template with that name already exists. Choose it above to edit it.'); return; }
+  const t = cleanTpl({ name, doc: {}, themeId: '', revisions: [] });
+  gtpl = [...gtpl, t]; await saveTpls(); fillTplSel(t.id); fillTplEdit(); $('#tplName').value = '';
+  tplMsg('Blank template created. Fill in its contents below, then Save changes.');
+});
 function applyTplTo(x, t) {
   const d = { ...(x.doc || {}) };
   for (const k of TPL_KEYS) if (t.doc[k]) d[k] = t.doc[k];
@@ -4037,7 +4081,7 @@ async function openTemplates(ctx) {
   tplCtx = ctx;
   const inGuide = ctx === 'guide';
   if (inGuide) { if (!session) return; await ensureDoc(); fillGuideSettings(); }
-  $('#tplSaveRow').hidden = !inGuide;
+  $('#tplNew').hidden = !inGuide;
   $('#tplDefaultGrp').hidden = !inGuide;
   $('#tplApply').textContent = inGuide ? 'Apply to this guide' : 'Apply to selected guides';
   $('#tplCtxNote').textContent = inGuide ? `Working on "${session.name}".` : lib.sel.size ? `${lib.sel.size} guide${lib.sel.size === 1 ? '' : 's'} selected in the Library.` : 'Select guides in the Library, then apply a template to them. To save a template, open a guide and use More, then Templates.';

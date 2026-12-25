@@ -876,3 +876,11 @@ button[hidden], select[hidden] { display: none !important; }
 #tplDlg .row2 button { flex: none; white-space: nowrap; }
 #tplDlg .dlgbtns { margin-top: 0; }
 #tplDlg { height: auto; min-height: 0; }
+
+.tpl-edit { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2); }
+.tpl-edit[hidden] { display: none; }
+.tpl-edit .fld { display: flex; flex-direction: column; gap: 4px; }
+.tpl-edit .gd-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tpl-edit textarea { width: 100%; resize: vertical; }
+#tplDlg { max-height: 92vh; overflow: auto; }
+#gtWmColRow[hidden] { display: none !important; }
