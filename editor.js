@@ -3946,6 +3946,7 @@ $('#gdTabs').addEventListener('click', (e) => { const b = e.target.closest('butt
 // small hints on the tab names: a dot when Content has text, a count for revisions
 function gdBadges() {
   const set = (t, txt) => { const b = $('#gdTabs [data-t=' + t + ']'); b.querySelector('.n')?.remove(); if (txt) b.append(h('span', { class: 'n' }, txt)); };
+  set('details', ['#docSystem', '#docOwner', '#docTags', '#docReviewEvery', '#docReviewed'].some((i) => $(i).value.trim()) ? '•' : '');
   set('content', ['#docDesc', '#docPrereq', '#docNotes'].some((i) => $(i).value.trim()) ? '•' : '');
   const n = readRevRows().length;
   set('revisions', n ? `(${n})` : '');
