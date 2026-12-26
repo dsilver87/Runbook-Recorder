@@ -9,9 +9,10 @@ export const FONTS = {
 };
 export const SIZES = { compact: 0.9, normal: 1, large: 1.15 };
 export const LOGO_POS = ['none', 'left', 'center', 'right'];
+export const LOGO_SIZES = { small: { pdf: [90, 18, 8, 38], docx: [80, 20], web: 30 }, medium: { pdf: [110, 22, 12, 42], docx: [110, 26], web: 44 }, large: { pdf: [140, 30, 8, 47], docx: [150, 40], web: 64 } };
 export const TOKENS = ['{title}', '{date}', '{system}', '{owner}', '{page}', '{pages}'];
-export const INFO_KEYS = ['Document ID', 'System', 'Version', 'Owner', 'Author', 'Approved by', 'Date', 'Effective date', 'Tags', 'Estimated time', 'Last reviewed', 'Next review'];
-export const THEME_KEYS = ['Version', 'Author', 'Date']; // typed on the Cover page tab (or today's date), placed like the guide details
+export const INFO_KEYS = ['Document ID', 'System', 'Version', 'Owner', 'Author', 'Approved by', 'Date issued', 'Effective date', 'Tags', 'Estimated time', 'Last reviewed', 'Next review'];
+export const THEME_KEYS = ['Version', 'Author', 'Date issued']; // typed on the Cover page tab (or today's date), placed like the guide details
 export const INFO_REV = 'Revision history';
 export const MAX_LOGO_CHARS = 280000; // data URL length, about 200 KB of image
 
@@ -20,10 +21,10 @@ export const DEFAULT_THEME = Object.freeze({
   font: 'sans', headingColor: '', accent: '', accent2: '', headingSize: 'normal',
   header: { l: '', c: '', r: '' },
   footer: { l: '', c: '', r: '' }, footerDefault: true, // PDF keeps its original "title - page n of N" footer, Word has none
-  logo: '', logoPos: 'none',
+  logo: '', logoPos: 'none', logoSize: 'medium',
   coverOn: false, coverLogo: true, coverSubtitle: '', coverAuthor: '', coverDate: true,
   pageSize: 'a4', details: 'lines', toc: false, flow: false, watermark: '', wmColor: '',
-  coverAlign: 'left', coverPos: 'middle', coverBar: true, coverInfo: [], infoHide: ['Date'], infoEnd: [], infoV: 2, coverVersion: '', coverNote: '',
+  coverAlign: 'left', coverPos: 'middle', coverBar: true, coverInfo: [], infoHide: ['Date issued'], infoEnd: [], infoV: 2, coverVersion: '', coverNote: '',
 });
 
 const isHex = (v) => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
@@ -33,11 +34,12 @@ const slot = (o) => ({ l: clip(o && o.l, 80), c: clip(o && o.c, 80), r: clip(o &
 // Always returns a complete, safe theme, whatever was stored or imported.
 export function cleanTheme(t) {
   t = t && typeof t === 'object' ? t : {};
-  const keys = (a) => (Array.isArray(a) ? INFO_KEYS.filter((k) => a.includes(k)) : []);
+  const ren = (a) => a.map((k) => (k === 'Date' ? 'Date issued' : k)); // themes saved before 1.2.0 call it Date
+  const keys = (a) => (Array.isArray(a) ? INFO_KEYS.filter((k) => ren(a).includes(k)) : []);
   let coverInfo = Array.isArray(t.coverInfo) ? keys(t.coverInfo) : t.coverDetails ? ['System', 'Owner'] : [];
   let infoHide = Array.isArray(t.infoHide) ? [...keys(t.infoHide), ...(t.infoHide.includes(INFO_REV) ? [INFO_REV] : [])] : [];
   if (t.infoV !== 2) { // before Author, Version and Date had a placement: they were on the cover, or nowhere
-    if (t.coverOn) { coverInfo = INFO_KEYS.filter((k) => coverInfo.includes(k) || k === 'Author' || k === 'Version' || (k === 'Date' && t.coverDate !== false)); if (t.coverDate === false) infoHide.push('Date'); }
+    if (t.coverOn) { coverInfo = INFO_KEYS.filter((k) => coverInfo.includes(k) || k === 'Author' || k === 'Version' || (k === 'Date issued' && t.coverDate !== false)); if (t.coverDate === false) infoHide.push('Date issued'); }
     else infoHide.push(...THEME_KEYS);
   }
   if (t.details === 'hidden') infoHide = [...INFO_KEYS, INFO_REV]; // older themes: the whole block hidden
@@ -52,7 +54,7 @@ export function cleanTheme(t) {
     accent2: isHex(t.accent2) ? t.accent2.toLowerCase() : '',
     headingSize: SIZES[t.headingSize] ? t.headingSize : 'normal',
     header: slot(t.header), footer: slot(t.footer), footerDefault: !!t.footerDefault,
-    logo, logoPos: logo && LOGO_POS.includes(t.logoPos) ? t.logoPos : 'none',
+    logo, logoPos: logo && LOGO_POS.includes(t.logoPos) ? t.logoPos : 'none', logoSize: LOGO_SIZES[t.logoSize] ? t.logoSize : 'medium',
     coverOn: !!t.coverOn, coverLogo: t.coverLogo !== false, coverSubtitle: clip(t.coverSubtitle, 120), coverAuthor: clip(t.coverAuthor, 80), coverDate: t.coverDate !== false,
     coverAlign: ['center', 'right'].includes(t.coverAlign) ? t.coverAlign : 'left', coverPos: ['top', 'bottom'].includes(t.coverPos) ? t.coverPos : 'middle', coverBar: t.coverBar !== false, coverInfo, infoHide, infoEnd, infoV: 2,
     pageSize: t.pageSize === 'letter' ? 'letter' : 'a4', details: t.details === 'table' ? 'table' : 'lines', toc: !!t.toc, flow: !!t.flow, watermark: clip(t.watermark, 30).trim(),
@@ -74,7 +76,7 @@ export const newThemeId = () => 't' + Date.now().toString(36) + Math.random().to
 // True when a theme changes nothing about the output, so builders can skip all theme code.
 export function isPlain(t) {
   const d = DEFAULT_THEME;
-  return !t || (t.font === d.font && !t.headingColor && !t.accent && !t.accent2 && t.pageSize === 'a4' && t.details === 'lines' && (t.infoHide || []).every((k) => THEME_KEYS.includes(k)) && (t.infoHide || []).includes('Date') && !(t.infoEnd || []).length && (t.infoHide.includes('Author') || !t.coverAuthor) && (t.infoHide.includes('Version') || !t.coverVersion) && !t.toc && !t.flow && !t.watermark && t.headingSize === 'normal' && !t.coverOn
+  return !t || (t.font === d.font && !t.headingColor && !t.accent && !t.accent2 && t.pageSize === 'a4' && t.details === 'lines' && (t.infoHide || []).every((k) => THEME_KEYS.includes(k)) && (t.infoHide || []).includes('Date issued') && !(t.infoEnd || []).length && (t.infoHide.includes('Author') || !t.coverAuthor) && (t.infoHide.includes('Version') || !t.coverVersion) && !t.toc && !t.flow && !t.watermark && t.headingSize === 'normal' && !t.coverOn
     && t.logoPos === 'none' && !t.header.l && !t.header.c && !t.header.r && t.footerDefault && !t.footer.l && !t.footer.c && !t.footer.r);
 }
 
@@ -93,7 +95,7 @@ export const hasPageTokens = (str) => /\{pages?\}/.test(str);
 // Author, Version and Date come from the theme (typed on the Cover page tab, or today's date); the rest from Guide details.
 export function themeInfoValues(t, ctx) {
   const ver = expandTokens(t.coverVersion, ctx).trim().replace(/^version\s*[:\-]?\s*/i, '');
-  return { Author: expandTokens(t.coverAuthor, ctx).trim(), Version: ver, Date: ctx.date || '' };
+  return { Author: expandTokens(t.coverAuthor, ctx).trim(), Version: ver, 'Date issued': ctx.date || '' };
 }
 export function coverLines(t, ctx) {
   const tv = themeInfoValues(t, ctx), rows = [];
@@ -120,7 +122,7 @@ export function themeCss(t) {
   if (t.details === 'table') out.push('table.info{border-collapse:collapse;width:100%;font-size:14px}table.info td{border-bottom:1px solid #dde1ec;padding:7px 10px;vertical-align:top}table.info td:first-child{width:28%;font-weight:600;color:#5c6577;background:#f6f7fb}');
   if (t.toc) out.push('nav.toc ul{list-style:none;margin:0 0 24px;padding:0}nav.toc li{margin:3px 0}nav.toc li.l1{padding-left:18px}nav.toc a{text-decoration:none}nav.toc li.l0 a{font-weight:600}');
   if (t.pageSize === 'letter') out.push('@page{size:letter}');
-  out.push('.pghead{margin:0 0 18px}.pghead img{height:44px;width:auto;border:0;border-radius:0;display:block}');
+  out.push(`.pghead{margin:0 0 18px}.pghead img{height:${(LOGO_SIZES[t.logoSize] || LOGO_SIZES.medium).web}px;width:auto;border:0;border-radius:0;display:block}`);
   out.push('.cover{padding:' + (t.coverPos === 'top' ? 20 : t.coverPos === 'bottom' ? 220 : 90) + 'px 0 48px;margin-bottom:36px;border-bottom:1px solid #dde1ec}.cover.c{text-align:center}.cover.c img{margin-left:auto;margin-right:auto}.cover.r{text-align:right}.cover.r img,.cover.r .bar{margin-left:auto}.cover .bar{width:90px;height:3px;background:' + (t.accent || t.headingColor || '#8a93a6') + ';margin:6px 0 18px}.cover.c .bar{margin-left:auto;margin-right:auto}.cover .note{margin-top:60px;font-size:13px;color:#8a93a6}.cover img{max-height:90px;max-width:260px;width:auto;border:0;border-radius:0;display:block;margin-bottom:28px}'
     + '.cover h1{font-size:' + px(38) + ';margin:0 0 8px;border:0;padding:0}.cover .sub{font-size:20px;color:#5c6577;margin:0 0 18px}.cover .by{margin:2px 0;color:#5c6577}'
     + '@media print{.cover{break-after:page}}');

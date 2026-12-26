@@ -8,7 +8,7 @@ import { buildSnowHtml, buildPageHtml, buildWalkthroughHtml, snowFile } from './
 import { calloutOf, calloutKey, CALLOUTS } from './callouts.js';
 import { buildDocx } from './docx.js';
 import { flowSvg, FLOW_MAX_STEPS } from './flow.js';
-import { DEFAULT_THEME, cleanTheme, newThemeId, themeToFile, themeFromFile, MAX_LOGO_CHARS, INFO_KEYS, INFO_REV, expandTokens, THEME_KEYS, themeInfoValues, isPlain } from './gtheme.js';
+import { LOGO_SIZES, DEFAULT_THEME, cleanTheme, newThemeId, themeToFile, themeFromFile, MAX_LOGO_CHARS, INFO_KEYS, INFO_REV, expandTokens, THEME_KEYS, themeInfoValues, isPlain } from './gtheme.js';
 import { exportVideo, exportGif, pickVideoMime, introFrame, stepFrame, noteFrame, noteLineCount, needsNoteSlide, noteDur, STRIP_LINES, OWN_SLIDE_LINES } from './video.js';
 import { openPicker } from './colorpicker.js';
 import { micButton, setDictation, getDictation, dictationSupported } from './dictate.js';
@@ -204,7 +204,7 @@ function exDoc(sess = session) {
   const d = (sess && sess.doc) || {};
   if (!anyVars(sess)) return d;
   const o = { ...d };
-  for (const k of ['description', 'system', 'prerequisites', 'tags', 'owner', 'notes']) o[k] = fillVars(d[k], sess);
+  for (const k of ['description', 'scope', 'system', 'prerequisites', 'tags', 'owner', 'notes', 'references']) o[k] = fillVars(d[k], sess);
   if (Array.isArray(d.revisions)) o.revisions = d.revisions.map((r) => ({ ...r, v: fillVars(r.v, sess), author: fillVars(r.author, sess), change: fillVars(r.change, sess) }));
   return o;
 }
@@ -215,7 +215,7 @@ function scanVars(sess = session) {
   if (!sess) return [];
   add(sess.name);
   const d = sess.doc || {};
-  for (const k of ['description', 'system', 'prerequisites', 'tags', 'owner', 'notes']) add(d[k]);
+  for (const k of ['description', 'scope', 'system', 'prerequisites', 'tags', 'owner', 'notes', 'references']) add(d[k]);
   (d.revisions || []).forEach((r) => { add(r.v); add(r.author); add(r.change); });
   for (const st of steps) { add(st.title); add(st.text); add(st.calloutText); if (st.decision) add(st.decision.text); }
   return [...found];
@@ -313,6 +313,7 @@ function buildMarkdown(sess, list) {
   { const rv = revisionsOf(d); if (rv.length) out.push('## Revision history', '', '| Version | Date | Author | Change |', '| --- | --- | --- | --- |', ...rv.map((x) => `| ${x.map((c) => c.replace(/\|/g, '/')).join(' | ')} |`), ''); }
   if (exp.flow && list.length) out.push('## Flow', '', '```mermaid', buildMermaid().trimEnd(), '```', '');
   if (d.description && d.description.trim()) out.push('## Description', '', d.description.trim(), '');
+  if (d.scope && d.scope.trim()) out.push('## Scope', '', d.scope.trim(), '');
   if (d.prerequisites && d.prerequisites.trim()) out.push('## Prerequisites', '', d.prerequisites.trim(), '');
   const hasSec = list.some((s) => sectionOf(s));
   list.forEach((s, i) => {
@@ -330,6 +331,7 @@ function buildMarkdown(sess, list) {
     if (s.includeUrl && s.url) out.push(`> URL: ${s.url}`, '');
   });
   if (d.notes && d.notes.trim()) out.push('## Notes', '', d.notes.trim(), '');
+  if (d.references && d.references.trim()) out.push('## References', '', d.references.trim(), '');
   if (rowsFor('end').length) out.push('## Document information', '', ...lines(rowsFor('end')), '');
   return out.join('\n');
 }
@@ -2074,7 +2076,9 @@ async function finalCanvas(list, i) {
 let gthemes = { list: [], def: 'default' };
 const allThemes = () => [DEFAULT_THEME, ...gthemes.list];
 const themeById = (id) => allThemes().find((t) => t.id === id) || null;
+let themeOverride = null; // the theme being edited, while the live preview builds
 const curTheme = () => {
+  if (themeOverride) return themeOverride;
   const t = themeById(session && session.themeId) || themeById(gthemes.def) || DEFAULT_THEME;
   return t;
 };
@@ -2151,7 +2155,7 @@ $('#gtDef').addEventListener('change', async (e) => { gthemes.def = e.target.val
 $('#gtOpen').addEventListener('click', () => openThemeMgr());
 
 // manager dialog
-const GT_SEGS = [['#gtFont', 'font'], ['#gtSize', 'headingSize'], ['#gtLogoPos', 'logoPos'], ['#gtAlign', 'coverAlign'], ['#gtPos', 'coverPos'], ['#gtPageSize', 'pageSize'], ['#gtInfo', 'details']];
+const GT_SEGS = [['#gtFont', 'font'], ['#gtSize', 'headingSize'], ['#gtLogoPos', 'logoPos'], ['#gtLogoSize', 'logoSize'], ['#gtAlign', 'coverAlign'], ['#gtPos', 'coverPos'], ['#gtPageSize', 'pageSize'], ['#gtInfo', 'details']];
 let gtEdit = null; // working copy of the theme being edited
 const INFO_ROWS = [...INFO_KEYS, INFO_REV];
 function gtInfoBuild() {
@@ -2196,6 +2200,7 @@ function gtFill() {
   gtSet('#gtSub', t.coverSubtitle); gtSet('#gtAuthor', t.coverAuthor);
   $('#gtCoverOpts').hidden = !t.coverOn;
   syncSegs(); gtPreview();
+  gtLiveSoon();
 }
 function openThemeMgr(id, asCopy) {
   const t = themeById(id || (session && session.themeId) || gthemes.def) || DEFAULT_THEME;
@@ -2315,6 +2320,32 @@ $('#gtSave').addEventListener('click', async () => {
   if (session && $('#expDlg').open) { session.themeId = clean.id; await db.putSession(session); }
   fillThemeSelects(); $('#gtDlg').close(); themeChanged();
 });
+// ---- live preview in the theme editor ----
+let gtLiveTimer = 0, gtLiveSeq = 0;
+function gtLiveSoon() { clearTimeout(gtLiveTimer); gtLiveTimer = setTimeout(gtLiveDraw, 300); }
+async function gtLiveDraw() {
+  const frame = $('#gtLive');
+  if (!$('#gtDlg').open || !gtEdit || !frame.offsetParent) return; // hidden on narrow screens
+  const seq = ++gtLiveSeq;
+  gtRead();
+  const th = cleanTheme(gtEdit);
+  themeOverride = th;
+  try {
+    let html;
+    const sample = [{ section: '', title: 'Open the admin console', text: 'Sign in and choose **Users** from the menu.', url: '', image: null, callout: null }, { section: '', title: 'Find the person', text: 'Search by name or email, then open their record.', url: '', image: null, callout: null }];
+    if (session) {
+      const d = exDoc();
+      const list = exportSteps().slice(0, 2).map((s) => ({ ...stepExtras(s), section: sectionOf(s), title: s.title, text: s.text, url: '', image: null, callout: calloutOf(s) }));
+      html = buildPageHtml({ theme: th, themeCtx: themeCtx(), title: exName(), details: detailsFor(d), detailsEnd: detailsFor(d, true, 'end'), revisions: revisionsFor(d), revisionsEnd: revisionsFor(d, 'end'), flow: null, description: d.description, scope: d.scope, prerequisites: d.prerequisites, notes: d.notes, references: d.references, steps: list.length ? list : sample });
+    } else {
+      const ctx = { title: 'Sample guide', date: new Date().toLocaleDateString('en-CA'), system: 'Northwind Admin', owner: 'Your name', description: 'A short description of the guide.', details: [] };
+      html = buildPageHtml({ theme: th, themeCtx: ctx, title: ctx.title, details: [['System', ctx.system], ['Owner', ctx.owner]], detailsEnd: [], revisions: [], revisionsEnd: [], flow: null, description: ctx.description, prerequisites: '', notes: '', steps: sample });
+    }
+    if (seq === gtLiveSeq) frame.srcdoc = html;
+  } catch (e) { /* the preview is a convenience: leave the last one in place */ } finally { themeOverride = null; }
+}
+$('#gtForm').addEventListener('input', gtLiveSoon);
+$('#gtForm').addEventListener('change', gtLiveSoon);
 $('#gtCancel').addEventListener('click', () => { $('#gtDlg').close(); fillThemeSelects(); });
 $('#gtExport').addEventListener('click', () => {
   gtRead();
@@ -2378,7 +2409,7 @@ async function makePdfBlob() {
     ...to,
     title: exName(),
     details: detailsFor(d), detailsEnd: detailsFor(d, true, 'end'), revisions: revisionsFor(d), revisionsEnd: revisionsFor(d, 'end'), flow: await flowFor('jpeg'),
-    description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: pdfSteps,
+    description: d.description, scope: d.scope, prerequisites: d.prerequisites, notes: d.notes, references: d.references, steps: pdfSteps,
   });
 }
 
@@ -2457,7 +2488,7 @@ async function buildDocxBlob(q) {
       ...to,
       title: exName(),
       details: detailsFor(d), detailsEnd: detailsFor(d, true, 'end'), revisions: revisionsFor(d), revisionsEnd: revisionsFor(d, 'end'), flow: await flowFor('png'),
-      description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
+      description: d.description, scope: d.scope, prerequisites: d.prerequisites, notes: d.notes, references: d.references, steps: list,
     });
     return blob;
   }
@@ -2490,14 +2521,14 @@ async function makeHtml({ maxW = 1400, jpeg = false, cache = null, kind = 'page'
     list.push({ ...stepExtras(s), section: sectionOf(s), title: s.title, text: s.text, url: s.includeUrl ? s.url : '', image, callout: calloutOf(s) });
   }
   if (kind === 'walk') {
-    return buildWalkthroughHtml({ theme: curTheme(), title: exName(), details: detailsFor(d, true, 'start', true), detailsEnd: detailsFor(d, true, 'end', true), description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list });
+    return buildWalkthroughHtml({ theme: curTheme(), title: exName(), details: detailsFor(d, true, 'start', true), detailsEnd: detailsFor(d, true, 'end', true), description: d.description, scope: d.scope, prerequisites: d.prerequisites, notes: d.notes, references: d.references, steps: list });
   }
   return buildPageHtml({
     runMode: kind === 'run',
     theme: curTheme(), themeCtx: themeCtx(),
     title: exName(),
     details: detailsFor(d), detailsEnd: detailsFor(d, true, 'end'), revisions: revisionsFor(d), revisionsEnd: revisionsFor(d, 'end'), flow: await flowFor('svg'),
-    description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
+    description: d.description, scope: d.scope, prerequisites: d.prerequisites, notes: d.notes, references: d.references, steps: list,
   });
 }
 
@@ -2666,6 +2697,7 @@ function copilotText() {
   const out = [fill($('#copPrompt').value.trim() || COP_DEFAULT), '', '=== RECORDING ===', '', `Title: ${session.name}`];
   if (d.description && d.description.trim()) out.push(`Description: ${d.description.trim()}`);
   if (oneLine(d.system)) out.push(`System: ${oneLine(d.system)}`);
+  if (d.scope && d.scope.trim()) out.push('', 'Scope of the guide:', d.scope.trim());
   if (d.prerequisites && d.prerequisites.trim()) out.push('', 'Prerequisites noted by the author:', d.prerequisites.trim());
   exportSteps().forEach((s, i) => {
     const t = oneLine(s.title);
@@ -2679,6 +2711,7 @@ function copilotText() {
     out.push(s.image ? `(Screenshot available as Step ${i + 1})` : '(no screenshot)');
   });
   if (d.notes && d.notes.trim()) out.push('', 'Author notes:', d.notes.trim());
+  if (d.references && d.references.trim()) out.push('', 'References:', d.references.trim());
   return out.join('\n');
 }
 function copInfo() {
@@ -2760,7 +2793,7 @@ async function snowHtml() {
     theme: curTheme(), themeCtx: themeCtx(),
     title: exName(), includeTitle: snow.title,
     details: detailsFor(d, false, 'start', true), detailsEnd: detailsFor(d, false, 'end', true),
-    description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
+    description: d.description, scope: d.scope, prerequisites: d.prerequisites, notes: d.notes, references: d.references, steps: list,
   });
 }
 const snowSave = async () => {
@@ -3842,7 +3875,7 @@ document.addEventListener('drop', (e) => {
 });
 
 // ---------- guide details (details per guide) ----------
-const DOC_FIELDS = { docReviewEvery: 'reviewEvery', docDesc: 'description', docSystem: 'system', docPrereq: 'prerequisites', docTags: 'tags', docOwner: 'owner', docReviewed: 'reviewed', docNotes: 'notes', docId: 'docId', docApprover: 'approver', docEffective: 'effective' };
+const DOC_FIELDS = { docReviewEvery: 'reviewEvery', docDesc: 'description', docSystem: 'system', docPrereq: 'prerequisites', docTags: 'tags', docOwner: 'owner', docReviewed: 'reviewed', docNotes: 'notes', docScope: 'scope', docRefs: 'references', docId: 'docId', docApprover: 'approver', docEffective: 'effective' };
 const templateOf = (d) => ({ system: d.system || '', prerequisites: d.prerequisites || '', tags: d.tags || '', owner: d.owner || '' });
 
 async function ensureDoc() {
@@ -4045,7 +4078,7 @@ $('#gdTabs').addEventListener('click', (e) => { const b = e.target.closest('butt
 function gdBadges() {
   const set = (t, txt) => { const b = $('#gdTabs [data-t=' + t + ']'); b.querySelector('.n')?.remove(); if (txt) b.append(h('span', { class: 'n' }, txt)); };
   set('details', ['#docSystem', '#docOwner', '#docTags', '#docReviewEvery', '#docReviewed', '#docId', '#docApprover', '#docEffective'].some((i) => $(i).value.trim()) ? '✓' : '');
-  set('content', ['#docDesc', '#docPrereq', '#docNotes'].some((i) => $(i).value.trim()) ? '✓' : '');
+  set('content', ['#docDesc', '#docScope', '#docPrereq', '#docNotes', '#docRefs'].some((i) => $(i).value.trim()) ? '✓' : '');
   const n = readRevRows().length;
   set('revisions', n ? `(${n})` : '');
   { const names = session ? scanVars() : []; const left = names.filter((k) => !String(varsOf(session)[k] || '').trim()).length; set('vars', names.length ? (left ? `(${left})` : '✓') : ''); }
@@ -4350,7 +4383,7 @@ $('#docEffective').addEventListener('change', () => { const el = $('#docEffectiv
 $('#docReviewedToday').addEventListener('click', () => { setTimeout(updateReviewNote, 0); $('#docReviewed').value = new Date().toLocaleDateString('en-CA'); checkReviewed(); });
 $('#settingsDlg').addEventListener('close', () => { $('#tplMsg').textContent = ''; });
 // mic buttons on the longer guide-detail fields
-for (const id of ['docDesc', 'docSystem', 'docPrereq', 'docNotes']) {
+for (const id of ['docDesc', 'docScope', 'docSystem', 'docPrereq', 'docNotes', 'docRefs']) {
   const el = $('#' + id);
   const lab = el.closest('label');
   lab.classList.add('hasmic');

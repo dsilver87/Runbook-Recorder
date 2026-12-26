@@ -692,6 +692,15 @@ a.inl { display: inline !important; width: auto; }
 
 .gtdlg { width: min(560px, 94vw); height: min(640px, 92vh); flex-direction: column; }
 .gtdlg[open] { display: flex; }
+.gt-left { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
+.gt-live { display: none; }
+@media (min-width: 1160px) {
+  .gtdlg { width: min(1180px, 96vw); max-width: 96vw; }
+  .gtdlg[open] { flex-direction: row; gap: 20px; }
+  .gt-left { flex: 0 0 540px; }
+  .gt-live { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+  .gt-live iframe { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--border); border-radius: var(--btn-radius); background: #fff; }
+}
 .gtdlg h3 { margin: 0 0 4px; }
 .gt-pick { display: flex; gap: 8px; margin: 6px 0 8px; }
 .gt-pick select { flex: 1; min-width: 0; }

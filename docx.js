@@ -1,7 +1,7 @@
 // Word (.docx) export. Writes the OOXML by hand (no libraries) so it works offline in the extension.
 // Real headings, real lists and embedded PNG screenshots, so Confluence's "Import Word document" and Loop/SharePoint keep them.
 import { makeZip } from './zip.js';
-import { coverLines, FONTS, SIZES, DEFAULT_THEME, cleanTheme, expandTokens, wmHex } from './gtheme.js';
+import { LOGO_SIZES, coverLines, FONTS, SIZES, DEFAULT_THEME, cleanTheme, expandTokens, wmHex } from './gtheme.js';
 
 const enc = new TextEncoder();
 const esc = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -184,6 +184,7 @@ export function buildDocx(o) {
   revBlock(o.revisions || []);
   if (o.flow) { b.push(para(run('Flow diagram'), { style: 'Heading1' })); b.push(image(o.flow, 'Flow diagram')); }
   if (o.description && o.description.trim()) { b.push(para(run('Description'), { style: 'Heading1' })); b.push(md(o.description)); }
+  if (o.scope && o.scope.trim()) { b.push(para(run('Scope'), { style: 'Heading1' })); b.push(md(o.scope)); }
   if (o.prerequisites && o.prerequisites.trim()) { b.push(para(run('Prerequisites'), { style: 'Heading1' })); b.push(md(o.prerequisites)); }
   b.push(para(run('Steps'), { style: 'Heading1' }));
   const hasSec = o.steps.some((s) => s.section);
@@ -205,6 +206,7 @@ export function buildDocx(o) {
     if (s.url) b.push(para(run(`Page: ${s.url}`, { italic: true, color: '666666', size: 18 })));
   });
   if (o.notes && o.notes.trim()) { b.push(para(run('Notes'), { style: 'Heading1' })); b.push(md(o.notes)); }
+  if (o.references && o.references.trim()) { b.push(para(run('References'), { style: 'Heading1' })); b.push(md(o.references)); }
   infoBlock(o.detailsEnd);
   revBlock(o.revisionsEnd || []);
   // header and footer parts: three slots (left, centre, right) with page-number fields
@@ -226,7 +228,7 @@ export function buildDocx(o) {
     if (logoOk && th.logoPos !== 'none') {
       media.push({ name: 'word/media/hlogo.png', data: o.logo.bytes });
       headRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/hlogo.png"/></Relationships>`;
-      const [lw, lh] = logoSize(110, 26);
+      const [lw, lh] = logoSize(...(LOGO_SIZES[th.logoSize] || LOGO_SIZES.medium).docx);
       logoRun = drawing('rId1', lw, lh, 900, 'Logo', 'Logo');
     }
     let wm = '';

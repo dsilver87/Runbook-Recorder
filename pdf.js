@@ -1,7 +1,7 @@
 // Minimal client-side PDF writer for guides: A4, Helvetica text, JPEG screenshots. No dependencies.
 let PW = 595.28, PH = 841.89, CW = PW - 96;
 const M = 48;
-import { coverLines, FONTS, SIZES, DEFAULT_THEME, cleanTheme, hexRgb, expandTokens, wmHex } from './gtheme.js';
+import { LOGO_SIZES, coverLines, FONTS, SIZES, DEFAULT_THEME, cleanTheme, hexRgb, expandTokens, wmHex } from './gtheme.js';
 const BLUE = [0.165, 0.357, 0.843], INK = [0.114, 0.141, 0.2], GREY = [0.42, 0.45, 0.53];
 
 const WIN = { '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '–': 0x96, '—': 0x97, '…': 0x85, '•': 0x95, '€': 0x80, '™': 0x99, '→': 0x2D, '←': 0x2D, '✓': 0x2A, '×': 0xD7 };
@@ -229,6 +229,13 @@ export function buildPdf(guide) {
     md(guide.description);
     gap(6);
   }
+  if (guide.scope && guide.scope.trim()) {
+    gap(4);
+    block('Scope', { font: 'F2', size: 16 * K, color: HEAD });
+    gap(2);
+    md(guide.scope);
+    gap(6);
+  }
   if (guide.prerequisites && guide.prerequisites.trim()) {
     gap(4);
     block('Prerequisites', { font: 'F2', size: 16 * K, color: HEAD });
@@ -295,6 +302,13 @@ export function buildPdf(guide) {
     gap(2);
     md(guide.notes);
   }
+  if (guide.references && guide.references.trim()) {
+    if (room() < 60) newPage();
+    gap(6);
+    block('References', { font: 'F2', size: 16 * K, color: HEAD });
+    gap(2);
+    md(guide.references);
+  }
   infoBlock(guide.detailsEnd);
   if ((guide.revisionsEnd || []).length) revTable(guide.revisionsEnd);
 
@@ -344,12 +358,13 @@ export function buildPdf(guide) {
     if (th.footerDefault && !th.footer.l && !th.footer.c && !th.footer.r) slots({ l: '', c: `${guide.title || 'Guide'}  -  page ${i + 1} of ${total}`, r: '' }, i, PH - 28, GREY);
     else slots(th.footer, i, PH - 28, SEC);
     const hasLogo = !!(guide.logo && th.logo && th.logoPos !== 'none');
-    if (th.header.l || th.header.c || th.header.r) slots(th.header, i, hasLogo ? 42 : 30, SEC);
+    const [lgW, lgH, lgY, lgBase] = (LOGO_SIZES[th.logoSize] || LOGO_SIZES.medium).pdf;
+    if (th.header.l || th.header.c || th.header.r) slots(th.header, i, hasLogo ? lgBase : 30, SEC);
     if (hasLogo) {
-      const k = Math.min(110 / guide.logo.w, 22 / guide.logo.h);
+      const k = Math.min(lgW / guide.logo.w, lgH / guide.logo.h);
       const lw = guide.logo.w * k, lh = guide.logo.h * k;
       const x = th.logoPos === 'left' ? M : th.logoPos === 'right' ? PW - M - lw : (PW - lw) / 2;
-      drawImg(guide.logo, x, 12, lw, lh);
+      drawImg(guide.logo, x, lgY, lw, lh);
     }
   });
 

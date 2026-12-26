@@ -176,6 +176,7 @@
     <div class="dlgbtns"><button type="button" id="delCancel">Cancel</button><button type="button" id="delGo" class="danger">Delete for good</button></div>
   </dialog>
   <dialog id="gtDlg" class="gtdlg">
+    <div class="gt-left">
     <h3>Guide themes</h3>
     <p class="hint">A theme sets the fonts, colours, header, footer, logo and cover page of exported guides. Your guide text is never changed.</p>
     <div class="gt-pick">
@@ -203,7 +204,7 @@
         </div>
       </div>
       <div class="gt-pane" data-p="hf" hidden>
-        <div id="gtLogoPosRow"><div class="fld"><span class="gt-l">Logo in the header</span><div class="segmented wide" id="gtLogoPos" role="group" aria-label="Logo in the header"><button type="button" data-k="none">None</button><button type="button" data-k="left">Left</button><button type="button" data-k="center">Centre</button><button type="button" data-k="right">Right</button></div></div></div>
+        <div id="gtLogoPosRow"><div class="fld"><span class="gt-l">Logo in the header</span><div class="segmented wide" id="gtLogoPos" role="group" aria-label="Logo in the header"><button type="button" data-k="none">None</button><button type="button" data-k="left">Left</button><button type="button" data-k="center">Centre</button><button type="button" data-k="right">Right</button></div></div><div class="fld"><span class="gt-l">Logo size in the header</span><div class="segmented wide" id="gtLogoSize" role="group" aria-label="Logo size in the header"><button type="button" data-k="small">Small</button><button type="button" data-k="medium">Medium</button><button type="button" data-k="large">Large</button></div></div></div>
         <div class="fld"><span class="gt-l">Header</span>
           <div class="gt-slots"><input id="gtHl" data-slot type="text" placeholder="Left" aria-label="Header left"><input id="gtHc" data-slot type="text" placeholder="Centre" aria-label="Header centre"><input id="gtHr" data-slot type="text" placeholder="Right" aria-label="Header right"></div>
         </div>
@@ -249,6 +250,8 @@
     </div>
     <p id="gtMsg" class="hint"></p>
     <div class="dlgbtns"><button type="button" id="gtImport">Import…</button><button type="button" id="gtExport">Export…</button><input id="gtFile" type="file" accept=".json,application/json" hidden><span class="grow"></span><button type="button" id="gtCancel">Cancel</button><button type="button" id="gtSave" class="primary">Save</button></div>
+    </div>
+    <div class="gt-live"><span class="gt-l">Preview</span><iframe id="gtLive" sandbox title="Theme preview"></iframe><p class="hint" id="gtLiveHint">Shows the cover and the first steps of the open guide as a web page. The PDF and Word file follow the same theme.</p></div>
   </dialog>
   <dialog id="docxDlg">
     <h3>Export to Word</h3>
@@ -649,8 +652,10 @@
       </div>
       <div class="gt-pane" data-p="content" hidden>
         <label class="fld">Description <textarea id="docDesc" rows="4" placeholder="A short introduction shown under the title in every export (bold, italic and links work)"></textarea></label>
+        <label class="fld">Scope <textarea id="docScope" rows="3" placeholder="Who this applies to, and what it covers or doesn't"></textarea></label>
         <label class="fld">Prerequisites <textarea id="docPrereq" rows="4" placeholder="- Access to the Saviynt admin console"></textarea></label>
         <label class="fld">Notes (added at the end) <textarea id="docNotes" rows="4"></textarea></label>
+        <label class="fld">References (added at the end) <textarea id="docRefs" rows="3" placeholder="- Related SOPs, policies or vendor documentation"></textarea></label>
       </div>
       <div class="gt-pane" data-p="revisions" hidden>
         <span class="hint">Shown as a table with the document information in the PDF, Word file, web page and Markdown.</span>

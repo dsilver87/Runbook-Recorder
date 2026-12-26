@@ -77,6 +77,7 @@ function render(o, mode) {
   const det = (o.details || []).filter(([, v]) => v && String(v).trim());
   if (det.length) out.push(`<h2${h2s}>Document information</h2>`, mode === 'paste' ? infoHtml(det) : '<p>' + det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
   if (o.description && o.description.trim()) out.push(`<h2${h2s}>Description</h2>`, mdToHtml(o.description));
+  if (o.scope && o.scope.trim()) out.push(`<h2${h2s}>Scope</h2>`, mdToHtml(o.scope));
   if (o.prerequisites && o.prerequisites.trim()) out.push(`<h2${h2s}>Prerequisites</h2>`, mdToHtml(o.prerequisites));
   out.push(mode === 'page' ? '<h2 class="rule">Steps</h2>' : `<h2${h2s}>Steps</h2>`);
   const hasSec = o.steps.some((s) => s.section);
@@ -101,6 +102,7 @@ function render(o, mode) {
     if (s.url) out.push(`<p><em>Page: ${esc(s.url)}</em></p>`);
   });
   if (o.notes && o.notes.trim()) out.push(mode === 'page' ? '<h2 class="rule">Notes</h2>' : `<h2${h2s}>Notes</h2>`, mdToHtml(o.notes));
+  if (o.references && o.references.trim()) out.push(mode === 'page' ? '<h2 class="rule">References</h2>' : `<h2${h2s}>References</h2>`, mdToHtml(o.references));
   const detEnd = (o.detailsEnd || []).filter(([, v]) => v && String(v).trim());
   if (detEnd.length) out.push(`<h2${h2s}>Document information</h2>`, mode === 'paste' ? infoHtml(detEnd) : '<p>' + detEnd.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
   return out.join('\n');
@@ -175,6 +177,7 @@ export function buildWalkthroughHtml(o) {
   const intro = [`<h1>${esc(o.title)}</h1>`];
   if (det.length) intro.push('<p class="meta">' + det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
   if (o.description && o.description.trim()) intro.push(mdToHtml(o.description));
+  if (o.scope && o.scope.trim()) intro.push('<h2>Scope</h2>', mdToHtml(o.scope));
   if (o.prerequisites && o.prerequisites.trim()) intro.push('<h2>Before you start</h2>', mdToHtml(o.prerequisites));
   intro.push(`<p><button class="go" data-next>Start</button></p>`);
   const slides = [`<section class="slide" data-i="0">${intro.join('\n')}</section>`];
@@ -195,6 +198,7 @@ export function buildWalkthroughHtml(o) {
   const detEnd = (o.detailsEnd || []).filter(([, v]) => v && String(v).trim());
   if (detEnd.length) end.push('<p class="meta">' + detEnd.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
   if (o.notes && o.notes.trim()) end.push(mdToHtml(o.notes));
+  if (o.references && o.references.trim()) end.push('<h2>References</h2>', mdToHtml(o.references));
   end.push('<p><button class="alt" data-go="0">Back to the start</button></p>');
   slides.push(`<section class="slide" data-i="${n + 1}" hidden>${end.join('\n')}</section>`);
   const css = `${PAGE_CSS}
