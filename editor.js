@@ -459,8 +459,19 @@ function buildCard(step) {
   const mdPrev = () => {
     const raw = ta.value, has = /\*\*|\*[^*\s]|~~|`|\]\(/.test(raw);
     prev.hidden = !has; if (!has) return;
-    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    prev.innerHTML = esc(raw).replace(/\\\*/g, '&#42;').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, '$1<i>$2</i>').replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/`(.+?)`/g, '<code>$1</code>').replace(/\[(.+?)\]\((.+?)\)/g, '<u>$1</u>').replace(/\n/g, '<br>');
+    const nodes = [];
+    for (const part of raw.replace(/\\\*/g, '\u0001').split(/(\*\*.+?\*\*|~~.+?~~|`.+?`|\*[^*\s][^*]*?\*|\[.+?\]\(.+?\))/s)) {
+      if (!part) continue;
+      let m;
+      if ((m = /^\*\*(.+)\*\*$/s.exec(part))) nodes.push(h('b', {}, m[1]));
+      else if ((m = /^~~(.+)~~$/s.exec(part))) nodes.push(h('s', {}, m[1]));
+      else if ((m = /^`(.+)`$/s.exec(part))) nodes.push(h('code', {}, m[1]));
+      else if ((m = /^\*(.+)\*$/s.exec(part))) nodes.push(h('i', {}, m[1]));
+      else if ((m = /^\[(.+?)\]\((.+?)\)$/s.exec(part))) nodes.push(h('u', {}, m[1]));
+      else nodes.push(document.createTextNode(part));
+    }
+    nodes.forEach((n) => { n.textContent = n.textContent.replace(/\u0001/g, '*'); });
+    prev.replaceChildren(...nodes);
   };
   mdPrev();
 
