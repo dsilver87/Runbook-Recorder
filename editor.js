@@ -4754,7 +4754,7 @@ function openTour() {
   let i = 0;
   const dlg = h('dialog', { id: 'tourDlg' });
   const draw = () => {
-    dlg.replaceChildren(h('h3', {}, `Quick tour (${i + 1} of ${tips.length})`), h('h4', {}, tips[i][0]), h('p', {}, tips[i][1]),
+    dlg.replaceChildren(h('h3', {}, `Quick tour (${i + 1} of ${tips.length})`), h('h4', {}, tips[i][0]), h('p', {}, RRKeys.t(tips[i][1])),
       h('div', { class: 'row2' }, h('button', { type: 'button', onclick: () => dlg.close() }, 'Skip'), h('span', { class: 'grow' }),
         i ? h('button', { type: 'button', onclick: () => { i--; draw(); } }, 'Back') : null,
         h('button', { type: 'button', class: 'primary', onclick: () => { if (i < tips.length - 1) { i++; draw(); } else dlg.close(); } }, i < tips.length - 1 ? 'Next' : 'Done')));
