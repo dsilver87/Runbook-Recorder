@@ -35,7 +35,7 @@ const slot = (o) => ({ l: clip(o && o.l, 80), c: clip(o && o.c, 80), r: clip(o &
 // Always returns a complete, safe theme, whatever was stored or imported.
 export function cleanTheme(t) {
   t = t && typeof t === 'object' ? t : {};
-  const ren = (a) => a.map((k) => (k === 'Date' ? 'Date issued' : k)); // styles saved before 1.3.0 call it Date
+  const ren = (a) => a.map((k) => (k === 'Date' ? 'Date issued' : k)); // styles saved before 1.2.0 call it Date
   const keys = (a) => (Array.isArray(a) ? INFO_KEYS.filter((k) => ren(a).includes(k)) : []);
   let coverInfo = Array.isArray(t.coverInfo) ? keys(t.coverInfo) : t.coverDetails ? ['System', 'Owner'] : [];
   let infoHide = Array.isArray(t.infoHide) ? [...keys(t.infoHide), ...(t.infoHide.includes(INFO_REV) ? [INFO_REV] : [])] : [];

@@ -4,7 +4,7 @@ Working list for upcoming releases. Not shipped in the extension zips.
 
 ## 1.3.0 (built, in testing)
 
-1.2.0 was never published, so 1.3.0 is the first release after 1.1.0 and includes everything from 1.2.0.
+1.2.0 was built and tested but never published, so 1.3.0 is the first release after 1.1.0 and includes everything from 1.2.0. The changelog keeps a separate 1.2.0 entry.
 
 Done in 1.3.0:
 - Templates moved into Guide details (Template picker, Save as template, offer on a new recording). The Guide templates dialog stays as "Manage" (Settings and Guide details), and the Library still applies a template to many guides. Template export and import already existed.
