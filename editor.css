@@ -930,3 +930,7 @@ input:disabled, select:disabled, textarea:disabled { opacity: .7; }
 .gt-inforow { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
 .gt-inforow select { width: 170px; flex: none; }
 .gt-tabs button { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+#gtDlg { height: min(760px, 95vh); }
+.gt-info-rows { gap: 2px; }
+.gt-inforow select { height: 28px; }
+.gt-pane[data-p=info] { gap: 8px; }
