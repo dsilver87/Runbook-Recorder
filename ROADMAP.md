@@ -33,6 +33,17 @@ Fixes, wording and doc corrections from the 1.2.0 testing pass. Add items below 
 - **Export tabs:** merge ServiceNow/Loop and Copilot into one "Copy as text" tab with a format choice (tab bar goes from four to three).
 - **Markdown options:** show only the "Markdown for" preset by default. Move image style, callouts and front matter behind "Customise...".
 
+### Share templates (for team rollout)
+- Export a template as a file and import it, like styles (`name.template.json`, same checks and clean-up on import, duplicate names get a suffix).
+- Check first whether templates can already be shared. As far as I know they are local to each browser.
+- A team can then hand out one style file plus one template file.
+
+### Redaction reminder before export
+- A "Check for sensitive details before export" prompt, an option that is **on by default**.
+- Shown when you download, copy or save an export. Short text: redaction is manual, so check screenshots for names, emails, tokens and other personal data. Buttons: Export / Go back, plus "Don't show this again for this guide".
+- The option lives in Settings, so a person or team can turn it off.
+- Wording stays plain and short. No scanning or auto-detection, since the extension is manual-redaction only by design.
+
 ### Style import: duplicate names
 - Importing a style whose name already exists adds a suffix: "Northwind SOP (2)", then "(3)" and so on, instead of a second copy with the same name.
 - Apply the same rule to Duplicate and to guide-template names if they can clash.
