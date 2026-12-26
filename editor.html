@@ -287,6 +287,10 @@
             <span class="hint" id="expViewHint" hidden>Print layout shows where the pages break in the PDF.</span>
             <input type="checkbox" id="expPdfView" hidden>
           </div>
+          <div class="fld" id="expWmRow">Watermark
+            <div class="row2"><select id="expWm" aria-label="Watermark for this guide"><option value="">Use the style’s</option><option value="none">None</option><option value="DRAFT">DRAFT</option><option value="CONFIDENTIAL">CONFIDENTIAL</option><option value="custom">Custom text&hellip;</option></select><input id="expWmText" type="text" maxlength="24" placeholder="Watermark text" aria-label="Custom watermark text" hidden></div>
+            <span class="hint">Applies to this guide only, in the PDF and Word file. The style’s own watermark is unchanged.</span>
+          </div>
           <h4 class="exp-grp">Content</h4>
           <label class="fld">Image size
             <select id="eoMax"><option value="0">Original size</option><option value="1600">Up to 1600 px wide</option><option value="1200">Up to 1200 px wide</option><option value="800">Up to 800 px wide</option></select>
@@ -607,7 +611,7 @@
     <div class="gt-group"><span class="gt-h">Named templates</span>
       <span class="hint">Fill in a new guide’s details in one step. A template holds purpose, scope, roles, prerequisites, notes, references, tags, system, owner, approver, review interval, revisions and a document style. Applying copies them in; fields left blank keep their current text. Fonts, cover and header live in Document styles.</span>
       <div class="row2"><select id="tplSel" aria-label="Template"></select><button type="button" id="tplApply">Apply</button><button type="button" id="tplDel" class="danger">Delete</button></div>
-      <div class="row2" id="tplSaveRow"><input id="tplName" type="text" maxlength="60" placeholder="New template name, e.g. Saviynt change" aria-label="New template name"><button type="button" id="tplNew">Save this guide as template</button><button type="button" id="tplBlank">New blank template</button></div>
+      <div class="row2" id="tplSaveRow"><input id="tplName" type="text" maxlength="60" placeholder="New template name, e.g. Saviynt change" aria-label="New template name"><label class="chk"><input type="checkbox" id="tplRevs"> Include revision rows</label><button type="button" id="tplNew">Save this guide as template</button><button type="button" id="tplBlank">New blank template</button></div>
       <div class="tpl-edit" id="tplEdit" hidden>
         <span class="gt-h">Template contents</span>
         <span class="hint">Edit what this template fills in. Leave a field empty to leave that field alone when the template is applied.</span>

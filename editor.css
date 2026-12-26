@@ -94,6 +94,7 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; ma
 #appDlg .fld input, #appDlg .fld textarea, #appDlg .fld select { display: block; width: 100%; margin-top: 2px; }
 #settingsDlg .chk { display: block; margin: 6px 0; font-size: 12px; }
 #appDlg .chk { display: block; margin: 6px 0; font-size: 12px; }
+#tplDlg .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
 #settingsDlg .row2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 #appDlg .row2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 #appDlg .row2 { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }

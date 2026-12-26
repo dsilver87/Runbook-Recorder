@@ -2082,6 +2082,9 @@ let themeOverride = null; // the theme being edited, while the live preview buil
 const curTheme = () => {
   if (themeOverride) return themeOverride;
   const t = themeById(session && session.themeId) || themeById(gthemes.def) || DEFAULT_THEME;
+  // a guide can override the style's watermark (DRAFT on one guide without a duplicate style)
+  const m = session && session.wmMode;
+  if (m) { const wm = m === 'none' ? '' : m === 'custom' ? String(session.wmText || '').trim().slice(0, 24) : m; return { ...t, watermark: wm }; }
   return t;
 };
 async function loadThemes() {
@@ -2159,6 +2162,18 @@ $('#gtSel').addEventListener('change', async (e) => {
   expCache.clear(); sizeReset();
   if (expTab === 'doc') docPreviewSoon(); else if (expTab === 'snow') snowPreviewSoon(); else if (expTab === 'vid') buildVidPreview();
 });
+function wmFill() {
+  const m = (session && session.wmMode) || '';
+  $('#expWm').value = ['', 'none', 'DRAFT', 'CONFIDENTIAL', 'custom'].includes(m) ? m : ''; $('#expWmText').value = (session && session.wmText) || ''; $('#expWmText').hidden = m !== 'custom';
+}
+async function wmSet() {
+  if (!session) return;
+  session.wmMode = $('#expWm').value; session.wmText = $('#expWmText').value.trim(); $('#expWmText').hidden = session.wmMode !== 'custom';
+  await db.putSession(session); expCache.clear(); sizeReset();
+  if (expTab === 'doc') docPreviewSoon();
+}
+$('#expWm').addEventListener('change', () => { wmSet(); if ($('#expWm').value === 'custom') $('#expWmText').focus(); });
+$('#expWmText').addEventListener('input', () => { clearTimeout(wmSet.t); wmSet.t = setTimeout(wmSet, 400); });
 $('#gtDef').addEventListener('change', async (e) => { gthemes.def = e.target.value; await saveThemes(); fillThemeSelects(); });
 $('#gtOpen').addEventListener('click', () => openThemeMgr());
 
@@ -3152,6 +3167,7 @@ function setExpTab(t) {
   expTab = t;
   for (const b of $('#expTabs').querySelectorAll('button')) { const on = b.dataset.t === t; b.classList.toggle('a', on); b.setAttribute('aria-selected', String(on)); }
   for (const [k, ids] of Object.entries(EXP_TABS)) for (const id of ids) $('#' + id).hidden = k !== t;
+  wmFill(); $('#expWmRow').hidden = t !== 'doc';
   $('#gtSel').disabled = t === 'cop'; $('#expTheme').classList.toggle('na', t === 'cop');
   $('#gtSel').title = { doc: 'Applies to the web page, PDF and Word', vid: 'Title card colour and logo only', snow: 'Heading colour only', cop: 'Not used for Copilot text' }[t];
   $('#expThemeNote').textContent = { doc: 'Applies to the web page, PDF and Word', vid: 'Title card colour and logo only', snow: 'Heading colour only', cop: 'Not used for Copilot text' }[t];
@@ -4155,7 +4171,7 @@ $('#tplNew').addEventListener('click', async () => {
   if (!name) { tplMsg('Type a template name first.'); $('#tplName').focus(); return; }
   const doc = Object.fromEntries(TPL_KEYS.map((k) => [k, $('#' + Object.keys(DOC_FIELDS).find((i) => DOC_FIELDS[i] === k)).value]));
   const prev = gtpl.find((t) => t.name.toLowerCase() === name.toLowerCase());
-  const t = cleanTpl({ id: prev && prev.id, name, doc, themeId: session && session.themeId, revisions: readRevRows() });
+  const t = cleanTpl({ id: prev && prev.id, name, doc, themeId: session && session.themeId, revisions: $('#tplRevs').checked ? readRevRows() : [] });
   gtpl = prev ? gtpl.map((x) => (x === prev ? t : x)) : [...gtpl, t];
   await saveTpls();
   fillTplSel(t.id);
