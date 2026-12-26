@@ -47,3 +47,4 @@ kbd { display: inline-block; min-width: 82px; margin-right: 6px; padding: 0 5px;
 .segmented { width: 112px; height: 32px; box-sizing: border-box; }
 .segmented button { height: 30px; min-width: 0; }
 #idle #narrState { min-height: 2.7em; } #idle #scopeNote { min-height: 4.1em; }
+button[hidden] { display: none; }

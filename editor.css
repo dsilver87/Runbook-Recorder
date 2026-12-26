@@ -884,3 +884,33 @@ button[hidden], select[hidden] { display: none !important; }
 .tpl-edit textarea { width: 100%; resize: vertical; }
 #tplDlg { max-height: 92vh; overflow: auto; }
 #gtWmColRow[hidden] { display: none !important; }
+
+/* ---- UX pass ---- */
+body.no-guide #annHost, body.no-guide #insp, body.no-guide #mdPane, body.no-guide #side .shead:not(.shrow) { display: none; }
+body.no-guide #outline { visibility: hidden; }
+body.no-guide #settingsBtn, body.no-guide #exportDd, body.no-guide #undoBtn, body.no-guide #redoBtn { display: none; }
+body.no-guide main { justify-content: center; }
+.empty.hero .pin { margin: -2px 0 14px; max-width: 420px; }
+.empty.hero .row2 { display: flex; gap: 8px; flex-wrap: wrap; }
+.tgl { align-self: center; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 0 2px 0 6px; white-space: nowrap; }
+.card-head .grip, .card-head input[type=checkbox] { opacity: 0; transition: opacity .12s; }
+.card:hover .card-head .grip, .card:hover .card-head input[type=checkbox], .card.ann-active .card-head .grip, .card.ann-active .card-head input[type=checkbox], .card-head input[type=checkbox]:checked, .card-head .grip:focus-visible, .card-head input[type=checkbox]:focus-visible { opacity: 1; }
+@media (hover: none) { .card-head .grip, .card-head input[type=checkbox] { opacity: 1; } }
+dialog::backdrop { background: rgba(10, 12, 20, .6); backdrop-filter: blur(2px); }
+input:disabled, select:disabled, textarea:disabled { opacity: .7; }
+#tourDlg { max-width: 420px; padding: 18px 20px; }
+#tourDlg h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; }
+#tourDlg h4 { margin: 0 0 6px; font-size: 16px; }
+#tourDlg p { margin: 0 0 16px; line-height: 1.5; color: var(--text2); }
+#tourDlg .row2 { display: flex; gap: 8px; align-items: center; }
+#tourDlg .grow { flex: 1; }
+#settingsDlg { height: min(540px, 92vh); }
+#settingsDlg .inl button { white-space: nowrap; }
+.lt-cell { display: flex; align-items: center; gap: 10px; }
+.lt-thumb { width: 56px; height: 36px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); flex: none; }
+#expX { display: none; }
+.exp-top { flex-wrap: nowrap; }
+.exp-grp { margin: 14px 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+.exp-grp.first { margin-top: 4px; }
+#tourDlg { position: fixed; inset: auto 18px 76px auto; margin: 0; z-index: 30; box-shadow: 0 8px 28px rgba(0,0,0,.28); }
+#tourDlg { height: auto; width: min(380px, 90vw); }

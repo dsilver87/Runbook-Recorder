@@ -27,14 +27,15 @@
   <div id="idle">
     <input id="name" type="text" placeholder="Guide title (optional)">
     <div class="card">
-      <div class="srow2"><div class="st"><b>Narrate</b><span class="hint" id="narrState"></span></div>
+      <div class="srow2"><div class="st"><b>Record my voice</b><span class="hint" id="narrState"></span></div>
         <div class="segmented" data-for="narrOn" role="group" aria-label="Narrate while recording"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div>
         <input type="checkbox" id="narrOn" hidden></div>
-      <div class="srow2"><div class="st"><b>Record</b><span class="hint" id="scopeNote"></span></div>
+      <div class="srow2"><div class="st"><b>Capture</b><span class="hint" id="scopeNote"></span></div>
         <select id="scope"><option value="tab">This tab</option><option value="all">All tabs</option></select></div>
     </div>
     <button id="start" class="primary"><span class="dot"></span> Start recording</button>
-    <button id="editor">Open editor</button>
+    <button id="recent" hidden></button>
+    <button id="editor">Open my guides</button>
   </div>
 
   <div id="recap" hidden>

@@ -550,7 +550,7 @@ function buildCard(step) {
   renderNarr();
   const coSel = h('select', { title: 'Add an Info, Note, Success, Warning or Error box that stands out in the exported guide (same types as Confluence)',
     onchange: () => { step.calloutType = coSel.value; coRow.className = `callout-row ${step.calloutType}`; coWrap.hidden = !step.calloutType; autosize(coTa); saveSoon(step); updateMd(); if (step.calloutType) coTa.focus(); } },
-    h('option', { value: '' }, 'No callout'), ...Object.entries(CALLOUTS).map(([k, v]) => h('option', { value: k }, v.label)));
+    h('option', { value: '' }, 'No note box'), ...Object.entries(CALLOUTS).map(([k, v]) => h('option', { value: k }, v.label)));
   coSel.value = step.calloutType;
   const coTa = h('textarea', { rows: 1, placeholder: 'Callout text, e.g. Do not run this in production', value: step.calloutText,
     oninput: () => { step.calloutText = coTa.value; autosize(coTa); saveSoon(step); updateMd(); } });
@@ -560,19 +560,19 @@ function buildCard(step) {
   autosizeSoon(coTa);
   const minIn = h('input', { type: 'number', min: 0, max: 600, step: 1, value: step.minutes || '', placeholder: '–', title: 'Estimated minutes for this step (added up in the document information)',
     oninput: () => { step.minutes = Math.max(0, Math.round(Number(minIn.value) || 0)); saveSoon(step); updateMd(); } });
-  const decTxt = h('input', { type: 'text', class: 'dec-text', placeholder: 'e.g. If the user already exists', value: step.decision ? step.decision.text : '',
+  const decTxt = h('input', { type: 'text', class: 'dec-text', placeholder: 'e.g. If the user already exists, then…', value: step.decision ? step.decision.text : '',
     oninput: () => { step.decision = { text: decTxt.value, to: step.decision ? step.decision.to : '' }; if (!decTxt.value && !step.decision.to) step.decision = null; saveSoon(step); updateMd(); } });
   const decSel = h('select', { title: 'Which step to go to when the condition is true',
     onchange: () => { const to = decSel.value ? Number(decSel.value) : ''; step.decision = { text: decTxt.value, to }; if (!decTxt.value && !to) step.decision = null; saveSoon(step); updateMd(); } },
-    h('option', { value: '' }, 'no jump'));
+    h('option', { value: '' }, 'Carry on to the next step'));
   const fillDecSel = () => {
     const keep = step.decision && step.decision.to;
-    decSel.replaceChildren(h('option', { value: '' }, 'no jump'), ...steps.filter((x) => !x.hidden && x.id !== step.id).map((x) => h('option', { value: x.id }, `go to ${stepLabel(x)}${x.title ? ': ' + String(x.title).slice(0, 28) : ''}`)));
+    decSel.replaceChildren(h('option', { value: '' }, 'Carry on to the next step'), ...steps.filter((x) => !x.hidden && x.id !== step.id).map((x) => h('option', { value: x.id }, `go to ${stepLabel(x)}${x.title ? ': ' + String(x.title).slice(0, 28) : ''}`)));
     decSel.value = keep ? String(keep) : '';
   };
   fillDecSel();
   decSel.addEventListener('focus', fillDecSel);
-  const extraRow = h('div', { class: 'extra-row' }, h('span', { class: 'dec-lab' }, 'Time'), minIn, h('span', {}, 'min'), h('span', { class: 'dec-lab' }, 'Decision'), decTxt, decSel);
+  const extraRow = h('div', { class: 'extra-row' }, h('span', { class: 'dec-lab' }, 'Estimated time'), minIn, h('span', {}, 'minutes'), h('span', { class: 'dec-lab' }, 'Branch (optional)'), decTxt, decSel);
   const secIn = h('input', { type: 'text', class: 'secin', placeholder: 'Section heading, e.g. Create the account', value: step.section || '',
     oninput: () => { step.section = secIn.value; saveSoon(step); updateMd(); } });
   const secRow = h('div', { class: 'secrow' }, h('span', { class: 'seclabel' }, 'Section'), secIn,
@@ -594,15 +594,15 @@ function buildCard(step) {
   const urlRow = h('div', { class: 'urlrow' },
     h('label', {},
       h('input', { type: 'checkbox', checked: step.includeUrl, oninput: (e) => { step.includeUrl = e.target.checked; saveSoon(step); updateMd(); } }),
-      ' Include URL in export'),
+      ' Show the page address under the screenshot'),
     urlInput);
   const hideRow = h('div', { class: 'urlrow' },
     h('label', { class: 'hidechk', title: 'Keep this step in the editor but leave it out of every export. The other steps are renumbered.' },
       h('input', { type: 'checkbox', checked: !!step.hidden, oninput: (e) => { step.hidden = e.target.checked; card.classList.toggle('is-hidden', step.hidden); saveSoon(step); renumber(); commit(step.hidden ? 'Hide step' : 'Show step'); } }),
-      ' Hide from exports'));
+      ' Skip this step in exports'));
   // callout, time, decision, page address and visibility live in the step inspector (right panel); on narrow windows they stay here
-  const nodes = [h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Callout'), coRow),
-    h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Time and decision'), extraRow),
+  const nodes = [h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Note box (callout)'), coRow),
+    h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Time and branching'), extraRow),
     h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Page address'), urlRow),
     h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Visibility'), hideRow)];
   const home = h('div', { class: 'insp-home' }, ...nodes);
@@ -719,7 +719,7 @@ function buildImageUi(card, step) {
   let selBox = null;
   let handles = [];
   let raf = 0;
-  let sizeSel, textIn, fillCb, delBtn, colorBtn, colorDot, undoBtn, redoBtn, labelBtn, resetCropBtn, textWrap;
+  let sizeSel, textIn, fillCb, delBtn, colorBtn, colorDot, undoBtn, redoBtn, labelBtn, resetCropBtn, textWrap, fillLab;
 
   const getSel = () => step.annotations.find((a) => a.id === ui.sel) || null;
   const newAnn = (type, props) => ({ id: newId(), type, color: ui.color, size: ui.size, ...props });
@@ -823,6 +823,7 @@ function buildImageUi(card, step) {
     if (textWrap) textWrap.hidden = !hasText;
     textIn.value = hasText ? a.text : '';
     fillCb.checked = a && a.type === 'text' ? a.fill !== false : ui.fill;
+    if (fillLab) fillLab.hidden = !(a ? a.type === 'text' : ui.tool === 'text');
     delBtn.disabled = !a;
     updateAnnBtns();
   };
@@ -835,6 +836,7 @@ function buildImageUi(card, step) {
     if (labelBtn) labelBtn.classList.toggle('on', t === 'text' || t === 'badge');
     if (activeCard === card) sharedTool = t || 'select';
     buildSel();
+    syncProps();
   };
 
   const deleteSelected = () => {
@@ -1133,12 +1135,12 @@ function buildImageUi(card, step) {
   delBtn = h('button', { class: 'danger', disabled: true, title: 'Delete the selected annotation (Delete key)', onclick: () => deleteSelected() }, 'Delete annotation');
   colorDot = h('span', { class: 'dot' });
   colorBtn = h('button', {
-    class: 'colorbtn', title: 'Custom colour: colour square, HEX, RGB and HSL boxes',
+    class: 'colorbtn', title: 'Pick any colour: colour square, HEX, RGB and HSL boxes',
     onclick: () => openPicker(colorBtn, (getSel() || ui).color, {
       change: (hex, final) => setColor(hex, final),
       add: (hex) => { addCustomColor(hex); setColor(hex, true); },
     }),
-  }, colorDot, 'Custom…');
+  }, colorDot, 'More colours…');
 
   const LABELS = { text: ['Square label', 'A rectangle with your words in it'], badge: ['Round label', 'A circle that numbers itself 1, 2, 3 (grows into a pill for longer words)'] };
   const lblMenu = h('div', { class: 'ddmenu lblmenu', hidden: true });
@@ -1166,9 +1168,9 @@ function buildImageUi(card, step) {
   const cropClickBtn = h('button', { hidden: !(step.point && step.vw && step.vh), title: 'Crop the screenshot to the area around the click', onclick: () => { const c = clickCrop(step); if (!c) return; step.crop = c; persistData(); commit(); } }, 'Crop to click');
   const bar1 = h('div', { class: 'toolbar annbar' },
     draw('select'), sep(),
-    draw('rect'), draw('frect'), draw('ellipse'), draw('arrow'), draw('line'), draw('marker'), lblWrap, sep(),
-    draw('highlight'), draw('spotlight'), draw('zoom'), sep(),
-    toolBtn('Black box', 'black', 'Drag over the screenshot to cover an area (safest)'),
+    h('span', { class: 'tgl' }, 'Draw'), draw('rect'), draw('frect'), draw('ellipse'), draw('arrow'), draw('line'), draw('marker'), lblWrap, sep(),
+    h('span', { class: 'tgl' }, 'Emphasise'), draw('highlight'), draw('spotlight'), draw('zoom'), sep(),
+    h('span', { class: 'tgl' }, 'Hide / crop'), toolBtn('Black box', 'black', 'Drag over the screenshot to cover an area (safest)'),
     toolBtn('Blur', 'blur', 'Drag over the screenshot to pixelate an area'),
     toolBtn('Crop', 'crop', 'Drag to choose the area to keep'),
     cropClickBtn,
@@ -1180,16 +1182,16 @@ function buildImageUi(card, step) {
     h('span', { class: 'tsep', 'aria-hidden': 'true' }),
     swWrap, colorBtn,
     h('label', { class: 'fld-inline' }, 'Size', sizeSel),
-    h('label', { class: 'fld-inline', title: 'Solid background behind square labels' }, fillCb, ' Fill'),
+    (fillLab = h('label', { class: 'fld-inline', title: 'Solid background behind square labels' }, fillCb, ' Fill')),
     textWrap,
     h('span', { class: 'tsep', 'aria-hidden': 'true' }),
     delBtn,
   );
   // The draw controls live in one bar at the top of the page: they move to whichever step is active (see activateCard).
   const home = h('div', { class: 'annhome', hidden: true }, bar1, bar2);
-  const foot = hasMarker ? h('div', { class: 'imgfoot' }, h('label', { class: 'fld-inline', title: 'Show the highlight where you clicked' },
+  const foot = hasMarker ? h('div', { class: 'imgfoot' }, h('label', { class: 'fld-inline', title: 'Draw a box around the place you clicked in the original recording' },
     h('input', { type: 'checkbox', checked: step.showMarker !== false, oninput: (e) => { step.showMarker = e.target.checked; persist(); } }),
-    ' Highlight click')) : null;
+    ' Mark where I clicked')) : null;
   card.__ann = {
     bars: [bar1, bar2], home,
     setTool: (t) => setTool(t),
@@ -1219,19 +1221,25 @@ function renderAll() {
   if (!session) {
     inspClear();
     ensureActiveCard();
+    document.body.classList.add('no-guide');
     const imp = h('button', { type: 'button', onclick: () => $('#recImport').click() }, 'Import a recording');
+    const demo = h('button', { type: 'button', id: 'demoBtn', title: 'Opens a small sample guide so you can try the editor and exports', onclick: async () => {
+      try { const r = await fetch(chrome.runtime.getURL('demo/northwind-mfa.runbook')); const b = await r.blob(); openImportPreview(new File([b], 'northwind-mfa.runbook')); } catch (e) { setStatus('Could not open the sample guide.'); }
+    } }, 'Try a sample guide');
     root.append(h('div', { class: 'empty hero' },
       h('img', { class: 'herologo', src: 'icons/icon128.png', alt: '' }),
       h('h2', {}, 'Record your first guide'),
+      h('p', { class: 'hint pin' }, 'Tip: pin the extension so it is always one click away. Click the puzzle-piece icon in your browser toolbar, then the pin next to Runbook Recorder.'),
       h('ol', {},
         h('li', {}, 'Open the page where the process starts, click the Runbook Recorder icon and press Start recording.'),
         h('li', {}, 'Click through the process. Each click becomes a step with a screenshot.'),
         h('li', {}, 'Press Stop & edit to tidy it up, then export or share it.')),
-      h('div', { class: 'row2' }, imp)));
+      h('div', { class: 'row2' }, imp, demo)));
     if (window.RRTheme) import('./lib/logo.js').then((m) => m.paintImages(window.RRTheme.stored())).catch(() => {});
     updateMd();
     return;
   }
+  document.body.classList.remove('no-guide');
   inspCard = null;
   $('#inspBody').replaceChildren();
   steps.forEach((s) => root.append(buildCard(s)));
@@ -2015,6 +2023,7 @@ document.addEventListener('keydown', (e) => {
   });
   $('#aboutClose').addEventListener('click', () => $('#aboutDlg').close());
   $('#keysLink').addEventListener('click', () => { setOpen(false); openKeys(); });
+  $('#tourLink').addEventListener('click', () => { setOpen(false); openTour(); });
   document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('#prefDd')) setOpen(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
 }
@@ -2025,7 +2034,7 @@ let statusTimer;
 function setStatus(msg) {
   $('#status').textContent = msg;
   clearTimeout(statusTimer);
-  if (msg) statusTimer = setTimeout(() => { $('#status').textContent = ''; }, 8000);
+  if (msg) statusTimer = setTimeout(() => { $('#status').textContent = ''; }, 12000);
 }
 
 async function finalCanvas(list, i) {
@@ -3005,6 +3014,7 @@ function setExpTab(t) {
   for (const b of $('#expTabs').querySelectorAll('button')) { const on = b.dataset.t === t; b.classList.toggle('a', on); b.setAttribute('aria-selected', String(on)); }
   for (const [k, ids] of Object.entries(EXP_TABS)) for (const id of ids) $('#' + id).hidden = k !== t;
   $('#gtSel').disabled = t === 'cop'; $('#expTheme').classList.toggle('na', t === 'cop');
+  $('#gtSel').title = { doc: 'Applies to the web page, PDF and Word', vid: 'Title card colour and logo only', snow: 'Heading colour only', cop: 'Not used for Copilot text' }[t];
   $('#expThemeNote').textContent = { doc: 'Applies to the web page, PDF and Word', vid: 'Title card colour and logo only', snow: 'Heading colour only', cop: 'Not used for Copilot text' }[t];
   stopPlay();
   expToken++;
@@ -3215,7 +3225,7 @@ function libRail() {
       h('span', { class: 'lf-n' }, label), h('span', { class: 'hint' }, String(n)));
     return el;
   };
-  $('#libRail').replaceChildren(item('All guides', null, lib.rows.length, 0), item('Unfiled', '', lib.rows.filter((r) => !r.folder).length, 0),
+  $('#libRail').replaceChildren(item('All guides', null, lib.rows.length, 0), item('No folder', '', lib.rows.filter((r) => !r.folder).length, 0),
     ...all.map((f) => item(f.split('/').pop(), f, count(f), f.split('/').length - 1)));
   const on = lib.folder;
   $('#libFoRen').hidden = $('#libFoDel').hidden = $('#libFoSub').hidden = !on;
@@ -3233,7 +3243,7 @@ async function libMoveFolder(old, parent) {
 async function libMove(list, f) {
   if (!list.length) return;
   for (const r of list) { r.rec.folder = f; await db.putSession(r.rec); }
-  setStatus(`Moved ${list.length} guide${list.length === 1 ? '' : 's'} to ${f || 'Unfiled'}.`);
+  setStatus(`Moved ${list.length} guide${list.length === 1 ? '' : 's'} to ${f || 'No folder'}.`);
   await libReload();
 }
 function libFillFilters() {
@@ -3252,7 +3262,7 @@ function libRender() {
   const open = (r) => { $('#libDlg').close(); if (!session || session.id !== r.id) loadSession(r.id); };
   const tick = (r) => h('input', { type: 'checkbox', checked: lib.sel.has(r.id), 'aria-label': `Select ${r.name}`, onclick: (e) => e.stopPropagation(), onchange: (e) => { e.target.checked ? lib.sel.add(r.id) : lib.sel.delete(r.id); libBulkUi(); } });
   const star = (r) => { const b = h('button', { type: 'button', class: `rstar${r.starred ? ' on' : ''}`, title: 'Star', 'aria-label': 'Star', onclick: async (e) => { e.stopPropagation(); await toggleStar(r.rec); r.starred = !!r.rec.starred; libRender(); } }); setSvg(b, STAR); return b; };
-  if (!rows.length) { body.replaceChildren(h('p', { class: 'hint lib-empty' }, lib.loading ? 'Loading…' : lib.rows.length ? 'No guides match these filters.' : 'No guides yet. Record or import one.')); libBulkUi(); return; }
+  if (!rows.length) { body.replaceChildren(h('p', { class: 'hint lib-empty' }, lib.loading ? 'Loading…' : lib.rows.length ? 'No guides match these filters.' : 'No guides yet. Click the Runbook Recorder icon in your browser toolbar and press Start recording, or import a .runbook file.')); libBulkUi(); return; }
   if (lib.view === 'cards') {
     body.replaceChildren(h('div', { class: 'lib-cards' }, ...rows.map((r) => h('div', { class: 'lib-card', tabindex: '0', draggable: 'true', ondragstart: (e) => { lib.drag = r.id; e.dataTransfer.setData('text/plain', r.name); }, ondragend: () => { lib.drag = null; }, onclick: () => open(r), onkeydown: (e) => { if (e.key === 'Enter') open(r); } },
       h('div', { class: 'lc-img' }, r.thumb ? h('img', { src: r.thumb, alt: '' }) : h('span', { class: 'hint' }, 'No screenshot'), h('span', { class: 'lc-tick' }, tick(r))),
@@ -3262,12 +3272,13 @@ function libRender() {
   } else {
     const th = (k, label) => h('th', { class: `sortable${lib.sort.k === k ? ' on' : ''}`, 'aria-sort': lib.sort.k === k ? (lib.sort.dir > 0 ? 'ascending' : 'descending') : 'none', onclick: () => { lib.sort = { k, dir: lib.sort.k === k ? -lib.sort.dir : 1 }; libSave(); libRender(); } }, label + (lib.sort.k === k ? (lib.sort.dir > 0 ? ' ▲' : ' ▼') : ''));
     const showTime = rows.some((r) => r.mins);
+    const hasF = rows.some((r) => r.folder), hasS = rows.some((r) => r.system), hasO = rows.some((r) => r.owner), hasT = rows.some((r) => r.tags.length);
     const all = h('input', { type: 'checkbox', 'aria-label': 'Select all shown', checked: rows.length && rows.every((r) => lib.sel.has(r.id)), onchange: (e) => { for (const r of rows) e.target.checked ? lib.sel.add(r.id) : lib.sel.delete(r.id); libRender(); } });
     body.replaceChildren(h('table', { class: 'lib-table' },
-      h('thead', {}, h('tr', {}, h('th', {}, all), h('th', {}), th('name', 'Title'), th('folder', 'Folder'), th('system', 'System'), th('owner', 'Owner'), h('th', {}, 'Tags'), th('steps', 'Steps'), showTime ? th('mins', 'Time') : null, th('review', 'Review'), th('created', 'Created'))),
+      h('thead', {}, h('tr', {}, h('th', {}, all), h('th', {}), th('name', 'Title'), hasF ? th('folder', 'Folder') : null, hasS ? th('system', 'System') : null, hasO ? th('owner', 'Owner') : null, hasT ? h('th', {}, 'Tags') : null, th('steps', 'Steps'), showTime ? th('mins', 'Time') : null, th('review', 'Review'), th('created', 'Created'))),
       h('tbody', {}, ...rows.map((r) => h('tr', { tabindex: '0', draggable: 'true', ondragstart: (e) => { lib.drag = r.id; e.dataTransfer.setData('text/plain', r.name); }, ondragend: () => { lib.drag = null; }, onclick: () => open(r), onkeydown: (e) => { if (e.key === 'Enter') open(r); } },
-        h('td', {}, tick(r)), h('td', {}, star(r)), h('td', { class: 'lt-name' }, r.name), h('td', { class: 'hint' }, r.folder), h('td', {}, r.system), h('td', {}, r.owner),
-        h('td', {}, ...r.tags.slice(0, 4).map((t) => h('span', { class: 'chip' }, t))), h('td', {}, String(r.steps)), showTime ? h('td', {}, r.mins ? fmtMins(r.mins) : '') : null, h('td', {}, revPill(r)),
+        h('td', {}, tick(r)), h('td', {}, star(r)), h('td', { class: 'lt-name' }, h('div', { class: 'lt-cell' }, r.thumb ? h('img', { class: 'lt-thumb', src: r.thumb, alt: '' }) : null, h('span', {}, r.name))), hasF ? h('td', { class: 'hint' }, r.folder) : null, hasS ? h('td', {}, r.system) : null, hasO ? h('td', {}, r.owner) : null,
+        hasT ? h('td', {}, ...r.tags.slice(0, 4).map((t) => h('span', { class: 'chip' }, t))) : null, h('td', {}, String(r.steps)), showTime ? h('td', {}, r.mins ? fmtMins(r.mins) : '') : null, h('td', {}, revPill(r)),
         h('td', { class: 'hint' }, r.created ? new Date(r.created).toLocaleDateString('en-CA') : ''))))));
   }
   libBulkUi();
@@ -3281,7 +3292,7 @@ function libBulkUi() {
   $('#libVal').hidden = fv === 'theme' || fv === 'folder';
   $('#libThemeVal').hidden = fv !== 'theme';
   $('#libFolderVal').hidden = fv !== 'folder';
-  if (fv === 'folder') $('#libFolderVal').replaceChildren(h('option', { value: '' }, 'Unfiled'), ...libAllFolders().map((f) => h('option', { value: f }, f)), h('option', { value: '\u0000new' }, 'New folder…'));
+  if (fv === 'folder') $('#libFolderVal').replaceChildren(h('option', { value: '' }, 'No folder'), ...libAllFolders().map((f) => h('option', { value: f }, f)), h('option', { value: '\u0000new' }, 'New folder…'));
 }
 async function libNewFolder(base) {
   const n = cleanFolder(window.prompt(base ? `New folder inside "${base}"` : 'New folder name', '').replace(/\//g, ' ')); if (!n) return;
@@ -3300,7 +3311,7 @@ $('#libFoRen').addEventListener('click', async () => {
 });
 $('#libFoDel').addEventListener('click', async () => {
   const f = lib.folder; if (!f) return;
-  if (!window.confirm(`Delete the folder "${f}"? Guides inside it (and its sub-folders) become Unfiled; nothing is deleted.`)) return;
+  if (!window.confirm(`Delete the folder "${f}"? Guides inside it (and its sub-folders) are moved out of folders; nothing is deleted.`)) return;
   for (const r of lib.rows) if (r.folder === f || r.folder.startsWith(`${f}/`)) { r.rec.folder = ''; await db.putSession(r.rec); }
   await libSaveFolders(libAllFolders().filter((p) => p !== f && !p.startsWith(`${f}/`))); lib.folder = null; await libReload();
 });
@@ -3953,8 +3964,8 @@ $('#gdTabs').addEventListener('click', (e) => { const b = e.target.closest('butt
 // small hints on the tab names: a dot when Content has text, a count for revisions
 function gdBadges() {
   const set = (t, txt) => { const b = $('#gdTabs [data-t=' + t + ']'); b.querySelector('.n')?.remove(); if (txt) b.append(h('span', { class: 'n' }, txt)); };
-  set('details', ['#docSystem', '#docOwner', '#docTags', '#docReviewEvery', '#docReviewed'].some((i) => $(i).value.trim()) ? '•' : '');
-  set('content', ['#docDesc', '#docPrereq', '#docNotes'].some((i) => $(i).value.trim()) ? '•' : '');
+  set('details', ['#docSystem', '#docOwner', '#docTags', '#docReviewEvery', '#docReviewed'].some((i) => $(i).value.trim()) ? '✓' : '');
+  set('content', ['#docDesc', '#docPrereq', '#docNotes'].some((i) => $(i).value.trim()) ? '✓' : '');
   const n = readRevRows().length;
   set('revisions', n ? `(${n})` : '');
   { const names = session ? scanVars() : []; const left = names.filter((k) => !String(varsOf(session)[k] || '').trim()).length; set('vars', names.length ? (left ? `(${left})` : '✓') : ''); }
@@ -4155,7 +4166,7 @@ async function flowFor(kind) {
 
 function updateReviewNote() {
   const rs = reviewStatus({ reviewEvery: $('#docReviewEvery').value, reviewed: $('#docReviewed').value });
-  $('#docReviewNote').textContent = rs.state === 'off' ? '' : rs.state === 'never' ? 'Set a Last reviewed date to start the clock.' : rs.state === 'due' ? `Review overdue since ${rs.due}.` : `Next review ${rs.due}.`;
+  $('#docReviewNote').textContent = rs.state === 'off' ? 'Choose a period to be reminded in the Library when this guide is due for review.' : rs.state === 'never' ? 'Set a Last reviewed date to start the clock.' : rs.state === 'due' ? `Review overdue since ${rs.due}.` : `Next review ${rs.due}.`;
 }
 $('#settingsDlg').addEventListener('input', updateReviewNote);
 $('#settingsDlg').addEventListener('change', updateReviewNote);
@@ -4291,7 +4302,7 @@ function fillSideFolders() {
   if (el.dataset.sig === sig) return;
   const keep = el.value;
   el.dataset.sig = sig;
-  el.replaceChildren(h('option', { value: '' }, 'All folders'), h('option', { value: '\u0000none' }, 'Unfiled'), ...all.map((f) => h('option', { value: f }, `${'\u2003'.repeat(f.split('/').length - 1)}${f.split('/').pop()}`)));
+  el.replaceChildren(h('option', { value: '' }, 'All folders'), h('option', { value: '\u0000none' }, 'No folder'), ...all.map((f) => h('option', { value: f }, `${'\u2003'.repeat(f.split('/').length - 1)}${f.split('/').pop()}`)));
   el.value = [...el.options].some((o) => o.value === keep) ? keep : '';
 }
 let folderMeta = [];
@@ -4308,7 +4319,7 @@ function renderRecs() {
     t.classList.toggle('a', on);
     t.setAttribute('aria-selected', String(on));
   }
-  $('#recHead').textContent = recView === 'trash' ? 'Trash' : recView === 'starred' ? 'Starred' : 'Recordings';
+  $('#recHead').textContent = recView === 'trash' ? 'Trash' : recView === 'starred' ? 'Starred' : 'Guides';
   $('#recImport').hidden = recView === 'trash';
   $('#recEmpty').hidden = !(recView === 'trash' && trashed);
   fillSideFolders();
@@ -4343,7 +4354,7 @@ function renderRecs() {
     list.append(row);
   }
   if (!shown.length) {
-    const none = recView === 'trash' ? 'The Trash is empty.' : recView === 'starred' ? 'No starred recordings. Click the star next to a recording to pin it here.' : 'No recordings yet.';
+    const none = recView === 'trash' ? 'The Trash is empty. Deleted guides wait here until you empty it.' : recView === 'starred' ? 'No starred guides. Click the star next to a guide to pin it here.' : 'No guides yet.';
     list.append(h('div', { class: 'sidehint' }, pool.length ? 'No recordings match.' : none));
   }
 }
@@ -4730,3 +4741,26 @@ document.querySelectorAll('.segmented[data-for]').forEach((g) => g.addEventListe
 $('#appDlg').addEventListener('toggle', syncSegs);
 new MutationObserver(syncSegs).observe($('#appDlg'), { attributes: true, attributeFilter: ['open'] });
 syncSegs();
+
+
+// ----- quick tour (shown once, also under Settings menu) -----
+function openTour() {
+  const tips = [
+    ['Edit the text', 'Click any step title or description and type. Changes save as you go, and Undo (Ctrl/Cmd+Z) reverses them.'],
+    ['Mark up the screenshot', 'Use the tools above the steps: draw boxes and arrows, highlight or zoom in, and black out anything private.'],
+    ['Describe the guide', 'Guide details holds the owner, tags, prerequisites and review date that appear at the top of every export.'],
+    ['Share it', 'Export opens a preview where you pick a web page, PDF, Word, video or text, with a theme if you want one.'],
+  ];
+  let i = 0;
+  const dlg = h('dialog', { id: 'tourDlg' });
+  const draw = () => {
+    dlg.replaceChildren(h('h3', {}, `Quick tour (${i + 1} of ${tips.length})`), h('h4', {}, tips[i][0]), h('p', {}, tips[i][1]),
+      h('div', { class: 'row2' }, h('button', { type: 'button', onclick: () => dlg.close() }, 'Skip'), h('span', { class: 'grow' }),
+        i ? h('button', { type: 'button', onclick: () => { i--; draw(); } }, 'Back') : null,
+        h('button', { type: 'button', class: 'primary', onclick: () => { if (i < tips.length - 1) { i++; draw(); } else dlg.close(); } }, i < tips.length - 1 ? 'Next' : 'Done')));
+  };
+  dlg.addEventListener('close', () => { dlg.remove(); try { localStorage.setItem('rrTour', '1'); } catch (e) { /* storage unavailable */ } });
+  document.body.append(dlg); draw(); dlg.show();
+}
+{ let seen = '1'; try { seen = localStorage.getItem('rrTour'); } catch (e) { /* storage unavailable */ }
+  if (!seen) setTimeout(() => { if (session && !document.querySelector('dialog[open]')) openTour(); }, 1800); }

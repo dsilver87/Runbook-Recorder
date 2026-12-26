@@ -14,7 +14,7 @@
     <div class="brand"><img src="icons/icon48.png" alt=""><span>Runbook Recorder</span>
     </div>
     <button id="libBtn" type="button" class="libbtn" title="Library: browse, filter and export all your guides" aria-label="Library"><svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="lbl">Library</span></button>
-    <div class="sfind"><input id="sideFind" type="text" placeholder="Find a recording" autocomplete="off" aria-label="Find a recording"><kbd id="sideKbd">Ctrl K</kbd></div>
+    <div class="sfind"><input id="sideFind" type="text" placeholder="Find a guide" autocomplete="off" aria-label="Find a guide"><kbd id="sideKbd">Ctrl K</kbd></div>
     <select id="sideFolder" class="sidefolder" aria-label="Show a folder" hidden></select>
     <div class="rtabs" id="recTabs" role="tablist" aria-label="Recordings view">
       <button type="button" role="tab" data-v="all" class="a" aria-selected="true">All</button>
@@ -32,6 +32,7 @@
           <button id="prefSettings" type="button">Settings</button>
           <div class="ddsep" role="separator"></div>
           <a id="helpLink" class="ddlink" href="guide.html" target="_blank" title="Open the user guide">User guide</a>
+          <button id="tourLink" class="ddlink" type="button" title="Four quick tips on using the editor">Quick tour</button>
           <button id="keysLink" class="ddlink" type="button" title="Every keyboard shortcut (press ?)">Keyboard shortcuts</button>
           <a id="changelogLink" class="ddlink" href="changelog.html" target="_blank">What's new</a>
           <button id="aboutBtn" type="button">About</button>
@@ -51,16 +52,16 @@
       </div>
       <span class="spacer"></span>
       <span class="hgroup">
-        <button id="undoBtn" type="button" class="iconbtn" title="Undo the last change to this guide (edits, delete, move, merge steps, new screenshot). Ctrl/Cmd+Z undoes annotation edits on the active step." aria-label="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+        <button id="undoBtn" type="button" class="iconbtn" title="Undo (Ctrl/Cmd+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
         <button id="redoBtn" type="button" class="iconbtn" title="Redo" aria-label="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
       </span>
-      <button id="settingsBtn" title="Description, system, owner, prerequisites, notes and the default template for this guide">Guide details</button>
+      <button id="settingsBtn" title="Owner, system, tags, prerequisites, review date, revisions and placeholders for this guide">Guide details</button>
       <div class="dd" id="exportDd">
-      <button id="exportBtn" class="primary" type="button" aria-haspopup="true" aria-expanded="false">Export / Save ▾</button>
+      <button id="exportBtn" class="primary" type="button" aria-haspopup="true" aria-expanded="false">Export ▾</button>
       <div class="ddmenu" id="exportMenu" hidden>
         <button id="expBtn" type="button" title="See what the guide will look like, choose options, then download it as a web page, PDF, Word file or video"><b>Preview &amp; export…</b><small>Check the guide, then download or copy it.</small></button>
         <button id="saveBtn" type="button" title="Save the guide as Markdown with its images. The folder is remembered; change it in Settings, Save &amp; export."><b>Save to folder</b><small>Markdown and images, to your save folder.</small></button>
-        <button id="recFileBtn" type="button" title="Save this recording as one file that someone else can open and keep editing (use Import in the sidebar). You choose where it goes."><b>Save as .runbook…</b><small>Keeps everything editable. Import it later or share it.</small></button>
+        <button id="recFileBtn" type="button" title="Save this recording as one file that someone else can open and keep editing (use Import in the sidebar). You choose where it goes."><b>Save as .runbook…</b><small>An editable copy to share with a colleague.</small></button>
       </div>
     </div>
       <div class="dd" id="moreDd">
@@ -264,13 +265,14 @@
       </div>
       <span class="spacer"></span>
       <button type="button" id="expDetails" title="Edit the guide details that appear in the export">Guide details&hellip;</button>
-      <span class="exp-theme" id="expTheme"><span class="exp-theme-note" id="expThemeNote"></span><label>Theme <select id="gtSel" aria-label="Guide theme"></select></label></span>
+      <span class="exp-theme" id="expTheme"><span class="exp-theme-note" id="expThemeNote" hidden></span><label>Theme <select id="gtSel" aria-label="Guide theme"></select></label></span>
       <button type="button" id="expX" class="rdel" title="Close" aria-label="Close">&#x2715;</button>
     </div>
     <div class="exp-body">
       <div class="exp-opts">
         <div id="expDocOpts">
           <p class="hint">The guide as a web page, PDF, Word file or Markdown. Nothing is sent anywhere.</p>
+          <h4 class="exp-grp first">Layout</h4>
           <div class="fld" id="expViewRow" hidden>Preview as
             <div class="segmented wide" data-for="expPdfView" role="group" aria-label="Preview as"><button type="button" data-v="0">Web page</button><button type="button" data-v="1">Print layout</button></div>
             <span class="hint" id="expViewHint" hidden>Print layout shows where the pages break in the PDF.</span>
@@ -279,9 +281,11 @@
           <label class="fld">Image size
             <select id="eoMax"><option value="0">Original size</option><option value="1600">Up to 1600 px wide</option><option value="1200">Up to 1200 px wide</option><option value="800">Up to 800 px wide</option></select>
           </label>
+          <h4 class="exp-grp">Content</h4>
           <div class="srow2"><div class="st"><b>Screenshots</b><span class="hint">Turn off for a text-only guide.</span></div><div class="segmented" data-for="eoShots" role="group" aria-label="Screenshots"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="eoShots" checked hidden></div>
           <div class="srow2"><div class="st"><b>Step links</b><span class="hint">Show the page address on steps where it is switched on.</span></div><div class="segmented" data-for="eoLinks" role="group" aria-label="Step links"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="eoLinks" checked hidden></div>
-          <div class="srow2"><div class="st"><b>Step numbers on screenshots</b><span class="hint">Same as Step badges in the editor.</span></div><div class="segmented" data-for="eoBadges" role="group" aria-label="Step numbers on screenshots"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="eoBadges" hidden></div>
+                    <div class="srow2"><div class="st"><b>Step numbers on screenshots</b><span class="hint">Same as Step badges in the editor.</span></div><div class="segmented" data-for="eoBadges" role="group" aria-label="Step numbers on screenshots"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="eoBadges" hidden></div>
+          <h4 class="exp-grp">Before you download</h4>
           <div class="srow2" id="expSizes"><div class="st"><b>File sizes</b><span class="hint">Estimate each download's size.</span></div><button type="button" id="sizeBtn">Check</button></div>
           <ul id="sizeList" class="sizelist" hidden></ul>
           <p class="hint">These apply to every download on this tab. Markdown and other options are in <a href="#" class="inl" id="eoSettings">Save &amp; export settings</a>.</p>
@@ -547,6 +551,7 @@
       <h3>Library</h3>
       <span id="libCount" class="hint"></span>
       <span class="spacer"></span>
+      <button type="button" id="libExpAll" title="Select every guide shown and open the export options">Export shown…</button>
       <button type="button" id="libTpl" title="Create, apply and manage templates">Templates&hellip;</button>
       <div class="segmented" id="libView" role="group" aria-label="View"><button type="button" data-k="table" class="on">Table</button><button type="button" data-k="cards">Cards</button></div>
       <button type="button" id="libX" class="rdel" aria-label="Close">&#x2715;</button>
@@ -559,7 +564,6 @@
       <select id="libStatus" aria-label="Status"><option value="">Any status</option><option value="starred">Starred</option><option value="due">Review due</option><option value="never">Not reviewed</option><option value="ok">Reviewed, up to date</option></select>
       <button type="button" id="libClear">Clear</button>
       <select id="libViews" aria-label="Saved views"></select><button type="button" id="libViewSave" title="Save the current search, filters and folder as a view">Save view</button><button type="button" id="libViewDel" class="danger" hidden>Delete view</button>
-      <button type="button" id="libExpAll" title="Select every guide shown and open the export options">Export shown…</button>
     </div>
     <div class="lib-bulk" id="libBulk" hidden>
       <b id="libSelN"></b>
@@ -632,7 +636,7 @@
         <label class="fld">Tags <input id="docTags" type="text" placeholder="saviynt, entra, runbook"></label>
         <label class="fld">Review every <select id="docReviewEvery"><option value="">Not set</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option><option value="24">24 months</option></select></label>
         <span id="docReviewNote" class="hint"></span>
-        <label class="fld">Last reviewed <span class="inl"><input id="docReviewed" type="text" inputmode="numeric" maxlength="10" placeholder="yyyy-mm-dd" autocomplete="off"> <button type="button" id="docReviewedToday">Today</button></span></label>
+        <label class="fld">Last reviewed <span class="inl"><input id="docReviewed" type="text" inputmode="numeric" maxlength="10" placeholder="yyyy-mm-dd" autocomplete="off"> <button type="button" id="docReviewedToday">Mark as reviewed today</button></span></label>
       </div>
       <div class="gt-pane" data-p="content" hidden>
         <label class="fld">Description <textarea id="docDesc" rows="4" placeholder="A short introduction shown under the title in every export (bold, italic and links work)"></textarea></label>

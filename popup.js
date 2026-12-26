@@ -29,7 +29,7 @@ async function refresh() {
 const narrNote = (narr) => {
   $('#narrState').textContent = narr && narr.transcribe
     ? "Transcribed by your browser's speech service."
-    : 'Records your microphone. Not transcribed.';
+    : 'Optional. Your voice is saved with the step, not turned into text.';
 };
 const syncSeg = () => document.querySelectorAll('.segmented[data-for]').forEach((g) => {
   const on = $('#' + g.dataset.for).checked;
@@ -51,8 +51,8 @@ $('#gear').onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('ed
 $('#keysBtn').onclick = () => { const t = $('#keysTip'); t.hidden = !t.hidden; $('#keysBtn').setAttribute('aria-expanded', String(!t.hidden)); };
 const scopeNote = () => {
   $('#scopeNote').textContent = $('#scope').value === 'tab'
-    ? 'Plus tabs it opens. Other tabs and windows are ignored.'
-    : 'Every tab and window. Check what is open first.';
+    ? 'Just this tab, plus any tab it opens.'
+    : 'Every tab and window, so close anything private first.';
 };
 chrome.storage.local.get('scope').then(({ scope }) => { $('#scope').value = scope === 'all' ? 'all' : 'tab'; scopeNote(); });
 $('#scope').onchange = () => { chrome.storage.local.set({ scope: $('#scope').value }); scopeNote(); };
@@ -95,3 +95,11 @@ $('#shortcuts').onclick = () => {
   chrome.tabs.create({ url: `${scheme}://extensions/shortcuts` });
   window.close();
 };
+
+// shortcut to the guide worked on most recently
+import('./db.js').then(async (db) => {
+  const list = (await db.listSessions()).filter((s) => !s.trashed).sort((a, b) => (b.created || 0) - (a.created || 0));
+  if (!list.length) return;
+  const b = $('#recent'); b.hidden = false; b.textContent = `Continue: ${String(list[0].name || 'Untitled guide').slice(0, 28)}`;
+  b.onclick = async () => { await ask({ type: 'open-editor', id: list[0].id }); window.close(); };
+}).catch(() => {});
