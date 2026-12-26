@@ -5018,8 +5018,9 @@ function openTour() {
   const tips = [
     ['Edit the text', 'Click any step title or description and type. Changes save as you go, and Undo (Ctrl/Cmd+Z) reverses them.'],
     ['Mark up the screenshot', 'Use the tools above the steps: draw boxes and arrows, highlight or zoom in, and black out anything private.'],
-    ['Describe the guide', 'Guide details holds the owner, tags, prerequisites and review date that appear at the top of every export.'],
-    ['Share it', 'Export opens a preview where you pick a web page, PDF, Word, video or text, with a style if you want one.'],
+    ['Describe the guide', 'Guide details holds the owner, tags, prerequisites and review date that appear at the top of every export. Apply a template there, or save your details as one, so you only fill them in once.'],
+    ['Check before you share', 'Nothing is hidden for you. Look at every screenshot and black out anything private (names, emails, IDs, tokens). Black box is the safest tool. A reminder appears before each export.'],
+    ['Share it', 'Export opens a preview where you pick a web page, PDF, Word, video or text, with a style if you want one. You can reopen this tour from Settings, then Quick tour.'],
   ];
   let i = 0;
   const dlg = h('dialog', { id: 'tourDlg' });
