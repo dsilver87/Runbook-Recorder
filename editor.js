@@ -8,7 +8,7 @@ import { buildSnowHtml, buildPageHtml, buildWalkthroughHtml, snowFile } from './
 import { calloutOf, calloutKey, CALLOUTS } from './callouts.js';
 import { buildDocx } from './docx.js';
 import { flowSvg, FLOW_MAX_STEPS } from './flow.js';
-import { DEFAULT_THEME, cleanTheme, newThemeId, themeToFile, themeFromFile, MAX_LOGO_CHARS, INFO_KEYS, INFO_REV } from './gtheme.js';
+import { DEFAULT_THEME, cleanTheme, newThemeId, themeToFile, themeFromFile, MAX_LOGO_CHARS, INFO_KEYS, INFO_REV, THEME_KEYS, themeInfoValues, isPlain } from './gtheme.js';
 import { exportVideo, exportGif, pickVideoMime, introFrame, stepFrame, noteFrame, noteLineCount, needsNoteSlide, noteDur, STRIP_LINES, OWN_SLIDE_LINES } from './video.js';
 import { openPicker } from './colorpicker.js';
 import { micButton, setDictation, getDictation, dictationSupported } from './dictate.js';
@@ -2092,11 +2092,16 @@ function themeCtx() {
   return { title: session ? exName() : '', date: new Date().toLocaleDateString('en-CA'), system: oneLine(d.system), owner: oneLine(d.owner), description: shortDesc(d.description), details: detailsOf(d) };
 }
 // Details and revisions as the current theme places them: the ones on the cover or hidden are left out of the document-information block
-function detailsFor(d, withTags = true, where = 'start') {
+function detailsFor(d, withTags = true, where = 'start', withTheme = withTags) {
   const th = curTheme() || DEFAULT_THEME;
   const skip = new Set([...(th.coverOn ? th.coverInfo || [] : []), ...(th.infoHide || [])]);
   const end = new Set(th.infoEnd || []);
-  return detailsOf(d, withTags).filter(([l]) => !skip.has(l) && end.has(l) === (where === 'end'));
+  const rows = detailsOf(d, withTags).filter(([l]) => !skip.has(l) && end.has(l) === (where === 'end'));
+  if (withTheme && !isPlain(th)) { // Author, Version and Date come from the theme itself
+    const tv = themeInfoValues(th, themeCtx());
+    for (const k of THEME_KEYS) if (!skip.has(k) && end.has(k) === (where === 'end') && tv[k]) rows.push([k, tv[k]]);
+  }
+  return rows.sort((a, b) => INFO_KEYS.indexOf(a[0]) - INFO_KEYS.indexOf(b[0]));
 }
 function revisionsFor(d, where = 'start') {
   const th = curTheme() || DEFAULT_THEME;
@@ -2176,7 +2181,7 @@ function gtFill() {
   for (const [k, v] of [['Hl', t.header.l], ['Hc', t.header.c], ['Hr', t.header.r], ['Fl', t.footer.l], ['Fc', t.footer.c], ['Fr', t.footer.r]]) gtSet('#gt' + k, v);
   $('#gtLogoImg').hidden = !t.logo; if (t.logo) $('#gtLogoImg').src = t.logo;
   $('#gtLogoX').hidden = !t.logo; $('#gtLogoPosRow').hidden = !t.logo;
-  $('#gtCover').checked = t.coverOn; $('#gtDate').checked = t.coverDate; $('#gtCoverLogo').checked = t.coverLogo; $('#gtBar').checked = t.coverBar;
+  $('#gtCover').checked = t.coverOn; $('#gtCoverLogo').checked = t.coverLogo; $('#gtBar').checked = t.coverBar;
   gtInfoBuild();
   for (const s of $('#gtInfoRows').querySelectorAll('select')) { delete s.dataset.stash; s.value = (t.coverInfo || []).includes(s.dataset.k) ? 'cover' : (t.infoHide || []).includes(s.dataset.k) ? 'hide' : (t.infoEnd || []).includes(s.dataset.k) ? 'end' : 'start'; s.disabled = lock; }
   gtInfoWarn();
@@ -2204,7 +2209,7 @@ function gtRead() {
   t.header = { l: $('#gtHl').value, c: $('#gtHc').value, r: $('#gtHr').value };
   t.footer = { l: $('#gtFl').value, c: $('#gtFc').value, r: $('#gtFr').value };
   t.footerDefault = !(t.footer.l || t.footer.c || t.footer.r);
-  t.coverOn = $('#gtCover').checked; t.coverDate = $('#gtDate').checked; t.coverLogo = $('#gtCoverLogo').checked; t.coverBar = $('#gtBar').checked;
+  t.coverOn = $('#gtCover').checked; t.coverLogo = $('#gtCoverLogo').checked; t.coverBar = $('#gtBar').checked;
   { const sel = [...$('#gtInfoRows').querySelectorAll('select')]; if (sel.length) { const at = (v) => sel.filter((s) => s.value === v || (v === 'cover' && s.dataset.stash === 'cover' && s.value === 'start')).map((s) => s.dataset.k); t.coverInfo = at('cover'); t.infoHide = at('hide'); t.infoEnd = at('end').filter((k) => !t.coverInfo.includes(k)); } }
   t.toc = $('#gtToc').checked; t.flow = $('#gtFlow').checked; t.watermark = $('#gtWm').value.trim();
   { const c = $('#gtWmCol').value; t.wmColor = c === 'custom' ? $('#gtWmHex').value : c; $('#gtWmHex').hidden = c !== 'custom'; $('#gtWmColRow').hidden = !t.watermark; }
@@ -2475,7 +2480,7 @@ async function makeHtml({ maxW = 1400, jpeg = false, cache = null, kind = 'page'
     list.push({ ...stepExtras(s), section: sectionOf(s), title: s.title, text: s.text, url: s.includeUrl ? s.url : '', image, callout: calloutOf(s) });
   }
   if (kind === 'walk') {
-    return buildWalkthroughHtml({ theme: curTheme(), title: exName(), details: detailsFor(d), detailsEnd: detailsFor(d, true, 'end'), description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list });
+    return buildWalkthroughHtml({ theme: curTheme(), title: exName(), details: detailsFor(d, true, 'start', false), detailsEnd: detailsFor(d, true, 'end', false), description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list });
   }
   return buildPageHtml({
     runMode: kind === 'run',

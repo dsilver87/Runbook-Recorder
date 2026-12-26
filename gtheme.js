@@ -10,7 +10,8 @@ export const FONTS = {
 export const SIZES = { compact: 0.9, normal: 1, large: 1.15 };
 export const LOGO_POS = ['none', 'left', 'center', 'right'];
 export const TOKENS = ['{title}', '{date}', '{system}', '{owner}', '{page}', '{pages}'];
-export const INFO_KEYS = ['System', 'Owner', 'Tags', 'Estimated time', 'Last reviewed', 'Next review'];
+export const INFO_KEYS = ['System', 'Version', 'Owner', 'Author', 'Date', 'Tags', 'Estimated time', 'Last reviewed', 'Next review'];
+export const THEME_KEYS = ['Version', 'Author', 'Date']; // typed on the Cover page tab (or today's date), placed like the guide details
 export const INFO_REV = 'Revision history';
 export const MAX_LOGO_CHARS = 280000; // data URL length, about 200 KB of image
 
@@ -22,7 +23,7 @@ export const DEFAULT_THEME = Object.freeze({
   logo: '', logoPos: 'none',
   coverOn: false, coverLogo: true, coverSubtitle: '', coverAuthor: '', coverDate: true,
   pageSize: 'a4', details: 'lines', toc: false, flow: false, watermark: '', wmColor: '',
-  coverAlign: 'left', coverPos: 'middle', coverBar: true, coverInfo: [], infoHide: [], infoEnd: [], coverVersion: '', coverNote: '',
+  coverAlign: 'left', coverPos: 'middle', coverBar: true, coverInfo: [], infoHide: ['Date'], infoEnd: [], infoV: 2, coverVersion: '', coverNote: '',
 });
 
 const isHex = (v) => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
@@ -33,8 +34,12 @@ const slot = (o) => ({ l: clip(o && o.l, 80), c: clip(o && o.c, 80), r: clip(o &
 export function cleanTheme(t) {
   t = t && typeof t === 'object' ? t : {};
   const keys = (a) => (Array.isArray(a) ? INFO_KEYS.filter((k) => a.includes(k)) : []);
-  const coverInfo = Array.isArray(t.coverInfo) ? keys(t.coverInfo) : t.coverDetails ? ['System', 'Owner'] : [];
+  let coverInfo = Array.isArray(t.coverInfo) ? keys(t.coverInfo) : t.coverDetails ? ['System', 'Owner'] : [];
   let infoHide = Array.isArray(t.infoHide) ? [...keys(t.infoHide), ...(t.infoHide.includes(INFO_REV) ? [INFO_REV] : [])] : [];
+  if (t.infoV !== 2) { // before Author, Version and Date had a placement: they were on the cover, or nowhere
+    if (t.coverOn) { coverInfo = INFO_KEYS.filter((k) => coverInfo.includes(k) || k === 'Author' || k === 'Version' || (k === 'Date' && t.coverDate !== false)); if (t.coverDate === false) infoHide.push('Date'); }
+    else infoHide.push(...THEME_KEYS);
+  }
   if (t.details === 'hidden') infoHide = [...INFO_KEYS, INFO_REV]; // older themes: the whole block hidden
   infoHide = infoHide.filter((k) => !coverInfo.includes(k));
   const infoEnd = (Array.isArray(t.infoEnd) ? [...keys(t.infoEnd), ...(t.infoEnd.includes(INFO_REV) ? [INFO_REV] : [])] : []).filter((k) => !coverInfo.includes(k) && !infoHide.includes(k));
@@ -49,7 +54,7 @@ export function cleanTheme(t) {
     header: slot(t.header), footer: slot(t.footer), footerDefault: !!t.footerDefault,
     logo, logoPos: logo && LOGO_POS.includes(t.logoPos) ? t.logoPos : 'none',
     coverOn: !!t.coverOn, coverLogo: t.coverLogo !== false, coverSubtitle: clip(t.coverSubtitle, 120), coverAuthor: clip(t.coverAuthor, 80), coverDate: t.coverDate !== false,
-    coverAlign: ['center', 'right'].includes(t.coverAlign) ? t.coverAlign : 'left', coverPos: ['top', 'bottom'].includes(t.coverPos) ? t.coverPos : 'middle', coverBar: t.coverBar !== false, coverInfo, infoHide, infoEnd,
+    coverAlign: ['center', 'right'].includes(t.coverAlign) ? t.coverAlign : 'left', coverPos: ['top', 'bottom'].includes(t.coverPos) ? t.coverPos : 'middle', coverBar: t.coverBar !== false, coverInfo, infoHide, infoEnd, infoV: 2,
     pageSize: t.pageSize === 'letter' ? 'letter' : 'a4', details: t.details === 'table' ? 'table' : 'lines', toc: !!t.toc, flow: !!t.flow, watermark: clip(t.watermark, 30).trim(),
     wmColor: t.wmColor === 'red' || t.wmColor === 'accent' ? t.wmColor : isHex(t.wmColor) ? t.wmColor.toLowerCase() : '',
     coverVersion: clip(t.coverVersion, 60), coverNote: clip(t.coverNote, 120),
@@ -69,7 +74,7 @@ export const newThemeId = () => 't' + Date.now().toString(36) + Math.random().to
 // True when a theme changes nothing about the output, so builders can skip all theme code.
 export function isPlain(t) {
   const d = DEFAULT_THEME;
-  return !t || (t.font === d.font && !t.headingColor && !t.accent && !t.accent2 && t.pageSize === 'a4' && t.details === 'lines' && !(t.infoHide || []).length && !(t.infoEnd || []).length && !t.toc && !t.flow && !t.watermark && t.headingSize === 'normal' && !t.coverOn
+  return !t || (t.font === d.font && !t.headingColor && !t.accent && !t.accent2 && t.pageSize === 'a4' && t.details === 'lines' && (t.infoHide || []).every((k) => THEME_KEYS.includes(k)) && (t.infoHide || []).includes('Date') && !(t.infoEnd || []).length && (t.infoHide.includes('Author') || !t.coverAuthor) && (t.infoHide.includes('Version') || !t.coverVersion) && !t.toc && !t.flow && !t.watermark && t.headingSize === 'normal' && !t.coverOn
     && t.logoPos === 'none' && !t.header.l && !t.header.c && !t.header.r && t.footerDefault && !t.footer.l && !t.footer.c && !t.footer.r);
 }
 
@@ -85,17 +90,18 @@ export function expandTokens(str, ctx = {}) {
 export const hasPageTokens = (str) => /\{pages?\}/.test(str);
 
 // The text lines of a cover page, shared by every format.
+// Author, Version and Date come from the theme (typed on the Cover page tab, or today's date); the rest from Guide details.
+export function themeInfoValues(t, ctx) {
+  const ver = expandTokens(t.coverVersion, ctx).trim().replace(/^version\s*[:\-]?\s*/i, '');
+  return { Author: expandTokens(t.coverAuthor, ctx).trim(), Version: ver, Date: ctx.date || '' };
+}
 export function coverLines(t, ctx) {
-  const rows = [];
-  const au = expandTokens(t.coverAuthor, ctx).trim();
-  if (au) rows.push(['Author', au]);
-  for (const k of t.coverInfo || []) {
-    const v = ctx.details ? (ctx.details.find((d) => d[0] === k) || [])[1] : k === 'System' ? ctx.system : k === 'Owner' ? ctx.owner : '';
+  const tv = themeInfoValues(t, ctx), rows = [];
+  for (const k of INFO_KEYS) {
+    if (!(t.coverInfo || []).includes(k)) continue;
+    const v = THEME_KEYS.includes(k) ? tv[k] : ctx.details ? (ctx.details.find((d) => d[0] === k) || [])[1] : k === 'System' ? ctx.system : k === 'Owner' ? ctx.owner : '';
     if (v && String(v).trim()) rows.push([k, String(v).trim()]);
   }
-  const ver = expandTokens(t.coverVersion, ctx).trim().replace(/^version\s*[:\-]?\s*/i, '');
-  if (ver) rows.push(['Version', ver]);
-  if (t.coverDate && ctx.date) rows.push(['Date', ctx.date]);
   const table = t.details === 'table' && rows.length > 0;
   return { sub: expandTokens(t.coverSubtitle, ctx).trim(), rows, table, by: table ? [] : rows.map(([k, v]) => `${k}: ${v}`), note: expandTokens(t.coverNote, ctx).trim() };
 }
