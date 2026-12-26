@@ -77,6 +77,6 @@ Open the extension icon, press Start recording, click around on any web page, th
 
 ## Assets needed
 - Icon 128x128: icons/icon128.png (included)
-- Screenshots 1280x800 (Chrome allows five): store/screenshot-1-editor, 2-annotate, 3-export, 7-style-editor, 8-sop-details. Spares for AMO or later: 4-video, 5-dark, 6-library-cards, 6-library-table
+- Screenshots 1280x800 (Chrome allows five): store/screenshot-1-editor (light), 2-annotate (dark), 3-export (light), 7-style-editor (dark), 8-sop-details (light). Spares for AMO or later: 4-video, 5-dark, 6-library-cards, 6-library-table
 - Small promo tile 440x280: store/promo-small.png
 - Marquee promo tile 1400x560: store/promo-marquee.png
