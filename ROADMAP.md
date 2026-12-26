@@ -9,7 +9,7 @@ Working list for upcoming releases. Not shipped in the extension zips.
 Done in 1.3.0:
 - Templates moved into Guide details (Template picker, Save as template, offer on a new recording). The Guide templates dialog stays as "Manage" (Settings and Guide details), and the Library still applies a template to many guides. Template export and import already existed.
 - Redaction reminder before export: on by default, per-guide "don't remind me again", Settings toggle.
-- Content tab presets, merged "Copy as text" tab, Markdown "Customise...", Document tab "More options".
+- Content tab presets, merged "Copy as text" tab, Markdown "Customise...". (A "More options" fold on the Document tab was tried and removed: only two items were left in it.)
 - Duplicate names get (2), (3) on style import, style duplicate and template import.
 
 Real-browser pass still to do: Chrome, Edge, Firefox, Word, Obsidian (Markdown zip), PDF and Word from a styled guide. Tag v1.3.0 after, matching what is submitted.
@@ -24,5 +24,4 @@ Fixes, wording and doc corrections from the testing pass. Add items below as the
 
 - Does anyone use templates? Decide after real feedback whether the Manage dialog can shrink further.
 - Is the style editor's five-tab layout too heavy? Revisit after user feedback.
-- Decide after watching real users which Document tab options stay behind "More options".
 
