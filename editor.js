@@ -2148,7 +2148,7 @@ async function themeOpts(kind) {
 function fillThemeSelects() {
   const sel = $('#gtSel'), def = $('#gtDef');
   const opts = (cur) => allThemes().map((t) => h('option', { value: t.id, selected: t.id === cur }, t.name + (t.id === gthemes.def && t.id !== 'default' ? ' (default)' : '')));
-  sel.replaceChildren(...opts(curTheme().id), h('option', { value: '__edit' }, 'Edit themes…'));
+  sel.replaceChildren(...opts(curTheme().id), h('option', { value: '__edit' }, 'Edit styles…'));
   def.replaceChildren(...allThemes().map((t) => h('option', { value: t.id, selected: t.id === gthemes.def }, t.name)));
 }
 $('#gtSel').addEventListener('change', async (e) => {
@@ -2220,13 +2220,13 @@ function openThemeMgr(id, asCopy) {
   const t = themeById(id || (session && session.themeId) || gthemes.def) || DEFAULT_THEME;
   gtEdit = JSON.parse(JSON.stringify(t));
   // The Default theme can't be changed, so start from a copy of it
-  if (asCopy && t.builtin) gtEdit = { ...gtEdit, id: newThemeId(), builtin: false, name: 'My theme' }; $('#gtMsg').textContent = ''; gtTab('style'); gtLastSlot = null;
+  if (asCopy && t.builtin) gtEdit = { ...gtEdit, id: newThemeId(), builtin: false, name: 'My style' }; $('#gtMsg').textContent = ''; gtTab('style'); gtLastSlot = null;
   gtFill();
   if (!$('#gtDlg').open) $('#gtDlg').showModal();
 }
 function gtRead() {
   const t = gtEdit;
-  t.name = $('#gtName').value.trim().slice(0, 40) || 'Untitled theme';
+  t.name = $('#gtName').value.trim().slice(0, 40) || 'Untitled style';
   t.headingColor = $('#gtHeadX').hidden ? '' : $('#gtHead').value;
   t.accent = $('#gtAccX').hidden ? '' : $('#gtAcc').value;
   t.accent2 = $('#gtAcc2X').hidden ? '' : $('#gtAcc2').value;
@@ -2322,7 +2322,7 @@ $('#gtLogoFile').addEventListener('change', async (e) => {
   $('#gtDlg').addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); e.stopPropagation(); setOpen(false); btn.focus(); } });
   $('#gtDlg').addEventListener('close', () => setOpen(false));
 }
-$('#gtNew').addEventListener('click', () => { gtEdit = { ...JSON.parse(JSON.stringify(DEFAULT_THEME)), id: newThemeId(), name: 'New theme', builtin: false }; gtFill();  $('#gtName').focus(); });
+$('#gtNew').addEventListener('click', () => { gtEdit = { ...JSON.parse(JSON.stringify(DEFAULT_THEME)), id: newThemeId(), name: 'New style', builtin: false }; gtFill();  $('#gtName').focus(); });
 const gtWmSync = () => { $('#gtWmColRow').hidden = !$('#gtWm').value.trim(); $('#gtWmHex').hidden = $('#gtWmCol').value !== 'custom'; };
 $('#gtWm').addEventListener('input', gtWmSync); $('#gtWmCol').addEventListener('change', gtWmSync);
 $('#gtDup').addEventListener('click', () => { gtRead(); gtEdit = { ...JSON.parse(JSON.stringify(gtEdit)), id: newThemeId(), builtin: false, name: (gtEdit.name + ' copy').slice(0, 40) }; gtFill();  });
@@ -2375,7 +2375,7 @@ $('#gtCancel').addEventListener('click', () => { $('#gtDlg').close(); fillThemeS
 $('#gtExport').addEventListener('click', () => {
   gtRead();
   const url = URL.createObjectURL(new Blob([themeToFile(gtEdit)], { type: 'application/json' }));
-  const a = h('a', { href: url, download: `${slug(gtEdit.name) || 'theme'}.theme.json` }); document.body.append(a); a.click(); a.remove();
+  const a = h('a', { href: url, download: `${slug(gtEdit.name) || 'style'}.style.json` }); document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 });
 $('#gtImport').addEventListener('click', () => $('#gtFile').click());
@@ -4173,7 +4173,7 @@ function fillTplEdit() {
   for (const [k, id] of Object.entries(teFields)) $(id).value = t.doc[k] || '';
   $('#teReview').replaceChildren(...[...$('#docReviewEvery').options].map((o) => h('option', { value: o.value }, o.value ? o.textContent : 'Leave unchanged')));
   $('#teReview').value = t.doc.reviewEvery || '';
-  $('#teTheme').replaceChildren(h('option', { value: '' }, 'Leave the guide\u2019s theme'), ...allThemes().map((x) => h('option', { value: x.id }, x.name)));
+  $('#teTheme').replaceChildren(h('option', { value: '' }, 'Leave the guide\u2019s style'), ...allThemes().map((x) => h('option', { value: x.id }, x.name)));
   $('#teTheme').value = t.themeId && themeById(t.themeId) ? t.themeId : '';
   teRevs = t.revisions.map((r) => ({ ...r }));
   $('#teRevInfo').textContent = teRevs.length ? `${teRevs.length} revision row${teRevs.length === 1 ? '' : 's'} included` : 'No revision rows';
@@ -4889,7 +4889,7 @@ function openTour() {
     ['Edit the text', 'Click any step title or description and type. Changes save as you go, and Undo (Ctrl/Cmd+Z) reverses them.'],
     ['Mark up the screenshot', 'Use the tools above the steps: draw boxes and arrows, highlight or zoom in, and black out anything private.'],
     ['Describe the guide', 'Guide details holds the owner, tags, prerequisites and review date that appear at the top of every export.'],
-    ['Share it', 'Export opens a preview where you pick a web page, PDF, Word, video or text, with a theme if you want one.'],
+    ['Share it', 'Export opens a preview where you pick a web page, PDF, Word, video or text, with a style if you want one.'],
   ];
   let i = 0;
   const dlg = h('dialog', { id: 'tourDlg' });

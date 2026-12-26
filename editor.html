@@ -177,13 +177,13 @@
   </dialog>
   <dialog id="gtDlg" class="gtdlg">
     <div class="gt-left">
-    <h3>Guide themes</h3>
-    <p class="hint">A theme sets the fonts, colours, header, footer, logo and cover page of exported guides. Your guide text is never changed.</p>
+    <h3>Document styles</h3>
+    <p class="hint">A style sets the fonts, colours, header, footer, logo and cover page of exported guides. Your guide text is never changed.</p>
     <div class="gt-pick">
       <select id="gtList" aria-label="Theme to edit"></select>
       <button type="button" id="gtNew">New</button><button type="button" id="gtDup">Duplicate</button><span class="dd" id="gtMoreDd"><button type="button" id="gtMore" aria-haspopup="true" aria-expanded="false">More &#9662;</button><div class="ddmenu" id="gtMoreMenu" hidden><button type="button" id="gtImport">Import</button><button type="button" id="gtExport">Export</button><button type="button" id="gtDel" class="gt-del">Delete</button></div></span>
     </div>
-    <p id="gtLock" class="hint gt-lock">The Default theme can't be changed. Duplicate it to edit.</p>
+    <p id="gtLock" class="hint gt-lock">The Default style can't be changed. Duplicate it to edit.</p>
     <label class="fld gt-name"><span class="gt-l">Name</span><input id="gtName" type="text" maxlength="40"></label>
     <div class="rtabs gt-tabs" id="gtTabs" role="tablist" aria-label="Theme sections"><button type="button" role="tab" data-t="style" class="a" aria-selected="true">Style</button><button type="button" role="tab" data-t="hf" aria-selected="false">Header &amp; footer</button><button type="button" role="tab" data-t="page" aria-selected="false">Page</button><button type="button" role="tab" data-t="info" aria-selected="false">Content</button><button type="button" role="tab" data-t="cover" aria-selected="false">Cover page</button></div>
     <div id="gtForm" class="gt-form" tabindex="0" role="region" aria-label="Theme settings">
@@ -222,12 +222,12 @@
       <div class="gt-pane" data-p="page" hidden>
         <div class="fld"><span class="gt-l">Page size</span><div class="segmented wide" id="gtPageSize" role="group" aria-label="Page size"><button type="button" data-k="a4">A4</button><button type="button" data-k="letter">Letter</button></div><span class="hint">For PDF and Word. The web page prints at this size too.</span></div>
         <label class="fld"><span class="gt-l">Watermark</span><input id="gtWm" type="text" maxlength="30" placeholder="e.g. DRAFT"><span class="hint">Faint diagonal text on every page after the cover, in PDF and Word.</span></label>
-        <div class="fld" id="gtWmColRow"><span class="gt-l">Watermark colour</span><span class="gt-col"><select id="gtWmCol" aria-label="Watermark colour"><option value="">Grey</option><option value="red">Red</option><option value="accent">Theme accent</option><option value="custom">Custom</option></select><input id="gtWmHex" type="color" value="#c0392b" hidden></span><span class="hint">Always drawn faint so the text stays readable.</span></div>
+        <div class="fld" id="gtWmColRow"><span class="gt-l">Watermark colour</span><span class="gt-col"><select id="gtWmCol" aria-label="Watermark colour"><option value="">Grey</option><option value="red">Red</option><option value="accent">Style accent</option><option value="custom">Custom</option></select><input id="gtWmHex" type="color" value="#c0392b" hidden></span><span class="hint">Always drawn faint so the text stays readable.</span></div>
       </div>
       <div class="gt-pane" data-p="info" hidden>
         <p class="hint">Choose where each detail goes. Values come from Guide details.</p>
         <div id="gtInfoRows" class="gt-info-rows"></div>
-        <div class="gt-group"><span class="gt-h">Sections</span><p class="hint">Choose which text sections this theme shows. A section is only shown when it has text.</p><div id="gtSecRows" class="gt-info-rows"></div></div>
+        <div class="gt-group"><span class="gt-h">Sections</span><p class="hint">Choose which text sections this style shows. A section is only shown when it has text.</p><div id="gtSecRows" class="gt-info-rows"></div></div>
         <p id="gtInfoWarn" class="hint" hidden>The cover page is off. Turn it on in the Cover page tab to place details on it.</p>
         <div class="fld"><span class="gt-l">Layout of the details in the guide</span><div class="segmented wide" id="gtInfo" role="group" aria-label="Layout of the details"><button type="button" data-k="lines">Lines</button><button type="button" data-k="table">Table</button></div><span class="hint">Applies to the web page, PDF and Word.</span></div>
         <div class="gt-sw"><span>Contents list<small class="hint">Lists every section and step. PDF shows page numbers; Word and web page link to each one.</small></span><div class="segmented" data-for="gtToc" role="group" aria-label="Contents list"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="gtToc" hidden></div>
@@ -253,7 +253,7 @@
     <p id="gtMsg" class="hint"></p>
     <div class="dlgbtns"><input id="gtFile" type="file" accept=".json,application/json" hidden><span class="grow"></span><button type="button" id="gtCancel">Cancel</button><button type="button" id="gtSave" class="primary">Save</button></div>
     </div>
-    <div class="gt-live"><span class="gt-l">Preview</span><iframe id="gtLive" sandbox title="Theme preview"></iframe><p class="hint" id="gtLiveHint">Shows the cover and the first steps of the open guide as a web page. The PDF and Word file follow the same theme.</p></div>
+    <div class="gt-live"><span class="gt-l">Preview</span><iframe id="gtLive" sandbox title="Theme preview"></iframe><p class="hint" id="gtLiveHint">Shows the cover and the first steps of the open guide as a web page. The PDF and Word file follow the same style.</p></div>
   </dialog>
   <dialog id="docxDlg">
     <h3>Export to Word</h3>
@@ -274,7 +274,7 @@
       </div>
       <span class="spacer"></span>
       <button type="button" id="expDetails" title="Edit the guide details that appear in the export">Guide details&hellip;</button>
-      <span class="exp-theme" id="expTheme"><span class="exp-theme-note" id="expThemeNote" hidden></span><label>Theme <select id="gtSel" aria-label="Guide theme"></select></label></span>
+      <span class="exp-theme" id="expTheme"><span class="exp-theme-note" id="expThemeNote" hidden></span><label>Style <select id="gtSel" aria-label="Document style"></select></label></span>
       <button type="button" id="expX" class="rdel" title="Close" aria-label="Close">&#x2715;</button>
     </div>
     <div class="exp-body">
@@ -521,9 +521,9 @@
 <div class="srow2"><div class="st"><b>Also write a PDF next to the Markdown</b></div><div class="segmented" data-for="expPdfSave" role="group" aria-label="Also write a PDF next to the Markdown"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expPdfSave" hidden></div>
 </section>
       <section class="grp">
-      <h4>Guide themes</h4>
-        <div class="srow2"><div class="st"><b>Default theme</b><span class="hint">Used for guides that haven't picked one.</span></div><select id="gtDef" aria-label="Default theme"></select></div>
-        <div class="srow2"><div class="st"><b>Themes</b><span class="hint">Create, edit, import and share themes.</span></div><button type="button" id="gtOpen">Manage…</button></div>
+      <h4>Document styles</h4>
+        <div class="srow2"><div class="st"><b>Default style</b><span class="hint">Used for guides that haven't picked one.</span></div><select id="gtDef" aria-label="Default style"></select></div>
+        <div class="srow2"><div class="st"><b>Styles</b><span class="hint">Create, edit, import and share styles.</span></div><button type="button" id="gtOpen">Manage…</button></div>
       </section>
       <section class="grp">
       <h4>Markdown</h4>
@@ -532,7 +532,7 @@
         <div class="srow2"><div class="st"><b>Prefix image names with the guide name</b><span class="hint">Avoids clashes in a shared attachments folder.</span></div><div class="segmented" data-for="expPrefix" role="group" aria-label="Prefix image names with the guide name"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expPrefix" hidden></div>
 
         <div class="srow2"><div class="st"><b>Callouts</b><span class="hint">Obsidian uses &gt; [!warning]. Plain quote uses &gt; **Warning:** and works in Confluence and GitHub.</span></div><select id="expCallout" aria-label="Callouts"><option value="obsidian">Obsidian</option><option value="plain">Plain quote</option></select></div>
-        <div class="srow2"><div class="st"><b>Flow diagram in Markdown</b><span class="hint">Adds a Mermaid flowchart of the steps and decisions after the introduction. PDF, Word and web page use the theme setting instead.</span></div><div class="segmented" data-for="expFlowOn" role="group" aria-label="Include a flow diagram"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expFlowOn" hidden></div>
+        <div class="srow2"><div class="st"><b>Flow diagram in Markdown</b><span class="hint">Adds a Mermaid flowchart of the steps and decisions after the introduction. PDF, Word and web page use the style setting instead.</span></div><div class="segmented" data-for="expFlowOn" role="group" aria-label="Include a flow diagram"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expFlowOn" hidden></div>
         <div class="srow2"><div class="st"><b>Add YAML front matter</b><span class="hint">Title, system, tags and date.</span></div><div class="segmented" data-for="expFront" role="group" aria-label="Add YAML front matter"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expFront" hidden></div>
 
       </section>
@@ -577,7 +577,7 @@
     <div class="lib-bulk" id="libBulk" hidden>
       <b id="libSelN"></b>
       <button type="button" id="libStar">Star</button><button type="button" id="libUnstar">Unstar</button>
-      <select id="libField" aria-label="Field to set"><option value="folder">Move to folder</option><option value="system">Set system</option><option value="owner">Set owner</option><option value="addtag">Add tag</option><option value="reviewEvery">Review every (months)</option><option value="reviewed">Mark reviewed on</option><option value="theme">Set theme</option></select>
+      <select id="libField" aria-label="Field to set"><option value="folder">Move to folder</option><option value="system">Set system</option><option value="owner">Set owner</option><option value="addtag">Add tag</option><option value="reviewEvery">Review every (months)</option><option value="reviewed">Mark reviewed on</option><option value="theme">Set style</option></select>
       <input id="libVal" type="text" placeholder="Value" aria-label="Value"><select id="libThemeVal" aria-label="Theme" hidden></select><select id="libFolderVal" aria-label="Folder" hidden></select>
       <button type="button" id="libApply">Apply</button>
       <span class="spacer"></span>
@@ -605,7 +605,7 @@
     <h3>Templates</h3>
     <p class="hint" id="tplCtxNote"></p>
     <div class="gt-group"><span class="gt-h">Named templates</span>
-      <span class="hint">A template holds description, prerequisites, notes, tags, system, owner, review interval, revisions and theme. Applying copies them in; fields the template leaves blank keep their current text.</span>
+      <span class="hint">A template holds description, prerequisites, notes, tags, system, owner, review interval, revisions and style. Applying copies them in; fields the template leaves blank keep their current text.</span>
       <div class="row2"><select id="tplSel" aria-label="Template"></select><button type="button" id="tplApply">Apply</button><button type="button" id="tplDel" class="danger">Delete</button></div>
       <div class="row2" id="tplSaveRow"><input id="tplName" type="text" maxlength="60" placeholder="New template name, e.g. Saviynt change" aria-label="New template name"><button type="button" id="tplNew">Save this guide as template</button><button type="button" id="tplBlank">New blank template</button></div>
       <div class="tpl-edit" id="tplEdit" hidden>
@@ -613,7 +613,7 @@
         <span class="hint">Edit what this template fills in. Leave a field empty to leave that field alone when the template is applied.</span>
         <div class="gd-2">
           <label class="fld">Template name <input id="teName" type="text" maxlength="60"></label>
-          <label class="fld">Theme <select id="teTheme"></select></label>
+          <label class="fld">Style <select id="teTheme"></select></label>
           <label class="fld">System <input id="teSystem" type="text"></label>
           <label class="fld">Owner <input id="teOwner" type="text"></label>
         </div>

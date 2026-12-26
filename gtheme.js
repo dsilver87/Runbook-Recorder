@@ -48,7 +48,7 @@ export function cleanTheme(t) {
   const infoEnd = (Array.isArray(t.infoEnd) ? [...keys(t.infoEnd), ...(t.infoEnd.includes(INFO_REV) ? [INFO_REV] : [])] : []).filter((k) => !coverInfo.includes(k) && !infoHide.includes(k));
   const logo = typeof t.logo === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(t.logo) && t.logo.length <= MAX_LOGO_CHARS ? t.logo : '';
   return {
-    id: clip(t.id, 40) || newThemeId(), name: clip(t.name, 40).trim() || 'Untitled theme', builtin: t.id === 'default' && t.builtin === true,
+    id: clip(t.id, 40) || newThemeId(), name: clip(t.name, 40).trim() || 'Untitled style', builtin: t.id === 'default' && t.builtin === true,
     font: FONTS[t.font] ? t.font : 'sans',
     headingColor: isHex(t.headingColor) ? t.headingColor.toLowerCase() : '',
     accent: isHex(t.accent) ? t.accent.toLowerCase() : '',
@@ -152,7 +152,7 @@ export function themeToFile(t) {
 }
 export function themeFromFile(text) {
   let d;
-  try { d = JSON.parse(text); } catch (e) { throw new Error('This is not a theme file.'); }
-  if (!d || d.app !== 'runbook-recorder' || d.kind !== 'guide-theme' || !d.theme) throw new Error('This is not a Runbook Recorder theme file.');
+  try { d = JSON.parse(text); } catch (e) { throw new Error('This is not a style file.'); }
+  if (!d || d.app !== 'runbook-recorder' || d.kind !== 'guide-theme' || !d.theme) throw new Error('This is not a Runbook Recorder style file.');
   return { ...cleanTheme({ ...d.theme, builtin: false }), id: newThemeId(), builtin: false };
 }
