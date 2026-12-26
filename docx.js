@@ -196,7 +196,12 @@ export function buildDocx(o) {
     if (s.mins) hd += run(`  (${s.mins} min)`, { color: '666666', size: 20 });
     if (hasDec) hd = `<w:bookmarkStart w:id="${1000 + i}" w:name="_step${i + 1}"/>${hd}<w:bookmarkEnd w:id="${1000 + i}"/>`;
     b.push(para(th.toc ? bm(hd) : hd, { style: hasSec ? 'Heading3' : 'Heading2' }));
-    if (s.text && s.text.trim()) b.push(md(s.text));
+    if (s.text && s.text.trim()) {
+      let x = md(s.text);
+      // keep the step text on the same page as its screenshot (Word: keep with next); keepNext follows pStyle in the schema order
+      if (s.image) x = x.replace(/<w:p>(?!<w:pPr>)/g, '<w:p><w:pPr><w:keepNext/></w:pPr>').replace(/<w:pPr>(<w:pStyle [^>]*\/>)?(?!<w:keepNext)/g, (m, ps) => `<w:pPr>${ps || ''}<w:keepNext/>`);
+      b.push(x);
+    }
     if (s.decision) {
       const dc = s.decision, lead = dc.text ? `${dc.text}${dc.to ? ', go to ' : '.'}` : (dc.to ? 'Go to ' : '');
       b.push(para(run('Decision: ', { bold: true }) + run(lead) + (dc.to ? `<w:hyperlink w:anchor="_step${dc.to}" w:history="1">${run(`Step ${dc.to}`, { color: '0563C1' })}</w:hyperlink>${run('.')}` : ''), { spacing: 'w:before="40" w:after="80"' }));

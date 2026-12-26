@@ -1,7 +1,8 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
+  <title>Runbook Recorder</title>
   <script src="theme.js"></script>
   <script src="oskeys.js"></script>
   <link rel="stylesheet" href="theme.css">
@@ -25,13 +26,13 @@
   </div>
 
   <div id="idle">
-    <input id="name" type="text" placeholder="Guide title (optional)">
+    <input id="name" aria-label="Guide title" type="text" placeholder="Guide title (optional)">
     <div class="card">
       <div class="srow2"><div class="st"><b>Record my voice</b><span class="hint" id="narrState"></span></div>
         <div class="segmented" data-for="narrOn" role="group" aria-label="Narrate while recording"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div>
         <input type="checkbox" id="narrOn" hidden></div>
       <div class="srow2"><div class="st"><b>Capture</b><span class="hint" id="scopeNote"></span></div>
-        <select id="scope"><option value="tab">This tab</option><option value="all">All tabs</option></select></div>
+        <select id="scope" aria-label="Record this tab or all tabs"><option value="tab">This tab</option><option value="all">All tabs</option></select></div>
     </div>
     <button id="start" class="primary"><span class="dot"></span> Start recording</button>
     <button id="recent" hidden></button>
@@ -41,7 +42,7 @@
   <div id="recap" hidden>
     <div id="recapStatus" class="status"></div>
     <p class="hint">Switch to the page you want to capture, then use a button below or the shortcut. (Opening this popup from the editor tab would capture the editor, so pick a delay and switch tabs.)</p>
-    <div class="card"><div class="srow2"><div class="st"><b>Delay</b></div><select id="recapDelay"><option value="3">3 seconds</option><option value="0">None</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div></div>
+    <div class="card"><div class="srow2"><div class="st"><b>Delay</b></div><select id="recapDelay" aria-label="Delay before the screenshot"><option value="3">3 seconds</option><option value="0">None</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div></div>
     <button id="recapShot" class="primary">Capture screenshot now</button>
     <button id="recapFull">Capture whole page</button>
     <button id="recapCancel">Cancel re-capture</button>
@@ -51,7 +52,7 @@
     <div class="status"><span class="dot live" id="liveDot"></span><span id="status"></span></div>
     <p id="scopeState" class="hint" hidden></p>
     <div class="card">
-      <div class="srow2"><div class="st"><b>Delay</b><span class="hint">For menus and tooltips. Buttons only, not shortcuts.</span></div><select id="delay"><option value="0">None</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div>
+      <div class="srow2"><div class="st"><b>Delay</b><span class="hint">For menus and tooltips. Buttons only, not shortcuts.</span></div><select id="delay" aria-label="Delay before each screenshot"><option value="0">None</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div>
     </div>
     <button id="manual">Capture screenshot now</button>
     <button id="fullpage" title="Scrolls the page and stitches one tall screenshot">Capture whole page</button>

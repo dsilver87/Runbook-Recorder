@@ -3397,7 +3397,7 @@ function libRender() {
     const hasF = rows.some((r) => r.folder), hasS = rows.some((r) => r.system), hasO = rows.some((r) => r.owner), hasT = rows.some((r) => r.tags.length);
     const all = h('input', { type: 'checkbox', 'aria-label': 'Select all shown', checked: rows.length && rows.every((r) => lib.sel.has(r.id)), onchange: (e) => { for (const r of rows) e.target.checked ? lib.sel.add(r.id) : lib.sel.delete(r.id); libRender(); } });
     body.replaceChildren(h('table', { class: 'lib-table' },
-      h('thead', {}, h('tr', {}, h('th', {}, all), h('th', {}), th('name', 'Title'), hasF ? th('folder', 'Folder') : null, hasS ? th('system', 'System') : null, hasO ? th('owner', 'Owner') : null, hasT ? h('th', {}, 'Tags') : null, th('steps', 'Steps'), showTime ? th('mins', 'Time') : null, th('review', 'Review'), th('created', 'Created'))),
+      h('thead', {}, h('tr', {}, h('th', {}, all), h('th', {}, h('span', { class: 'sr-only' }, 'Preview')), th('name', 'Title'), hasF ? th('folder', 'Folder') : null, hasS ? th('system', 'System') : null, hasO ? th('owner', 'Owner') : null, hasT ? h('th', {}, 'Tags') : null, th('steps', 'Steps'), showTime ? th('mins', 'Time') : null, th('review', 'Review'), th('created', 'Created'))),
       h('tbody', {}, ...rows.map((r) => h('tr', { tabindex: '0', draggable: 'true', ondragstart: (e) => { lib.drag = r.id; e.dataTransfer.setData('text/plain', r.name); }, ondragend: () => { lib.drag = null; }, onclick: () => open(r), onkeydown: (e) => { if (e.key === 'Enter') open(r); } },
         h('td', {}, tick(r)), h('td', {}, star(r)), h('td', { class: 'lt-name' }, h('div', { class: 'lt-cell' }, r.thumb ? h('img', { class: 'lt-thumb', src: r.thumb, alt: '' }) : null, h('span', {}, r.name))), hasF ? h('td', { class: 'hint' }, r.folder) : null, hasS ? h('td', {}, r.system) : null, hasO ? h('td', {}, r.owner) : null,
         hasT ? h('td', {}, ...r.tags.slice(0, 4).map((t) => h('span', { class: 'chip' }, t))) : null, h('td', {}, String(r.steps)), showTime ? h('td', {}, r.mins ? fmtMins(r.mins) : '') : null, h('td', {}, revPill(r)),
@@ -4888,3 +4888,10 @@ function openTour() {
 { let seen = '1'; try { seen = localStorage.getItem('rrTour'); } catch (e) { /* storage unavailable */ }
   if (!seen) setTimeout(() => { if (session && !document.querySelector('dialog[open]')) openTour(); }, 1800); }
 
+
+// Controls that only carry a tooltip get it as their accessible name too (screen readers ignore title on many controls)
+{
+  const name = (root) => { for (const el of (root.querySelectorAll ? root.querySelectorAll('select[title],input[title],textarea[title]') : [])) if (!el.hasAttribute('aria-label') && !el.labels.length && !el.hasAttribute('aria-labelledby')) el.setAttribute('aria-label', el.title); };
+  name(document);
+  new MutationObserver((muts) => { for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches && n.matches('select[title],input[title],textarea[title]') && !n.hasAttribute('aria-label') && !n.labels.length) n.setAttribute('aria-label', n.title); name(n); } }).observe(document.body, { childList: true, subtree: true });
+}

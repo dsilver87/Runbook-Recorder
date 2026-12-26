@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <title>Runbook Recorder – Editor</title>
@@ -41,7 +41,7 @@
       <span id="sideVer"></span>
       <button id="sideToggle" type="button" class="sidebtn" title="Collapse the sidebar" aria-label="Collapse the sidebar" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
     </div>
-    <div hidden><select id="sessionSel"></select><button id="deleteSession" type="button">Delete recording</button></div>
+    <div hidden><select id="sessionSel" aria-label="Recording"></select><button id="deleteSession" type="button">Delete recording</button></div>
   </nav>
   <div id="col">
   <header>
@@ -183,19 +183,19 @@
       <select id="gtList" aria-label="Theme to edit"></select>
       <button type="button" id="gtNew">New</button><button type="button" id="gtDup">Duplicate</button><span class="dd" id="gtMoreDd"><button type="button" id="gtMore" aria-haspopup="true" aria-expanded="false">More &#9662;</button><div class="ddmenu" id="gtMoreMenu" hidden><button type="button" id="gtImport">Import</button><button type="button" id="gtExport">Export</button><button type="button" id="gtDel" class="gt-del">Delete</button></div></span>
     </div>
-    <p id="gtLock" class="hint gt-lock">The Default theme can't be changed. Duplicate it to make your own.</p>
+    <p id="gtLock" class="hint gt-lock">The Default theme can't be changed. Duplicate it to edit.</p>
     <label class="fld gt-name"><span class="gt-l">Name</span><input id="gtName" type="text" maxlength="40"></label>
     <div class="rtabs gt-tabs" id="gtTabs" role="tablist" aria-label="Theme sections"><button type="button" role="tab" data-t="style" class="a" aria-selected="true">Style</button><button type="button" role="tab" data-t="hf" aria-selected="false">Header &amp; footer</button><button type="button" role="tab" data-t="page" aria-selected="false">Page</button><button type="button" role="tab" data-t="info" aria-selected="false">Content</button><button type="button" role="tab" data-t="cover" aria-selected="false">Cover page</button></div>
-    <div id="gtForm" class="gt-form">
+    <div id="gtForm" class="gt-form" tabindex="0" role="region" aria-label="Theme settings">
       <div class="gt-pane" data-p="style">
         <div class="fld"><span class="gt-l">Font</span><div class="segmented wide" id="gtFont" role="group" aria-label="Font"><button type="button" data-k="sans">Sans-serif</button><button type="button" data-k="serif">Serif</button><button type="button" data-k="mono">Monospace</button></div></div>
         <span class="hint gt-sub">PDF uses the standard PDF fonts. Word and web pages use the matching font on the reader's computer.</span>
         <div class="fld"><span class="gt-l">Heading size</span><div class="segmented wide" id="gtSize" role="group" aria-label="Heading size"><button type="button" data-k="compact">Compact</button><button type="button" data-k="normal">Normal</button><button type="button" data-k="large">Large</button></div></div>
         <div class="gt-group"><span class="gt-h">Colours</span>
           <div class="gt-cols">
-            <div class="fld"><span class="gt-l">Headings</span><span class="gt-col"><input id="gtHead" type="color" value="#1d2433"><button type="button" id="gtHeadX" class="small">Default</button></span><span class="hint">Titles and step headings</span></div>
-            <div class="fld"><span class="gt-l">Primary</span><span class="gt-col"><input id="gtAcc" type="color" value="#2b5ad7"><button type="button" id="gtAccX" class="small">None</button></span><span class="hint">Lines and links</span></div>
-            <div class="fld"><span class="gt-l">Secondary</span><span class="gt-col"><input id="gtAcc2" type="color" value="#6b7387"><button type="button" id="gtAcc2X" class="small">Default</button></span><span class="hint">Subtitle, header and footer text</span></div>
+            <div class="fld"><span class="gt-l">Headings</span><span class="gt-col"><input id="gtHead" aria-label="Heading colour" type="color" value="#1d2433"><button type="button" id="gtHeadX" class="small">Default</button></span><span class="hint">Titles and step headings</span></div>
+            <div class="fld"><span class="gt-l">Primary</span><span class="gt-col"><input id="gtAcc" aria-label="Primary colour" type="color" value="#2b5ad7"><button type="button" id="gtAccX" class="small">None</button></span><span class="hint">Lines and links</span></div>
+            <div class="fld"><span class="gt-l">Secondary</span><span class="gt-col"><input id="gtAcc2" aria-label="Secondary colour" type="color" value="#6b7387"><button type="button" id="gtAcc2X" class="small">Default</button></span><span class="hint">Subtitle, header and footer text</span></div>
           </div>
         </div>
         <div class="fld"><span class="gt-l">Logo</span>
@@ -315,7 +315,7 @@
           <label class="fld">Seconds per step <input id="vidSecs" type="number" min="1" max="30" step="1"><span class="hint">Used when a step has no narration.</span></label>
           <div class="srow2"><div class="st"><b>Title card</b><span class="hint">A title slide at the start.</span></div><div class="segmented" data-for="vidIntro" role="group" aria-label="Title card"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="vidIntro" hidden></div>
           <div class="srow2"><div class="st"><b>Callouts on their own slide</b><span class="hint">Callouts of 3+ lines get a slide first.</span></div><div class="segmented" data-for="vidNotes" role="group" aria-label="Callouts on their own slide"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="vidNotes" hidden></div>
-          <div class="srow2" id="vidNoteSpdRow"><div class="st"><b>Callout speed</b><span class="hint">How long callout slides stay up.</span></div><select id="vidNoteSpd"><option value="fast">Fast</option><option value="normal">Normal</option><option value="slow">Slow</option></select></div>
+          <div class="srow2" id="vidNoteSpdRow"><div class="st"><b>Callout speed</b><span class="hint">How long callout slides stay up.</span></div><select id="vidNoteSpd" aria-label="Callout speed"><option value="fast">Fast</option><option value="normal">Normal</option><option value="slow">Slow</option></select></div>
           <div class="srow2" id="vidAudioRow"><div class="st"><b>Narration audio</b><span class="hint" id="vidAudioHint">Play what you said while recording.</span></div><div class="segmented" data-for="vidAudio" role="group" aria-label="Narration audio"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="vidAudio" hidden></div>
         </div>
         <div id="expSnowOpts" hidden>
@@ -365,7 +365,7 @@
           <textarea id="copPrompt" rows="7" aria-label="Instructions for Copilot"></textarea>
           <p class="hint">Saved. {title}, {system}, {description} and {tags} are filled in.</p>
           <div class="fld">What will be copied</div>
-          <pre id="expCop"></pre>
+          <pre id="expCop" tabindex="0" aria-label="Text for Copilot"></pre>
         </div>
         <div id="expVidPane" class="exp-pane" hidden>
           <div class="exp-stage">
@@ -440,7 +440,7 @@
         <div class="set-pane" data-pane="general" role="tabpanel">
       <section class="grp">
       <h4>Appearance</h4>
-        <div class="srow2"><div class="st"><b>Theme</b><span class="hint">Follow the system, or pick light or dark.</span></div><select id="theme"><option value="system">System (default)</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+        <div class="srow2"><div class="st"><b>Theme</b><span class="hint">Follow the system, or pick light or dark.</span></div><select id="theme" aria-label="Colour theme"><option value="system">System (default)</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
         <div class="srow2"><div class="st"><b>Accent colour</b><span class="hint">Buttons, highlights, the logo and the toolbar icon.</span></div>
           <div class="swatches" id="swatches" role="radiogroup" aria-label="Accent colour"></div></div>
         <details id="accPanel" class="accpanel">
@@ -473,14 +473,14 @@
       </section>
       <section class="grp">
       <h4>Annotation tools</h4>
-        <div class="srow2"><div class="st"><b>Show tools as</b><span class="hint">How the draw tools look in the toolbar.</span></div><select id="annTools"><option value="icons">Icons</option><option value="text">Text</option></select></div>
+        <div class="srow2"><div class="st"><b>Show tools as</b><span class="hint">How the draw tools look in the toolbar.</span></div><select id="annTools" aria-label="Show draw tools as"><option value="icons">Icons</option><option value="text">Text</option></select></div>
       </section>
       <section class="grp">
       <h4>Dictation</h4>
         <div class="srow2"><div class="st"><b>Microphone button on titles, text and guide details</b><span class="hint">Off by default. Audio goes to your browser's speech service (Google in Chrome, Microsoft in Edge), so don't dictate anything sensitive. Say "new line" or "new paragraph" to break lines.</span></div><div class="segmented" data-for="dictOn" role="group" aria-label="Show a microphone button on step titles, step text and guide details"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="dictOn" hidden></div>
 
         <div class="srow2"><div class="st"><b>Dictation language</b></div>
-          <select id="dictLang"><option value="en-AU">English (Australia)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-NZ">English (New Zealand)</option></select></div>
+          <select id="dictLang" aria-label="Dictation language"><option value="en-AU">English (Australia)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-NZ">English (New Zealand)</option></select></div>
         <p id="dictNote" class="hint"></p>
       </section>
       <section class="grp">
@@ -505,7 +505,7 @@
       <h4>Narration</h4>
         <div class="srow2"><div class="st"><b>Transcribe narration</b><span class="hint">Off by default. Audio goes to your browser's speech service (Google in Chrome, Microsoft in Edge); everything else stays local.</span></div><div class="segmented" data-for="narrTranscribe" role="group" aria-label="Transcribe narration"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="narrTranscribe" hidden></div>
 
-        <div class="srow2"><div class="st"><b>Seconds of lead-in per step</b><span class="hint">Narration spoken this long before a click (for example "now click Users") stays with that click. New recordings only.</span></div><input id="narrLead" type="number" min="0" max="10" step="0.5"></div>
+        <div class="srow2"><div class="st"><b>Seconds of lead-in per step</b><span class="hint">Narration spoken this long before a click (for example "now click Users") stays with that click. New recordings only.</span></div><input id="narrLead" aria-label="Seconds of lead-in per step" type="number" min="0" max="10" step="0.5"></div>
       </section>
         </div>
         <div class="set-pane" data-pane="export" hidden role="tabpanel">
@@ -634,7 +634,7 @@
     <h3>Guide details</h3>
     <p class="hint">Saved as you type. These appear in every export of this guide.</p>
     <div class="rtabs gt-tabs" id="gdTabs" role="tablist" aria-label="Guide details sections"><button type="button" role="tab" data-t="details" class="a" aria-selected="true">Details</button><button type="button" role="tab" data-t="content" aria-selected="false">Content</button><button type="button" role="tab" data-t="revisions" aria-selected="false">Revisions</button><button type="button" role="tab" data-t="vars" aria-selected="false">Placeholders</button></div>
-    <div id="gdForm" class="gt-form">
+    <div id="gdForm" class="gt-form" tabindex="0" role="region" aria-label="Guide details">
       <div class="gt-pane" data-p="details">
         <div class="gd-2">
           <label class="fld">System <input id="docSystem" type="text" placeholder="e.g. Saviynt EIC"></label>

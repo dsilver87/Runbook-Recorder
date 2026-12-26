@@ -695,11 +695,11 @@ a.inl { display: inline !important; width: auto; }
 .gt-left { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
 .gt-live { display: none; }
 @media (min-width: 1160px) {
-  .gtdlg { width: min(1180px, 96vw); max-width: 96vw; }
-  .gtdlg[open] { flex-direction: row; gap: 20px; }
-  .gt-left { flex: 0 0 540px; }
-  .gt-live { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
-  .gt-live iframe { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--border); border-radius: var(--btn-radius); background: #fff; }
+  #gtDlg { width: min(1180px, 96vw); max-width: 96vw; }
+  #gtDlg[open] { flex-direction: row; gap: 20px; }
+  #gtDlg .gt-left { flex: 0 0 540px; }
+  #gtDlg .gt-live { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+  #gtDlg .gt-live iframe { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--border); border-radius: var(--btn-radius); background: #fff; }
 }
 .gtdlg h3 { margin: 0 0 4px; }
 .gt-pick { display: flex; gap: 8px; margin: 6px 0 8px; }
@@ -717,7 +717,7 @@ a.inl { display: inline !important; width: auto; }
 .gt-sub { margin-top: -8px; }
 .gtdlg input[type=text] { width: 100%; box-sizing: border-box; }
 .gt-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
-.gt-lock { min-height: 2.6em; margin: 0 0 4px; }
+.gt-lock { min-height: 1.4em; margin: 0 0 4px; }
 .gt-lock[hidden], .gt-lock.off { visibility: hidden; }
 .gt-prev { border: 1px solid var(--border2); border-radius: 6px; background: #fff; color: #1d2433; height: 150px; display: flex; flex-direction: column; justify-content: space-between; padding: 8px 12px; font-size: 11px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
 .gt-ph, .gt-pf { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; min-height: 28px; align-items: center; color: #6b7387; }
@@ -949,3 +949,10 @@ input:disabled, select:disabled, textarea:disabled { opacity: .7; }
 .textprev { margin: 2px 0 6px; padding: 4px 8px; font-size: var(--fs-sm); color: var(--text2); border-left: 2px solid var(--border); }
 .textprev code { font-family: ui-monospace, monospace; background: var(--surface2); padding: 0 3px; border-radius: 3px; }
 .textprev { white-space: pre-wrap; }
+
+/* contrast: muted hints on the grey page background and on selected list rows */
+p.hint.pin, .addrow > p.hint { color: var(--text2); }
+#expSteps .t { color: var(--text2); }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+#gdForm:focus-visible, #gtForm:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.exp-prev .hint { color: var(--text2); }
