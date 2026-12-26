@@ -277,7 +277,7 @@ const oneLineSimple = (t) => String(t || '').replace(/\s+/g, ' ').trim();
 
 // ---------- markdown ----------
 // Export options (global): image link style, image folder, file-name prefix, YAML front matter.
-let exp = { linkStyle: 'md', imageDir: 'images', prefix: false, frontmatter: true, flow: false, maxWidth: 0, border: false, shadow: false, pdf: false, callouts: 'obsidian', noUrls: false };
+let exp = { linkStyle: 'md', imageDir: 'images', prefix: false, frontmatter: false, flow: false, maxWidth: 0, border: false, shadow: false, pdf: false, callouts: 'plain', noUrls: false };
 const safeDir = (v) => String(v || '').trim().replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '');
 const imgFile = (i) => `${exp.prefix ? (slug(session.name) || 'guide') + '-' : ''}step-${pad(i + 1)}.png`;
 const imgPath = (i) => { const d = safeDir(exp.imageDir); return (d ? d + '/' : '') + imgFile(i); };
@@ -3691,6 +3691,18 @@ $('#mergeGo').addEventListener('click', async (e) => {
   await loadSession(session.id);
   setStatus(`Merged ${ids.length} recording${ids.length === 1 ? '' : 's'} into this guide.`);
 });
+// "Markdown for" sets the three target-specific options together; the choice is worked out from them, so it is never stored
+const MD_FOR = { any: { style: 'md', callouts: 'plain', front: false }, obsidian: { style: 'md', callouts: 'obsidian', front: true } };
+function mdForSync() {
+  const cur = { style: $('#expStyle').value, callouts: $('#expCallout').value, front: $('#expFront').checked };
+  const hit = Object.keys(MD_FOR).find((k) => Object.keys(cur).every((p) => MD_FOR[k][p] === cur[p]));
+  $('#expFor').value = hit || 'custom';
+}
+$('#expFor').addEventListener('change', () => {
+  const p = MD_FOR[$('#expFor').value]; if (!p) return;
+  $('#expStyle').value = p.style; $('#expCallout').value = p.callouts; $('#expFront').checked = p.front; syncSegs();
+});
+for (const id of ['#expStyle', '#expCallout', '#expFront']) $(id).addEventListener('change', mdForSync);
 // The ⋯ menu shows a tick in front of each option that is on
 function syncMenuChecks() {
   $('#numBadgesBtn').setAttribute('aria-checked', String($('#numBadges').checked));
@@ -4069,10 +4081,10 @@ async function fillAppSettings() {
   $('#autoSave').checked = autoSaveOn;
   $('#folderName').textContent = dirHandle ? `Folder: ${dirHandle.name}` : 'No folder chosen';
   $('#expStyle').value = exp.linkStyle;
-  $('#expCallout').value = exp.callouts || 'obsidian';
+  $('#expCallout').value = exp.callouts || 'plain';
   $('#expDir').value = exp.imageDir;
   $('#expPrefix').checked = exp.prefix;
-  $('#expFront').checked = exp.frontmatter;
+  $('#expFront').checked = exp.frontmatter; mdForSync();
   $('#expFlowOn').checked = !!exp.flow;
   $('#expMax').value = exp.maxWidth || '';
   $('#expBorder').checked = !!exp.border;
