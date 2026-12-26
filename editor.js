@@ -2094,7 +2094,8 @@ function themeCtx() {
 // Details and revisions as the current theme places them: the ones on the cover or hidden are left out of the document-information block
 function detailsFor(d, withTags = true, where = 'start', withTheme = withTags) {
   const th = curTheme() || DEFAULT_THEME;
-  const skip = new Set([...(th.coverOn ? th.coverInfo || [] : []), ...(th.infoHide || [])]);
+  // Formats with no cover page (ServiceNow/Loop, walkthrough) show cover details at the start instead
+  const skip = new Set([...(th.coverOn && withTheme ? th.coverInfo || [] : []), ...(th.infoHide || [])]);
   const end = new Set(th.infoEnd || []);
   const rows = detailsOf(d, withTags).filter(([l]) => !skip.has(l) && end.has(l) === (where === 'end'));
   if (withTheme && !isPlain(th)) { // Author, Version and Date come from the theme itself
