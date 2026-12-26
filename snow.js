@@ -136,7 +136,7 @@ table.rev{border-collapse:collapse;width:100%;font-size:14px}table.rev td,table.
 // One self-contained page (CSS and screenshots embedded) to open in any browser or share as a file.
 export function buildPageHtml(o) {
   const dm = o.theme && o.theme.details;
-  const tc = o.theme && o.theme.toc && o.steps.length ? { items: [], n: 0, add(label, cls) { const id = ++this.n; this.items.push(`<li class="${cls}"><a href="#toc${id}">${esc(label)}</a></li>`); return ` id="toc${id}"`; } } : null;
+  const tc = o.theme && o.theme.toc && o.steps.length ? { items: [], n: 0, only: o.theme.tocScope === 'steps', sec: o.steps.some((s) => s.section), add(label, cls) { if (this.only) { if (cls === 'l0') return ''; cls = cls === 'l1 b' ? 'l0 b' : (this.sec ? 'l1' : 'l0'); } else if (cls === 'l0') cls = 'l0 b'; const id = ++this.n; this.items.push(`<li class="${cls}"><a href="#toc${id}">${esc(label)}</a></li>`); return ` id="toc${id}"`; } } : null;
   const mk = (label) => (tc ? tc.add(label, 'l0') : '');
   const infoOf = (list) => {
     const det = (list || []).filter(([, v]) => v && String(v).trim());

@@ -2163,7 +2163,7 @@ $('#gtDef').addEventListener('change', async (e) => { gthemes.def = e.target.val
 $('#gtOpen').addEventListener('click', () => openThemeMgr());
 
 // manager dialog
-const GT_SEGS = [['#gtFont', 'font'], ['#gtSize', 'headingSize'], ['#gtLogoPos', 'logoPos'], ['#gtLogoSize', 'logoSize'], ['#gtAlign', 'coverAlign'], ['#gtPos', 'coverPos'], ['#gtPageSize', 'pageSize'], ['#gtInfo', 'details']];
+const GT_SEGS = [['#gtFont', 'font'], ['#gtSize', 'headingSize'], ['#gtLogoPos', 'logoPos'], ['#gtLogoSize', 'logoSize'], ['#gtAlign', 'coverAlign'], ['#gtPos', 'coverPos'], ['#gtPageSize', 'pageSize'], ['#gtInfo', 'details'], ['#gtTocScope', 'tocScope']];
 let gtEdit = null; // working copy of the theme being edited
 const INFO_ROWS = [...INFO_KEYS, INFO_REV];
 function gtSecBuild() {
@@ -2208,7 +2208,7 @@ function gtFill() {
   for (const s of $('#gtSecRows').querySelectorAll('select')) { s.value = (t.secHide || []).includes(s.dataset.k) ? 'hide' : 'show'; s.disabled = lock; }
   for (const s of $('#gtInfoRows').querySelectorAll('select')) { delete s.dataset.stash; s.value = (t.coverInfo || []).includes(s.dataset.k) ? 'cover' : (t.infoHide || []).includes(s.dataset.k) ? 'hide' : (t.infoEnd || []).includes(s.dataset.k) ? 'end' : 'start'; s.disabled = lock; }
   gtInfoWarn();
-  $('#gtToc').checked = t.toc; $('#gtFlow').checked = !!t.flow; gtSet('#gtWm', t.watermark);
+  $('#gtToc').checked = t.toc; $('#gtTocScopeRow').hidden = !t.toc; $('#gtFlow').checked = !!t.flow; gtSet('#gtWm', t.watermark);
   $('#gtWmCol').value = !t.wmColor ? '' : t.wmColor === 'red' || t.wmColor === 'accent' ? t.wmColor : 'custom'; if (/^#/.test(t.wmColor || '')) $('#gtWmHex').value = t.wmColor; $('#gtWmHex').hidden = $('#gtWmCol').value !== 'custom'; $('#gtWmColRow').hidden = !t.watermark;
   gtSet('#gtVer', t.coverVersion); gtSet('#gtNote', t.coverNote);
   gtSet('#gtSub', t.coverSubtitle); gtSet('#gtAuthor', t.coverAuthor);
@@ -2281,6 +2281,7 @@ $('#gtChips').addEventListener('click', (e) => {
   el.dispatchEvent(new Event('input', { bubbles: true }));
 });
 $('#gtList').addEventListener('change', (e) => { openThemeMgr(e.target.value); });
+$('#gtToc').addEventListener('change', () => { $('#gtTocScopeRow').hidden = !$('#gtToc').checked; });
 for (const [id, key] of GT_SEGS) $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || gtEdit.builtin) return; gtRead(); gtEdit[key] = b.dataset.k; gtFill(); });
 $('#gtHead').addEventListener('input', () => { $('#gtHeadX').hidden = false; });
 $('#gtAcc').addEventListener('input', () => { $('#gtAccX').hidden = false; });

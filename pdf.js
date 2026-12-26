@@ -152,11 +152,12 @@ export function buildPdf(guide) {
   const marks = [], tocSegs = [];
   const hasTxt = (v) => !!(v && String(v).trim());
   const nInfo = (l) => ((l || []).some(([, v]) => v) ? 1 : 0);
-  const nEntries = guide.steps.length + guide.steps.filter((s) => s.section).length + (guide.steps.length ? 1 : 0)
-    + nInfo(guide.details) + nInfo(guide.detailsEnd) + ((guide.revisions || []).length ? 1 : 0) + ((guide.revisionsEnd || []).length ? 1 : 0) + (guide.flow ? 1 : 0)
-    + ['description', 'scope', 'roles', 'prerequisites', 'notes', 'references'].filter((k) => hasTxt(guide[k])).length;
+  const only = th.tocScope === 'steps', hasSecs = guide.steps.some((s) => s.section);
+  const nEntries = guide.steps.length + guide.steps.filter((s) => s.section).length + (!only && guide.steps.length ? 1 : 0)
+    + (only ? 0 : nInfo(guide.details) + nInfo(guide.detailsEnd) + ((guide.revisions || []).length ? 1 : 0) + ((guide.revisionsEnd || []).length ? 1 : 0) + (guide.flow ? 1 : 0)
+    + ['description', 'scope', 'roles', 'prerequisites', 'notes', 'references'].filter((k) => hasTxt(guide[k])).length);
   // a contents entry for a heading about to be drawn: starts a new page first if the heading would be stranded
-  const tocMark = (label) => { if (!th.toc) return; if (room() < 80) newPage(); marks.push({ label, level: 0, bold: true, page }); };
+  const tocMark = (label) => { if (!th.toc || only) return; if (room() < 80) newPage(); marks.push({ label, level: 0, bold: true, page }); };
   if (th.toc && nEntries) {
     gap(4); block('Contents', { font: 'F2', size: 16 * K, color: HEAD }); gap(4);
     let left = nEntries;
@@ -283,9 +284,9 @@ export function buildPdf(guide) {
     const need = 34 + est + coH + ih + (i === 0 ? 40 : 0); // the first step carries the Steps heading
     if (room() < Math.min(need, full) && (need <= full || room() < 90)) newPage();
     if (i === 0) { tocMark('Steps'); gap(4); block('Steps', { font: 'F2', size: 16 * K, color: HEAD }); gap(2); }
-    if (s.section) { if (room() < 70) newPage(); marks.push({ label: s.section, level: 1, bold: true, page }); gap(10); block(s.section, { font: 'F2', size: 16 * K, color: HEAD }); gap(2); }
+    if (s.section) { if (room() < 70) newPage(); marks.push({ label: s.section, level: only ? 0 : 1, bold: true, page }); gap(10); block(s.section, { font: 'F2', size: 16 * K, color: HEAD }); gap(2); }
     if (th.toc && room() < 40) newPage();
-    marks.push({ label: `Step ${i + 1}${t ? ': ' + t : ''}`, level: 1, bold: false, page });
+    marks.push({ label: `Step ${i + 1}${t ? ': ' + t : ''}`, level: only && !hasSecs ? 0 : 1, bold: false, page });
     gap(8);
     block(`Step ${i + 1}${t ? ': ' + t : ''}${s.mins ? `  (${s.mins} min)` : ''}`, { font: 'F2', size: (s.section ? 12.5 : 14) * K, color: HEAD });
     gap(3);

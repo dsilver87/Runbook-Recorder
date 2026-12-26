@@ -150,7 +150,11 @@ export function buildDocx(o) {
   // the contents list is built after the body, so it follows the headings in the order they appear
   const tocItems = [];
   const tocAt = th.toc && o.steps.length ? b.length : -1;
-  const tb = (label, lvl, bold, inner) => { if (tocAt < 0) return inner; tocItems.push([label, lvl, bold]); return bm(inner); };
+  const only = th.tocScope === 'steps', hasSecs0 = o.steps.some((s) => s.section);
+  const tb = (label, lvl, bold, inner) => {
+    if (tocAt < 0 || (only && bold && !(lvl === 1))) return inner; // steps-only: no document-section entries
+    tocItems.push([label, only ? (bold ? 0 : (hasSecs0 ? 1 : 0)) : lvl, bold]); return bm(inner);
+  };
   const infoBlock = (list) => {
   const det = (list || []).filter(([, v]) => v && String(v).trim());
   if (det.length && th.details === 'table') {
