@@ -8,7 +8,7 @@ import { buildSnowHtml, buildPageHtml, buildWalkthroughHtml, snowFile } from './
 import { calloutOf, calloutKey, CALLOUTS } from './callouts.js';
 import { buildDocx } from './docx.js';
 import { flowSvg, FLOW_MAX_STEPS } from './flow.js';
-import { LOGO_SIZES, DEFAULT_THEME, cleanTheme, newThemeId, themeToFile, themeFromFile, MAX_LOGO_CHARS, SECTIONS, INFO_KEYS, INFO_REV, expandTokens, THEME_KEYS, themeInfoValues, isPlain } from './gtheme.js';
+import { LOGO_SIZES, DEFAULT_THEME, cleanTheme, newThemeId, uniqueName, themeToFile, themeFromFile, MAX_LOGO_CHARS, SECTIONS, INFO_KEYS, INFO_REV, expandTokens, THEME_KEYS, themeInfoValues, isPlain } from './gtheme.js';
 import { exportVideo, exportGif, pickVideoMime, introFrame, stepFrame, noteFrame, noteLineCount, needsNoteSlide, noteDur, STRIP_LINES, OWN_SLIDE_LINES } from './video.js';
 import { openPicker } from './colorpicker.js';
 import { micButton, setDictation, getDictation, dictationSupported } from './dictate.js';
@@ -277,7 +277,7 @@ const oneLineSimple = (t) => String(t || '').replace(/\s+/g, ' ').trim();
 
 // ---------- markdown ----------
 // Export options (global): image link style, image folder, file-name prefix, YAML front matter.
-let exp = { linkStyle: 'md', imageDir: 'images', prefix: false, frontmatter: false, flow: false, maxWidth: 0, border: false, shadow: false, pdf: false, callouts: 'plain', noUrls: false };
+let exp = { linkStyle: 'md', imageDir: 'images', prefix: false, frontmatter: false, flow: false, maxWidth: 0, border: false, shadow: false, pdf: false, callouts: 'plain', noUrls: false, remind: true };
 const safeDir = (v) => String(v || '').trim().replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '');
 const imgFile = (i) => `${exp.prefix ? (slug(session.name) || 'guide') + '-' : ''}step-${pad(i + 1)}.png`;
 const imgPath = (i) => { const d = safeDir(exp.imageDir); return (d ? d + '/' : '') + imgFile(i); };
@@ -1984,19 +1984,25 @@ function exportIssues() {
       if (bypass || !session || vidAbort) return;
       flushDirty();
       const issues = exportIssues();
-      if (!issues.length) return;
+      const remind = exp.remind !== false && !(session && session.remindOff);
+      if (!issues.length && !remind) return;
       e.stopImmediatePropagation();
       e.preventDefault();
       $('#exportMenu').hidden = true;
       $('#exportBtn').setAttribute('aria-expanded', 'false');
       pending = id;
       const ul = $('#checkList');
-      ul.replaceChildren(...issues.map((it) => h('li', {}, it.msg, it.step ? h('button', { type: 'button', class: 'linkbtn', onclick: () => goTo(it.step) }, 'Go to step') : null)));
+      ul.replaceChildren(...issues.map((it) => h('li', {}, it.msg, it.step ? h('button', { type: 'button', class: 'linkbtn', onclick: () => goTo(it.step) }, 'Go to step') : null)),
+        ...(remind ? [h('li', { class: 'remind' }, 'Redaction is manual. Check the screenshots for names, email addresses, tokens and other personal details before this leaves the extension.')] : []));
+      $('#checkHint').textContent = issues.length ? 'These might need a look. You can still export.' : 'A quick check before you export.';
+      $('#checkGo').textContent = issues.length ? 'Export anyway' : 'Export';
+      $('#checkQuietRow').hidden = !remind; $('#checkQuiet').checked = false;
       $('#checkGo').disabled = !exportSteps().length;
       $('#checkDlg').showModal();
     }, true);
   }
-  $('#checkGo').addEventListener('click', () => {
+  $('#checkGo').addEventListener('click', async () => {
+    if ($('#checkQuiet').checked && session && !$('#checkQuietRow').hidden) { session.remindOff = true; await db.putSession(session); }
     $('#checkDlg').close();
     const id = pending; pending = null;
     if (!id) return;
@@ -2195,6 +2201,14 @@ function gtInfoBuild() {
     h('select', { 'data-k': k, 'aria-label': k + ' placement', onchange: (e) => { delete e.target.dataset.stash; } },
       ...(k === INFO_REV ? [] : [h('option', { value: 'cover' }, 'On the cover page')]), h('option', { value: 'start' }, 'At the start of the guide'), h('option', { value: 'end' }, 'At the end of the guide'), h('option', { value: 'hide' }, 'Hidden')))));
 }
+$('#gtInfoPre').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button[data-p]'); if (!b || gtEdit.builtin) return;
+  for (const s of $('#gtInfoRows').querySelectorAll('select')) {
+    delete s.dataset.stash;
+    const can = (v) => { const o = s.querySelector(`option[value=${v}]`); return o && !o.disabled; };
+    s.value = b.dataset.p === 'cover' && can('cover') ? 'cover' : b.dataset.p === 'hide' ? 'hide' : 'start';
+  }
+});
 // With the cover page off, "On the cover page" cannot be chosen; a choice made earlier is kept and comes back when the cover is turned on.
 function gtInfoWarn() {
   const on = $('#gtCover').checked;
@@ -2225,6 +2239,7 @@ function gtFill() {
   gtInfoBuild(); gtSecBuild();
   for (const s of $('#gtSecRows').querySelectorAll('select')) { s.value = (t.secHide || []).includes(s.dataset.k) ? 'hide' : 'show'; s.disabled = lock; }
   for (const s of $('#gtInfoRows').querySelectorAll('select')) { delete s.dataset.stash; s.value = (t.coverInfo || []).includes(s.dataset.k) ? 'cover' : (t.infoHide || []).includes(s.dataset.k) ? 'hide' : (t.infoEnd || []).includes(s.dataset.k) ? 'end' : 'start'; s.disabled = lock; }
+  for (const b of $('#gtInfoPre').querySelectorAll('button')) b.disabled = lock;
   gtInfoWarn();
   $('#gtToc').checked = t.toc; $('#gtTocScopeRow').hidden = !t.toc; $('#gtFlow').checked = !!t.flow; gtSet('#gtWm', t.watermark);
   $('#gtWmCol').value = !t.wmColor ? '' : t.wmColor === 'red' || t.wmColor === 'accent' ? t.wmColor : 'custom'; if (/^#/.test(t.wmColor || '')) $('#gtWmHex').value = t.wmColor; $('#gtWmHex').hidden = $('#gtWmCol').value !== 'custom'; $('#gtWmColRow').hidden = !t.watermark;
@@ -2340,10 +2355,10 @@ $('#gtLogoFile').addEventListener('change', async (e) => {
   $('#gtDlg').addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); e.stopPropagation(); setOpen(false); btn.focus(); } });
   $('#gtDlg').addEventListener('close', () => setOpen(false));
 }
-$('#gtNew').addEventListener('click', () => { gtEdit = { ...JSON.parse(JSON.stringify(DEFAULT_THEME)), id: newThemeId(), name: 'New style', builtin: false }; gtFill();  $('#gtName').focus(); });
+$('#gtNew').addEventListener('click', () => { gtEdit = { ...JSON.parse(JSON.stringify(DEFAULT_THEME)), id: newThemeId(), name: uniqueName('New style', allThemes().map((x) => x.name)), builtin: false }; gtFill();  $('#gtName').focus(); });
 const gtWmSync = () => { $('#gtWmColRow').hidden = !$('#gtWm').value.trim(); $('#gtWmHex').hidden = $('#gtWmCol').value !== 'custom'; };
 $('#gtWm').addEventListener('input', gtWmSync); $('#gtWmCol').addEventListener('change', gtWmSync);
-$('#gtDup').addEventListener('click', () => { gtRead(); gtEdit = { ...JSON.parse(JSON.stringify(gtEdit)), id: newThemeId(), builtin: false, name: (gtEdit.name + ' copy').slice(0, 40) }; gtFill();  });
+$('#gtDup').addEventListener('click', () => { gtRead(); gtEdit = { ...JSON.parse(JSON.stringify(gtEdit)), id: newThemeId(), builtin: false, name: uniqueName(gtEdit.name + ' copy', allThemes().map((x) => x.name)) }; gtFill();  });
 $('#gtDel').addEventListener('click', async () => {
   if (gtEdit.builtin) return;
   gthemes.list = gthemes.list.filter((x) => x.id !== gtEdit.id);
@@ -2402,6 +2417,7 @@ $('#gtFile').addEventListener('change', async (e) => {
   if (!f) return;
   try {
     const t = themeFromFile(await f.text());
+    t.name = uniqueName(t.name, allThemes().map((x) => x.name));
     gthemes.list.push(t); await saveThemes();
     fillThemeSelects(); openThemeMgr(t.id); $('#gtMsg').textContent = `Imported "${t.name}".`;
   } catch (err) { $('#gtMsg').textContent = err.message; }
@@ -3166,9 +3182,13 @@ async function buildSnowPreview() {
 }
 const snowPreviewSoon = () => { clearTimeout(expTimer); expTimer = setTimeout(buildSnowPreview, 400); };
 function copRefresh() { $('#expCop').textContent = copilotText(); copInfo(); }
+let lastText = 'snow';
 function setExpTab(t) {
   expTab = t;
-  for (const b of $('#expTabs').querySelectorAll('button')) { const on = b.dataset.t === t; b.classList.toggle('a', on); b.setAttribute('aria-selected', String(on)); }
+  if (t === 'snow' || t === 'cop') lastText = t;
+  $('#expTextSel').hidden = !(t === 'snow' || t === 'cop');
+  for (const b of $('#expTextFmt').querySelectorAll('button')) { const on = b.dataset.k === t; b.classList.toggle('a', on); b.setAttribute('aria-pressed', String(on)); }
+  for (const b of $('#expTabs').querySelectorAll('button')) { const on = b.dataset.t === t || (b.dataset.t === 'text' && (t === 'snow' || t === 'cop')); b.classList.toggle('a', on); b.setAttribute('aria-selected', String(on)); }
   for (const [k, ids] of Object.entries(EXP_TABS)) for (const id of ids) $('#' + id).hidden = k !== t;
   wmFill(); $('#expWmRow').hidden = t !== 'doc';
   $('#gtSel').disabled = t === 'cop'; $('#expTheme').classList.toggle('na', t === 'cop');
@@ -3182,7 +3202,13 @@ function setExpTab(t) {
 $('#expBtn').addEventListener('click', () => { $('#exportMenu').hidden = true; openExport('doc'); });
 $('#expTabs').addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('button[data-t]');
-  if (b && !vidAbort && b.dataset.t !== expTab) setExpTab(b.dataset.t);
+  if (!b || vidAbort) return;
+  const to = b.dataset.t === 'text' ? lastText : b.dataset.t;
+  if (to !== expTab) setExpTab(to);
+});
+$('#expTextFmt').addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('button[data-k]');
+  if (b && !vidAbort && b.dataset.k !== expTab) setExpTab(b.dataset.k);
 });
 for (const id of ['eoShots', 'eoLinks']) $('#' + id).addEventListener('change', () => { expOver = readExpOpts(); sizeReset(); docPreviewSoon(); });
 $('#eoBadges').addEventListener('change', (e) => { $('#numBadges').checked = e.target.checked; $('#numBadges').dispatchEvent(new Event('change')); expCache.clear(); sizeReset(); docPreviewSoon(); });
@@ -3633,11 +3659,12 @@ async function loadSession(id) {
   steps = session ? (await db.listSteps(session.id)).map(normalise) : [];
   if (session) await ensureDoc();
   $('#sessionName').value = session ? session.name : '';
+  $('#tplOffer').hidden = true;
   $('#sessionName').disabled = !session;
   $('#saveBtn').disabled = !session;
   $('#recFileBtn').disabled = !session;
   $('#mergeBtn').disabled = !session;
-  $('#tplOpen').disabled = !session;
+  $('#gdTplSave').disabled = !session; $('#gdTplSel').disabled = !session || !gtpl.length;
   $('#clearAllFmt').disabled = !session;
   $('#expDetails').disabled = !session;
   $('#settingsBtn').disabled = !session;
@@ -3698,6 +3725,7 @@ function mdForSync() {
   const cur = { style: $('#expStyle').value, callouts: $('#expCallout').value, front: $('#expFront').checked };
   const hit = Object.keys(MD_FOR).find((k) => Object.keys(cur).every((p) => MD_FOR[k][p] === cur[p]));
   $('#expFor').value = hit || 'custom';
+  if (!hit) $('#mdMore').open = true;
 }
 $('#expFor').addEventListener('change', () => {
   const p = MD_FOR[$('#expFor').value]; if (!p) return;
@@ -4092,6 +4120,7 @@ async function fillAppSettings() {
   $('#expShadow').checked = !!exp.shadow;
   $('#expPdfSave').checked = !!exp.pdf;
   $('#expNoUrls').checked = !!exp.noUrls;
+  $('#expRemind').checked = exp.remind !== false;
   $('#clickCrop').checked = !!(await db.getMeta('clickCrop'));
   $('#navSteps').checked = !!(await db.getMeta('navSteps'));
   const { narr } = await chrome.storage.local.get('narr');
@@ -4179,20 +4208,85 @@ function fillTplSel(sel) {
   const keep = sel || el.value;
   el.replaceChildren(h('option', { value: '' }, gtpl.length ? 'Choose a template…' : 'No templates yet'), ...gtpl.map((t) => h('option', { value: t.id }, t.name)));
   el.value = gtpl.some((t) => t.id === keep) ? keep : '';
-  fillTplEdit();
+  fillTplEdit(); fillGdTpl();
 }
 const tplMsg = (m) => { $('#tplMsg2').textContent = m; };
-$('#tplNew').addEventListener('click', async () => {
-  const name = $('#tplName').value.trim();
-  if (!name) { tplMsg('Type a template name first.'); $('#tplName').focus(); return; }
+// Save the open guide's details as a named template (a template with the same name is updated)
+async function saveGuideAsTemplate(name, withRevs) {
   const doc = Object.fromEntries(TPL_KEYS.map((k) => [k, $('#' + Object.keys(DOC_FIELDS).find((i) => DOC_FIELDS[i] === k)).value]));
   const prev = gtpl.find((t) => t.name.toLowerCase() === name.toLowerCase());
-  const t = cleanTpl({ id: prev && prev.id, name, doc, themeId: session && session.themeId, revisions: $('#tplRevs').checked ? readRevRows() : [] });
+  const t = cleanTpl({ id: prev && prev.id, name, doc, themeId: session && session.themeId, revisions: withRevs ? readRevRows() : [] });
   gtpl = prev ? gtpl.map((x) => (x === prev ? t : x)) : [...gtpl, t];
   await saveTpls();
   fillTplSel(t.id);
+  return !!prev;
+}
+$('#tplNew').addEventListener('click', async () => {
+  const name = $('#tplName').value.trim();
+  if (!name) { tplMsg('Type a template name first.'); $('#tplName').focus(); return; }
+  const upd = await saveGuideAsTemplate(name, $('#tplRevs').checked);
   $('#tplName').value = '';
-  tplMsg(prev ? 'Template updated.' : 'Template saved.');
+  tplMsg(upd ? 'Template updated.' : 'Template saved.');
+});
+// ---- Guide details: apply or save a template without leaving the dialog
+const gdMsg = (m) => { $('#gdTplMsg').textContent = m; };
+function fillGdTpl() {
+  const el = $('#gdTplSel');
+  el.replaceChildren(h('option', { value: '' }, gtpl.length ? 'Apply a template\u2026' : 'No templates yet'), ...gtpl.map((t) => h('option', { value: t.id }, t.name)));
+  el.value = ''; el.disabled = !gtpl.length;
+  const o = $('#tplOfferSel');
+  o.replaceChildren(h('option', { value: '' }, 'Choose\u2026'), ...gtpl.map((t) => h('option', { value: t.id }, t.name)));
+}
+// Fill the guide from a template. Blank fields are filled; fields that already have different text are replaced only if overwrite is true.
+function tplConflicts(x, t) { const d = x.doc || {}; return TPL_KEYS.filter((k) => t.doc[k] && String(d[k] || '').trim() && String(d[k]).trim() !== t.doc[k].trim()); }
+async function applyTplToGuide(t, overwrite) {
+  const d = { ...(session.doc || {}) };
+  for (const k of TPL_KEYS) if (t.doc[k] && (overwrite || !String(d[k] || '').trim())) d[k] = t.doc[k];
+  if (t.revisions.length && (overwrite || !(d.revisions || []).length)) d.revisions = t.revisions.map((r) => ({ ...r }));
+  session.doc = d;
+  if (t.themeId && themeById(t.themeId)) session.themeId = t.themeId;
+  await db.putSession(session);
+  const inList = sessions.find((q) => q.id === session.id);
+  if (inList && inList !== session) { inList.doc = session.doc; inList.themeId = session.themeId; }
+  fillGuideSettings(); fillThemeSelects(); updateMd(); renderRecs();
+}
+async function pickTemplate(id) {
+  const t = gtpl.find((x) => x.id === id);
+  if (!t || !session) return false;
+  await ensureDoc();
+  const c = tplConflicts(session, t);
+  const over = c.length ? window.confirm(`Replace ${c.length} filled field${c.length === 1 ? '' : 's'} with the text from "${t.name}"? Choose Cancel to fill only the empty fields.`) : false;
+  await applyTplToGuide(t, over);
+  return c.length ? (over ? `Applied "${t.name}". ${c.length} filled field${c.length === 1 ? '' : 's'} replaced.` : `Applied "${t.name}" to the empty fields. Filled fields kept.`) : `Applied "${t.name}".`;
+}
+$('#gdTplSel').addEventListener('change', async () => {
+  const id = $('#gdTplSel').value; if (!id) return;
+  const m = await pickTemplate(id); $('#gdTplSel').value = '';
+  if (m) gdMsg(m);
+});
+$('#gdTplSave').addEventListener('click', () => { $('#gdTplSaveRow').hidden = false; $('#gdTplName').focus(); });
+$('#gdTplCancel').addEventListener('click', () => { $('#gdTplSaveRow').hidden = true; $('#gdTplName').value = ''; });
+$('#gdTplOk').addEventListener('click', async () => {
+  const name = $('#gdTplName').value.trim();
+  if (!name) { gdMsg('Type a template name first.'); $('#gdTplName').focus(); return; }
+  if (!session) return;
+  await ensureDoc(); saveGuideDetails();
+  const upd = await saveGuideAsTemplate(name, $('#gdTplRevs').checked);
+  $('#gdTplSaveRow').hidden = true; $('#gdTplName').value = ''; $('#gdTplRevs').checked = false;
+  gdMsg(upd ? `Updated template "${name}".` : `Saved template "${name}".`);
+});
+$('#gdTplManage').addEventListener('click', () => openTemplates('manage'));
+$('#tplManage').addEventListener('click', () => openTemplates('manage'));
+// ---- offer a template on a new recording
+let offerFor = null;
+function offerTemplate() {
+  if (!session || !gtpl.length) { $('#tplOffer').hidden = true; return; }
+  offerFor = session.id; fillGdTpl(); $('#tplOffer').hidden = false;
+}
+$('#tplOfferX').addEventListener('click', () => { $('#tplOffer').hidden = true; });
+$('#tplOfferGo').addEventListener('click', async () => {
+  const id = $('#tplOfferSel').value; if (!id || !session || session.id !== offerFor) return;
+  const m = await pickTemplate(id); $('#tplOffer').hidden = true; if (m) setStatus(m);
 });
 let tplCtx = 'guide';
 let teRevs = [];
@@ -4262,18 +4356,18 @@ $('#tplApply').addEventListener('click', async () => {
   tplMsg(targets.length > 1 ? `Applied "${t.name}" to ${targets.length} guides.` : `Applied "${t.name}". Fields it leaves blank keep their current text.`);
 });
 async function openTemplates(ctx) {
-  tplCtx = ctx;
-  const inGuide = ctx === 'guide';
-  if (inGuide) { if (!session) return; await ensureDoc(); fillGuideSettings(); }
-  $('#tplNew').hidden = !inGuide;
-  $('#tplDefaultGrp').hidden = !inGuide;
-  $('#tplApply').textContent = inGuide ? 'Apply to this guide' : 'Apply to selected guides';
-  $('#tplCtxNote').textContent = inGuide ? `Working on "${session.name}".` : lib.sel.size ? `${lib.sel.size} guide${lib.sel.size === 1 ? '' : 's'} selected in the Library.` : 'Select guides in the Library, then apply a template to them. To save a template, open a guide and use More, then Templates.';
+  tplCtx = ctx === 'library' ? 'library' : 'guide';
+  const lib_ = ctx === 'library';
+  if (!lib_ && session) { await ensureDoc(); fillGuideSettings(); }
+  $('#tplNew').hidden = true; $('#tplRevs').parentElement.hidden = true;
+  $('#tplDefaultGrp').hidden = lib_ || !session;
+  $('#tplApply').hidden = !lib_;
+  $('#tplCtxNote').textContent = lib_ ? (lib.sel.size ? `${lib.sel.size} guide${lib.sel.size === 1 ? '' : 's'} selected in the Library.` : 'Select guides in the Library, then apply a template to them. To save a template, open a guide and use Save as template in Guide details.') : 'To apply or save a template, open a guide and use Guide details.';
+  $('#tplApply').textContent = 'Apply to selected guides';
   tplMsg(''); $('#tplMsg').textContent = '';
   fillTplSel();
   if (!$('#tplDlg').open) $('#tplDlg').showModal();
 }
-$('#tplOpen').addEventListener('click', () => openTemplates('guide'));
 $('#libTpl').addEventListener('click', () => openTemplates('library'));
 $('#tplGo').addEventListener('click', (e) => { e.preventDefault(); $('#tplDlg').close(); });
 $('#tplDel').addEventListener('click', async () => {
@@ -4307,6 +4401,7 @@ $('#tplFile').addEventListener('change', async (e) => {
     for (const raw of incoming.slice(0, 50)) {
       const t = cleanTpl(raw);
       if (gtpl.some((x) => x.id === t.id)) t.id = cleanTpl({}).id;
+      t.name = uniqueName(t.name, gtpl.map((x) => x.name), 60);
       gtpl.push(t); n++;
     }
     await saveTpls();
@@ -4404,7 +4499,7 @@ $('#appGo').addEventListener('click', async (e) => {
   await db.setMeta('accents', savedPairs); // before close, or the close handler would undo it
   $('#appDlg').close();
   exp = { linkStyle: $('#expStyle').value, imageDir: $('#expDir').value.trim(), prefix: $('#expPrefix').checked, frontmatter: $('#expFront').checked, flow: $('#expFlowOn').checked,
-    maxWidth: Math.max(0, Math.round(Number($('#expMax').value) || 0)), border: $('#expBorder').checked, shadow: $('#expShadow').checked, pdf: $('#expPdfSave').checked, callouts: $('#expCallout').value, noUrls: $('#expNoUrls').checked };
+    maxWidth: Math.max(0, Math.round(Number($('#expMax').value) || 0)), border: $('#expBorder').checked, shadow: $('#expShadow').checked, pdf: $('#expPdfSave').checked, callouts: $('#expCallout').value, noUrls: $('#expNoUrls').checked, remind: $('#expRemind').checked };
   const { narr } = await chrome.storage.local.get('narr');
   await chrome.storage.local.set({ narr: { on: false, transcribe: false, ...(narr || {}), lead: Math.min(10, Math.max(0, Number($('#narrLead').value) || 0)), transcribe: $('#narrTranscribe').checked } });
   const dict = { enabled: $('#dictOn').checked, lang: $('#dictLang').value };
@@ -4865,6 +4960,7 @@ const folderApi = typeof window.showDirectoryPicker === 'function';
   const auto = /auto=1/.test(hash0);
   const first = recLive().find((x) => x.id === wanted) || recLive()[0];
   await loadSession(first ? first.id : null);
+  if (auto && session) offerTemplate();
   if (auto && session && autoSaveOn && folderApi) {
     if (!dirHandle) setStatus('Tip: choose a save folder in Settings (the cog) to turn on auto-save when you stop recording.');
     else if ((await dirHandle.queryPermission({ mode: 'readwrite' })) === 'granted') await saveToFolder();

@@ -957,3 +957,19 @@ p.hint.pin, .addrow > p.hint { color: var(--text2); }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 #gdForm:focus-visible, #gtForm:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .exp-prev .hint { color: var(--text2); }
+
+.gt-presets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.gt-presets .hint{margin-right:4px}
+
+details.more{margin:6px 0 2px}
+details.more>summary{cursor:pointer;color:var(--accent-text);padding:6px 0;font-weight:600;list-style:revert}
+#checkDlg .chk { display: flex; align-items: center; gap: 6px; margin: 10px 0 4px; font-size: 12px; }
+#checkList li.remind { list-style: none; margin-left: -18px; padding: 8px 10px; background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 6px; }
+
+.gd-tpl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}
+.gd-tpl label{display:inline-flex;align-items:center;gap:6px}
+#gdTplSaveRow{margin-bottom:6px}
+.tpl-offer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;padding:8px 10px;background:var(--accent-tint);border:1px solid var(--border);border-radius:8px;font-size:12px}
+.tpl-offer select{min-width:160px}
+.tpl-offer[hidden], #gdTplSaveRow[hidden], #checkQuietRow[hidden], #expTextSel[hidden] { display: none !important; }
+#gdTplMsg:empty{display:none}

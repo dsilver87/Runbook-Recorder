@@ -1,6 +1,6 @@
 # Firefox Add-ons (AMO) submission: Runbook Recorder
 
-Package: `runbook-recorder-1.2.0-firefox.zip`, built with `python3 tools/build-firefox.py`.
+Package: `runbook-recorder-1.3.0-firefox.zip`, built with `python3 tools/build-firefox.py`.
 Only `manifest.json` differs from the Chrome/Edge package (event-page background, Gecko id, minimum version, `data_collection_permissions: none`).
 
 ## Name

@@ -35,7 +35,7 @@ const slot = (o) => ({ l: clip(o && o.l, 80), c: clip(o && o.c, 80), r: clip(o &
 // Always returns a complete, safe theme, whatever was stored or imported.
 export function cleanTheme(t) {
   t = t && typeof t === 'object' ? t : {};
-  const ren = (a) => a.map((k) => (k === 'Date' ? 'Date issued' : k)); // themes saved before 1.2.0 call it Date
+  const ren = (a) => a.map((k) => (k === 'Date' ? 'Date issued' : k)); // styles saved before 1.3.0 call it Date
   const keys = (a) => (Array.isArray(a) ? INFO_KEYS.filter((k) => ren(a).includes(k)) : []);
   let coverInfo = Array.isArray(t.coverInfo) ? keys(t.coverInfo) : t.coverDetails ? ['System', 'Owner'] : [];
   let infoHide = Array.isArray(t.infoHide) ? [...keys(t.infoHide), ...(t.infoHide.includes(INFO_REV) ? [INFO_REV] : [])] : [];
@@ -155,4 +155,17 @@ export function themeFromFile(text) {
   try { d = JSON.parse(text); } catch (e) { throw new Error('This is not a style file.'); }
   if (!d || d.app !== 'runbook-recorder' || d.kind !== 'guide-theme' || !d.theme) throw new Error('This is not a Runbook Recorder style file.');
   return { ...cleanTheme({ ...d.theme, builtin: false }), id: newThemeId(), builtin: false };
+}
+
+// A name that is not already taken: "Name", then "Name (2)", "Name (3)" ... (case-insensitive, within max characters)
+export function uniqueName(name, taken, max = 40) {
+  const used = new Set(taken.map((n) => String(n).trim().toLowerCase()));
+  const base = String(name || '').trim().slice(0, max) || 'Untitled';
+  if (!used.has(base.toLowerCase())) return base;
+  for (let i = 2; i < 1000; i++) {
+    const suf = ` (${i})`;
+    const n = base.slice(0, max - suf.length).trimEnd() + suf;
+    if (!used.has(n.toLowerCase())) return n;
+  }
+  return base;
 }
