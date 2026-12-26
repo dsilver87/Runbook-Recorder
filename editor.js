@@ -2092,13 +2092,13 @@ function themeCtx() {
   return { title: session ? exName() : '', date: new Date().toLocaleDateString('en-CA'), system: oneLine(d.system), owner: oneLine(d.owner), description: shortDesc(d.description), details: detailsOf(d) };
 }
 // Details and revisions as the current theme places them: the ones on the cover or hidden are left out of the document-information block
-function detailsFor(d, withTags = true, where = 'start', withTheme = withTags) {
+function detailsFor(d, withTags = true, where = 'start', noCover = false) {
   const th = curTheme() || DEFAULT_THEME;
   // Formats with no cover page (ServiceNow/Loop, walkthrough) show cover details at the start instead
-  const skip = new Set([...(th.coverOn && withTheme ? th.coverInfo || [] : []), ...(th.infoHide || [])]);
+  const skip = new Set([...(th.coverOn && !noCover ? th.coverInfo || [] : []), ...(th.infoHide || [])]);
   const end = new Set(th.infoEnd || []);
   const rows = detailsOf(d, withTags).filter(([l]) => !skip.has(l) && end.has(l) === (where === 'end'));
-  if (withTheme && !isPlain(th)) { // Author, Version and Date come from the theme itself
+  if (!isPlain(th)) { // Author, Version and Date come from the theme itself
     const tv = themeInfoValues(th, themeCtx());
     for (const k of THEME_KEYS) if (!skip.has(k) && end.has(k) === (where === 'end') && tv[k]) rows.push([k, tv[k]]);
   }
@@ -2486,7 +2486,7 @@ async function makeHtml({ maxW = 1400, jpeg = false, cache = null, kind = 'page'
     list.push({ ...stepExtras(s), section: sectionOf(s), title: s.title, text: s.text, url: s.includeUrl ? s.url : '', image, callout: calloutOf(s) });
   }
   if (kind === 'walk') {
-    return buildWalkthroughHtml({ theme: curTheme(), title: exName(), details: detailsFor(d, true, 'start', false), detailsEnd: detailsFor(d, true, 'end', false), description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list });
+    return buildWalkthroughHtml({ theme: curTheme(), title: exName(), details: detailsFor(d, true, 'start', true), detailsEnd: detailsFor(d, true, 'end', true), description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list });
   }
   return buildPageHtml({
     runMode: kind === 'run',
@@ -2755,7 +2755,7 @@ async function snowHtml() {
   return buildSnowHtml({
     theme: curTheme(), themeCtx: themeCtx(),
     title: exName(), includeTitle: snow.title,
-    details: detailsFor(d, false), detailsEnd: detailsFor(d, false, 'end'),
+    details: detailsFor(d, false, 'start', true), detailsEnd: detailsFor(d, false, 'end', true),
     description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
   });
 }

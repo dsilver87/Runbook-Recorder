@@ -152,7 +152,7 @@ export function buildPdf(guide) {
   const marks = [], tocSegs = [];
   const nEntries = guide.steps.length + guide.steps.filter((s) => s.section).length;
   if (th.toc && nEntries) {
-    gap(4); block('Contents', { font: 'F2', size: 13 * K, color: HEAD }); gap(4);
+    gap(4); block('Contents', { font: 'F2', size: 16 * K, color: HEAD }); gap(4);
     let left = nEntries;
     while (left > 0) {
       if (room() < 40) newPage();
@@ -164,7 +164,7 @@ export function buildPdf(guide) {
   }
   const revs = guide.revisions || [];
   const revTable = (revs) => {
-    gap(4); block('Revision history', { font: 'F2', size: 13 * K, color: HEAD }); gap(2);
+    gap(4); block('Revision history', { font: 'F2', size: 16 * K, color: HEAD }); gap(2);
     const cw = [60, 70, 100, CW - 230 - 8];
     const hdr = ['Version', 'Date', 'Author', 'Change'];
     const drawRow = (cells, head) => {
@@ -198,7 +198,7 @@ export function buildPdf(guide) {
     if (!info.length) return;
     {
     gap(4);
-    block('Document information', { font: 'F2', size: 13 * K, color: HEAD });
+    block('Document information', { font: 'F2', size: 16 * K, color: HEAD });
     gap(2);
     if (th.details === 'table') {
       infoTable(info);
@@ -214,7 +214,7 @@ export function buildPdf(guide) {
     const k = Math.min(0.85, CW / fl.cw, (full - 40) / fl.ch);
     const iw = fl.cw * k, ih = fl.ch * k;
     gap(4); if (room() < ih + 40) newPage();
-    block('Flow diagram', { font: 'F2', size: 13 * K, color: HEAD }); gap(4);
+    block('Flow diagram', { font: 'F2', size: 16 * K, color: HEAD }); gap(4);
     let idx = images.indexOf(fl);
     if (idx < 0) { images.push(fl); idx = images.length - 1; }
     page.imgs.add(idx);
@@ -224,19 +224,25 @@ export function buildPdf(guide) {
   }
   if (guide.description && guide.description.trim()) {
     gap(4);
-    block('Description', { font: 'F2', size: 13 * K, color: HEAD });
+    block('Description', { font: 'F2', size: 16 * K, color: HEAD });
     gap(2);
     md(guide.description);
     gap(6);
   }
   if (guide.prerequisites && guide.prerequisites.trim()) {
     gap(4);
-    block('Prerequisites', { font: 'F2', size: 13 * K, color: HEAD });
+    block('Prerequisites', { font: 'F2', size: 16 * K, color: HEAD });
     gap(2);
     md(guide.prerequisites);
     gap(6);
   }
 
+  if (guide.steps.length) {
+    if (room() < 230) newPage(); // keep the heading with the first step
+    gap(4);
+    block('Steps', { font: 'F2', size: 16 * K, color: HEAD });
+    gap(2);
+  }
   guide.steps.forEach((s, i) => {
     const t = (s.title || '').replace(/\s+/g, ' ').trim();
     const img = s.image;
@@ -290,7 +296,7 @@ export function buildPdf(guide) {
   if (guide.notes && guide.notes.trim()) {
     if (room() < 60) newPage();
     gap(6);
-    block('Notes', { font: 'F2', size: 13 * K, color: HEAD });
+    block('Notes', { font: 'F2', size: 16 * K, color: HEAD });
     gap(2);
     md(guide.notes);
   }
