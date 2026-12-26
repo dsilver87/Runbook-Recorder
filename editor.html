@@ -49,7 +49,6 @@
       <div class="ttl">
         <input id="sessionName" type="text" placeholder="Guide title" aria-label="Guide title">
         <p id="subtitle"><span id="count"></span><span id="subRest"></span></p>
-        <div class="tpl-offer" id="tplOffer" hidden><span>Start from a template?</span><select id="tplOfferSel" aria-label="Template for this new guide"></select><button type="button" id="tplOfferGo">Apply</button><button type="button" id="tplOfferX" aria-label="Dismiss" title="Dismiss">&#x2715;</button></div>
       </div>
       <span class="spacer"></span>
       <span class="hgroup">
@@ -76,7 +75,8 @@
         </div>
       </div>
     </div>
-  </header>
+      <div class="tpl-offer" id="tplOffer" hidden><span>Start from a template?</span><select id="tplOfferSel" aria-label="Template for this new guide"></select><button type="button" id="tplOfferGo">Apply</button><button type="button" id="tplOfferX" aria-label="Dismiss" title="Dismiss">&#x2715;</button></div>
+</header>
   <div id="annHost" class="annhost">
   <div class="annrow">
     <button id="annWho" class="annwho" type="button" title="The step the tools act on. Click to scroll to it."></button>
@@ -327,7 +327,7 @@
           <div class="srow2" id="vidAudioRow"><div class="st"><b>Narration audio</b><span class="hint" id="vidAudioHint">Play what you said while recording.</span></div><div class="segmented" data-for="vidAudio" role="group" aria-label="Narration audio"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="vidAudio" hidden></div>
         </div>
         <div id="expTextSel" class="fld" hidden>Format
-          <div class="segmented wide" id="expTextFmt" role="group" aria-label="Text format"><button type="button" data-k="snow">ServiceNow / Loop</button><button type="button" data-k="cop">Copilot</button></div>
+          <div class="segmented wide" id="expTextFmt" role="group" aria-label="Text format"><button type="button" data-k="snow">ServiceNow</button><button type="button" data-k="cop">Copilot</button></div>
         </div>
         <div id="expSnowOpts" hidden>
           <p class="hint">HTML for a Knowledge article or Loop page. Copy it and paste it into the body. Nothing is sent anywhere.</p>

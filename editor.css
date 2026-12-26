@@ -973,3 +973,5 @@ details.more>summary{cursor:pointer;color:var(--accent-text);padding:6px 0;font-
 .tpl-offer select{min-width:160px}
 .tpl-offer[hidden], #gdTplSaveRow[hidden], #checkQuietRow[hidden], #expTextSel[hidden] { display: none !important; }
 #gdTplMsg:empty{display:none}
+#expFor{min-width:210px}
+header .tpl-offer{flex:1 1 calc(100% - 32px);margin:0 16px 10px}
