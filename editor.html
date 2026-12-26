@@ -283,12 +283,12 @@
             <span class="hint" id="expViewHint" hidden>Print layout shows where the pages break in the PDF.</span>
             <input type="checkbox" id="expPdfView" hidden>
           </div>
+          <h4 class="exp-grp">Content</h4>
           <label class="fld">Image size
             <select id="eoMax"><option value="0">Original size</option><option value="1600">Up to 1600 px wide</option><option value="1200">Up to 1200 px wide</option><option value="800">Up to 800 px wide</option></select>
           </label>
-          <h4 class="exp-grp">Content</h4>
           <div class="srow2"><div class="st"><b>Screenshots</b><span class="hint">Turn off for a text-only guide.</span></div><div class="segmented" data-for="eoShots" role="group" aria-label="Screenshots"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="eoShots" checked hidden></div>
-          <div class="srow2"><div class="st"><b>Step links</b><span class="hint">Show the page address on steps where it is switched on.</span></div><div class="segmented" data-for="eoLinks" role="group" aria-label="Step links"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="eoLinks" checked hidden></div>
+          <div class="srow2"><div class="st"><b>Step links</b><span class="hint">Show the page address on steps where it is switched on. Settings can leave addresses out of every export.</span></div><div class="segmented" data-for="eoLinks" role="group" aria-label="Step links"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="eoLinks" checked hidden></div>
                     <div class="srow2"><div class="st"><b>Step numbers on screenshots</b><span class="hint">Same as Step badges in the editor.</span></div><div class="segmented" data-for="eoBadges" role="group" aria-label="Step numbers on screenshots"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="eoBadges" hidden></div>
           <h4 class="exp-grp">Before you download</h4>
           <div class="srow2" id="expSizes"><div class="st"><b>File sizes</b><span class="hint">Estimate each download's size.</span></div><button type="button" id="sizeBtn">Check</button></div>
@@ -474,6 +474,14 @@
         <div class="srow2"><div class="st"><b>Show tools as</b><span class="hint">How the draw tools look in the toolbar.</span></div><select id="annTools"><option value="icons">Icons</option><option value="text">Text</option></select></div>
       </section>
       <section class="grp">
+      <h4>Dictation</h4>
+        <div class="srow2"><div class="st"><b>Microphone button on titles, text and guide details</b><span class="hint">Off by default. Audio goes to your browser's speech service (Google in Chrome, Microsoft in Edge), so don't dictate anything sensitive. Say "new line" or "new paragraph" to break lines.</span></div><div class="segmented" data-for="dictOn" role="group" aria-label="Show a microphone button on step titles, step text and guide details"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="dictOn" hidden></div>
+
+        <div class="srow2"><div class="st"><b>Dictation language</b></div>
+          <select id="dictLang"><option value="en-AU">English (Australia)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-NZ">English (New Zealand)</option></select></div>
+        <p id="dictNote" class="hint"></p>
+      </section>
+      <section class="grp">
       <h4>Backup</h4>
         <div class="row2">
           <button type="button" id="backupExport">Export backup&hellip;</button>
@@ -496,14 +504,6 @@
         <div class="srow2"><div class="st"><b>Transcribe narration</b><span class="hint">Off by default. Audio goes to your browser's speech service (Google in Chrome, Microsoft in Edge); everything else stays local.</span></div><div class="segmented" data-for="narrTranscribe" role="group" aria-label="Transcribe narration"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="narrTranscribe" hidden></div>
 
         <div class="srow2"><div class="st"><b>Seconds of lead-in per step</b><span class="hint">Narration spoken this long before a click (for example "now click Users") stays with that click. New recordings only.</span></div><input id="narrLead" type="number" min="0" max="10" step="0.5"></div>
-      </section>
-      <section class="grp">
-      <h4>Dictation</h4>
-        <div class="srow2"><div class="st"><b>Microphone button on titles, text and guide details</b><span class="hint">Off by default. Audio goes to your browser's speech service (Google in Chrome, Microsoft in Edge), so don't dictate anything sensitive. Say "new line" or "new paragraph" to break lines.</span></div><div class="segmented" data-for="dictOn" role="group" aria-label="Show a microphone button on step titles, step text and guide details"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="dictOn" hidden></div>
-
-        <div class="srow2"><div class="st"><b>Dictation language</b></div>
-          <select id="dictLang"><option value="en-AU">English (Australia)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-NZ">English (New Zealand)</option></select></div>
-        <p id="dictNote" class="hint"></p>
       </section>
         </div>
         <div class="set-pane" data-pane="export" hidden role="tabpanel">
@@ -528,7 +528,7 @@
         <div class="srow2"><div class="st"><b>Prefix image names with the guide name</b><span class="hint">Avoids clashes in a shared attachments folder.</span></div><div class="segmented" data-for="expPrefix" role="group" aria-label="Prefix image names with the guide name"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expPrefix" hidden></div>
 
         <div class="srow2"><div class="st"><b>Callouts</b><span class="hint">Obsidian uses &gt; [!warning]. Plain quote uses &gt; **Warning:** and works in Confluence and GitHub.</span></div><select id="expCallout" aria-label="Callouts"><option value="obsidian">Obsidian</option><option value="plain">Plain quote</option></select></div>
-        <div class="srow2"><div class="st"><b>Include a flow diagram</b><span class="hint">Adds a Mermaid flowchart of the steps and decisions after the introduction.</span></div><div class="segmented" data-for="expFlowOn" role="group" aria-label="Include a flow diagram"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expFlowOn" hidden></div>
+        <div class="srow2"><div class="st"><b>Flow diagram in Markdown</b><span class="hint">Adds a Mermaid flowchart of the steps and decisions after the introduction. PDF, Word and web page use the theme setting instead.</span></div><div class="segmented" data-for="expFlowOn" role="group" aria-label="Include a flow diagram"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expFlowOn" hidden></div>
         <div class="srow2"><div class="st"><b>Add YAML front matter</b><span class="hint">Title, system, tags and date.</span></div><div class="segmented" data-for="expFront" role="group" aria-label="Add YAML front matter"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expFront" hidden></div>
 
       </section>
