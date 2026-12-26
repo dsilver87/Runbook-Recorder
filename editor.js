@@ -2297,6 +2297,15 @@ $('#gtLogoFile').addEventListener('change', async (e) => {
     gtFill(); $('#gtMsg').textContent = '';
   } catch (err) { $('#gtMsg').textContent = err.message; }
 });
+{
+  const btn = $('#gtMore'), menu = $('#gtMoreMenu');
+  const setOpen = (open) => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); setOpen(menu.hidden); });
+  menu.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setTimeout(() => setOpen(false), 0); });
+  $('#gtDlg').addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('#gtMoreDd')) setOpen(false); });
+  $('#gtDlg').addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); e.stopPropagation(); setOpen(false); btn.focus(); } });
+  $('#gtDlg').addEventListener('close', () => setOpen(false));
+}
 $('#gtNew').addEventListener('click', () => { gtEdit = { ...JSON.parse(JSON.stringify(DEFAULT_THEME)), id: newThemeId(), name: 'New theme', builtin: false }; gtFill();  $('#gtName').focus(); });
 const gtWmSync = () => { $('#gtWmColRow').hidden = !$('#gtWm').value.trim(); $('#gtWmHex').hidden = $('#gtWmCol').value !== 'custom'; };
 $('#gtWm').addEventListener('input', gtWmSync); $('#gtWmCol').addEventListener('change', gtWmSync);

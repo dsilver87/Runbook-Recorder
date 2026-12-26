@@ -181,7 +181,7 @@
     <p class="hint">A theme sets the fonts, colours, header, footer, logo and cover page of exported guides. Your guide text is never changed.</p>
     <div class="gt-pick">
       <select id="gtList" aria-label="Theme to edit"></select>
-      <button type="button" id="gtNew">New</button><button type="button" id="gtDup">Duplicate</button><button type="button" id="gtDel">Delete</button>
+      <button type="button" id="gtNew">New</button><button type="button" id="gtDup">Duplicate</button><span class="dd" id="gtMoreDd"><button type="button" id="gtMore" aria-haspopup="true" aria-expanded="false">More &#9662;</button><div class="ddmenu" id="gtMoreMenu" hidden><button type="button" id="gtImport">Import</button><button type="button" id="gtExport">Export</button><button type="button" id="gtDel" class="gt-del">Delete</button></div></span>
     </div>
     <p id="gtLock" class="hint gt-lock">The Default theme can't be changed. Duplicate it to make your own.</p>
     <label class="fld gt-name"><span class="gt-l">Name</span><input id="gtName" type="text" maxlength="40"></label>
@@ -249,7 +249,7 @@
       </div>
     </div>
     <p id="gtMsg" class="hint"></p>
-    <div class="dlgbtns"><button type="button" id="gtImport">Import…</button><button type="button" id="gtExport">Export…</button><input id="gtFile" type="file" accept=".json,application/json" hidden><span class="grow"></span><button type="button" id="gtCancel">Cancel</button><button type="button" id="gtSave" class="primary">Save</button></div>
+    <div class="dlgbtns"><input id="gtFile" type="file" accept=".json,application/json" hidden><span class="grow"></span><button type="button" id="gtCancel">Cancel</button><button type="button" id="gtSave" class="primary">Save</button></div>
     </div>
     <div class="gt-live"><span class="gt-l">Preview</span><iframe id="gtLive" sandbox title="Theme preview"></iframe><p class="hint" id="gtLiveHint">Shows the cover and the first steps of the open guide as a web page. The PDF and Word file follow the same theme.</p></div>
   </dialog>

@@ -704,6 +704,8 @@ a.inl { display: inline !important; width: auto; }
 .gtdlg h3 { margin: 0 0 4px; }
 .gt-pick { display: flex; gap: 8px; margin: 6px 0 8px; }
 .gt-pick select { flex: 1; min-width: 0; }
+#gtMoreMenu { min-width: 150px; }
+#gtMoreMenu .gt-del { color: var(--danger, #c0392b); border-top: 1px solid var(--border); border-radius: 0 0 6px 6px; margin-top: 4px; padding-top: 9px; }
 .gt-name { margin: 4px 0 10px; }
 .gt-tabs { margin: 0 0 12px; }
 .gt-tabs button { height: 28px; font-size: 13px; }
