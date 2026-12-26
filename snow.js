@@ -76,8 +76,9 @@ function render(o, mode) {
   const tid = () => (toc ? ` id="toc${++tk}"` : '');
   const det = (o.details || []).filter(([, v]) => v && String(v).trim());
   if (det.length) out.push(`<h2${h2s}>Document information</h2>`, mode === 'paste' ? infoHtml(det) : '<p>' + det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
-  if (o.description && o.description.trim()) out.push(`<h2${h2s}>Description</h2>`, mdToHtml(o.description));
+  if (o.description && o.description.trim()) out.push(`<h2${h2s}>Purpose</h2>`, mdToHtml(o.description));
   if (o.scope && o.scope.trim()) out.push(`<h2${h2s}>Scope</h2>`, mdToHtml(o.scope));
+  if (o.roles && o.roles.trim()) out.push(`<h2${h2s}>Roles and responsibilities</h2>`, mdToHtml(o.roles));
   if (o.prerequisites && o.prerequisites.trim()) out.push(`<h2${h2s}>Prerequisites</h2>`, mdToHtml(o.prerequisites));
   out.push(mode === 'page' ? '<h2 class="rule">Steps</h2>' : `<h2${h2s}>Steps</h2>`);
   const hasSec = o.steps.some((s) => s.section);
@@ -178,6 +179,7 @@ export function buildWalkthroughHtml(o) {
   if (det.length) intro.push('<p class="meta">' + det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
   if (o.description && o.description.trim()) intro.push(mdToHtml(o.description));
   if (o.scope && o.scope.trim()) intro.push('<h2>Scope</h2>', mdToHtml(o.scope));
+  if (o.roles && o.roles.trim()) intro.push('<h2>Roles and responsibilities</h2>', mdToHtml(o.roles));
   if (o.prerequisites && o.prerequisites.trim()) intro.push('<h2>Before you start</h2>', mdToHtml(o.prerequisites));
   intro.push(`<p><button class="go" data-next>Start</button></p>`);
   const slides = [`<section class="slide" data-i="0">${intro.join('\n')}</section>`];

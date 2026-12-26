@@ -8,6 +8,7 @@ export const FONTS = {
   mono: { label: 'Monospace', css: 'ui-monospace,Menlo,Consolas,monospace', docx: 'Consolas', pdfReg: 'Courier', pdfBold: 'Courier-Bold', measure: '"Courier New", Courier, monospace' },
 };
 export const SIZES = { compact: 0.9, normal: 1, large: 1.15 };
+export const SECTIONS = [['purpose', 'Purpose'], ['scope', 'Scope'], ['roles', 'Roles and responsibilities'], ['prerequisites', 'Prerequisites'], ['notes', 'Notes'], ['references', 'References']];
 export const LOGO_POS = ['none', 'left', 'center', 'right'];
 export const LOGO_SIZES = { small: { pdf: [90, 18, 8, 38], docx: [80, 20], web: 30 }, medium: { pdf: [110, 22, 12, 42], docx: [110, 26], web: 44 }, large: { pdf: [140, 30, 8, 47], docx: [150, 40], web: 64 } };
 export const TOKENS = ['{title}', '{date}', '{system}', '{owner}', '{page}', '{pages}'];
@@ -24,7 +25,7 @@ export const DEFAULT_THEME = Object.freeze({
   logo: '', logoPos: 'none', logoSize: 'medium',
   coverOn: false, coverLogo: true, coverSubtitle: '', coverAuthor: '', coverDate: true,
   pageSize: 'a4', details: 'lines', toc: false, flow: false, watermark: '', wmColor: '',
-  coverAlign: 'left', coverPos: 'middle', coverBar: true, coverInfo: [], infoHide: ['Date issued'], infoEnd: [], infoV: 2, coverVersion: '', coverNote: '',
+  coverAlign: 'left', coverPos: 'middle', coverBar: true, coverInfo: [], infoHide: ['Date issued'], infoEnd: [], secHide: [], infoV: 2, coverVersion: '', coverNote: '',
 });
 
 const isHex = (v) => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
@@ -56,7 +57,7 @@ export function cleanTheme(t) {
     header: slot(t.header), footer: slot(t.footer), footerDefault: !!t.footerDefault,
     logo, logoPos: logo && LOGO_POS.includes(t.logoPos) ? t.logoPos : 'none', logoSize: LOGO_SIZES[t.logoSize] ? t.logoSize : 'medium',
     coverOn: !!t.coverOn, coverLogo: t.coverLogo !== false, coverSubtitle: clip(t.coverSubtitle, 120), coverAuthor: clip(t.coverAuthor, 80), coverDate: t.coverDate !== false,
-    coverAlign: ['center', 'right'].includes(t.coverAlign) ? t.coverAlign : 'left', coverPos: ['top', 'bottom'].includes(t.coverPos) ? t.coverPos : 'middle', coverBar: t.coverBar !== false, coverInfo, infoHide, infoEnd, infoV: 2,
+    coverAlign: ['center', 'right'].includes(t.coverAlign) ? t.coverAlign : 'left', coverPos: ['top', 'bottom'].includes(t.coverPos) ? t.coverPos : 'middle', coverBar: t.coverBar !== false, coverInfo, infoHide, infoEnd, secHide: Array.isArray(t.secHide) ? SECTIONS.map((x) => x[0]).filter((k) => t.secHide.includes(k)) : [], infoV: 2,
     pageSize: t.pageSize === 'letter' ? 'letter' : 'a4', details: t.details === 'table' ? 'table' : 'lines', toc: !!t.toc, flow: !!t.flow, watermark: clip(t.watermark, 30).trim(),
     wmColor: t.wmColor === 'red' || t.wmColor === 'accent' ? t.wmColor : isHex(t.wmColor) ? t.wmColor.toLowerCase() : '',
     coverVersion: clip(t.coverVersion, 60), coverNote: clip(t.coverNote, 120),
@@ -76,7 +77,7 @@ export const newThemeId = () => 't' + Date.now().toString(36) + Math.random().to
 // True when a theme changes nothing about the output, so builders can skip all theme code.
 export function isPlain(t) {
   const d = DEFAULT_THEME;
-  return !t || (t.font === d.font && !t.headingColor && !t.accent && !t.accent2 && t.pageSize === 'a4' && t.details === 'lines' && (t.infoHide || []).every((k) => THEME_KEYS.includes(k)) && (t.infoHide || []).includes('Date issued') && !(t.infoEnd || []).length && (t.infoHide.includes('Author') || !t.coverAuthor) && (t.infoHide.includes('Version') || !t.coverVersion) && !t.toc && !t.flow && !t.watermark && t.headingSize === 'normal' && !t.coverOn
+  return !t || (t.font === d.font && !t.headingColor && !t.accent && !t.accent2 && t.pageSize === 'a4' && t.details === 'lines' && (t.infoHide || []).every((k) => THEME_KEYS.includes(k)) && (t.infoHide || []).includes('Date issued') && !(t.infoEnd || []).length && (t.infoHide.includes('Author') || !t.coverAuthor) && (t.infoHide.includes('Version') || !t.coverVersion) && !(t.secHide || []).length && !t.toc && !t.flow && !t.watermark && t.headingSize === 'normal' && !t.coverOn
     && t.logoPos === 'none' && !t.header.l && !t.header.c && !t.header.r && t.footerDefault && !t.footer.l && !t.footer.c && !t.footer.r);
 }
 

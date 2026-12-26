@@ -183,8 +183,9 @@ export function buildDocx(o) {
   };
   revBlock(o.revisions || []);
   if (o.flow) { b.push(para(run('Flow diagram'), { style: 'Heading1' })); b.push(image(o.flow, 'Flow diagram')); }
-  if (o.description && o.description.trim()) { b.push(para(run('Description'), { style: 'Heading1' })); b.push(md(o.description)); }
+  if (o.description && o.description.trim()) { b.push(para(run('Purpose'), { style: 'Heading1' })); b.push(md(o.description)); }
   if (o.scope && o.scope.trim()) { b.push(para(run('Scope'), { style: 'Heading1' })); b.push(md(o.scope)); }
+  if (o.roles && o.roles.trim()) { b.push(para(run('Roles and responsibilities'), { style: 'Heading1' })); b.push(md(o.roles)); }
   if (o.prerequisites && o.prerequisites.trim()) { b.push(para(run('Prerequisites'), { style: 'Heading1' })); b.push(md(o.prerequisites)); }
   b.push(para(run('Steps'), { style: 'Heading1' }));
   const hasSec = o.steps.some((s) => s.section);

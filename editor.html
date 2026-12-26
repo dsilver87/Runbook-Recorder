@@ -227,6 +227,7 @@
       <div class="gt-pane" data-p="info" hidden>
         <p class="hint">Choose where each detail goes. Values come from Guide details.</p>
         <div id="gtInfoRows" class="gt-info-rows"></div>
+        <div class="gt-group"><span class="gt-h">Sections</span><p class="hint">Choose which text sections this theme shows. A section is only shown when it has text.</p><div id="gtSecRows" class="gt-info-rows"></div></div>
         <p id="gtInfoWarn" class="hint" hidden>The cover page is off. Turn it on in the Cover page tab to place details on it.</p>
         <div class="fld"><span class="gt-l">Layout of the details in the guide</span><div class="segmented wide" id="gtInfo" role="group" aria-label="Layout of the details"><button type="button" data-k="lines">Lines</button><button type="button" data-k="table">Table</button></div><span class="hint">Applies to the web page, PDF and Word.</span></div>
         <div class="gt-sw"><span>Contents list<small class="hint">Lists every section and step. PDF shows page numbers; Word and web page link to each one.</small></span><div class="segmented" data-for="gtToc" role="group" aria-label="Contents list"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="gtToc" hidden></div>
@@ -617,7 +618,7 @@
         </div>
         <label class="fld">Tags <input id="teTags" type="text" placeholder="saviynt, entra, runbook"></label>
         <label class="fld">Review every <select id="teReview"></select></label>
-        <label class="fld">Description <textarea id="teDesc" rows="2"></textarea></label>
+        <label class="fld">Purpose <textarea id="teDesc" rows="2"></textarea></label>
         <label class="fld">Prerequisites <textarea id="tePrereq" rows="3"></textarea></label>
         <label class="fld">Notes (added at the end) <textarea id="teNotes" rows="2"></textarea></label>
         <div class="row2"><span class="hint" id="teRevInfo"></span><button type="button" id="teRevClear">Remove revisions</button><span class="grow"></span><button type="button" id="teSave" class="primary">Save changes</button></div>
@@ -651,8 +652,9 @@
         <label class="fld">Last reviewed <span class="inl"><input id="docReviewed" type="text" inputmode="numeric" maxlength="10" placeholder="yyyy-mm-dd" autocomplete="off"> <button type="button" id="docReviewedToday">Mark as reviewed today</button></span></label>
       </div>
       <div class="gt-pane" data-p="content" hidden>
-        <label class="fld">Description <textarea id="docDesc" rows="4" placeholder="A short introduction shown under the title in every export (bold, italic and links work)"></textarea></label>
+        <label class="fld">Purpose <textarea id="docDesc" rows="4" placeholder="Why this procedure exists and what it achieves. The first sentence can be the cover subtitle (bold, italic and links work)"></textarea></label>
         <label class="fld">Scope <textarea id="docScope" rows="3" placeholder="Who this applies to, and what it covers or doesn't"></textarea></label>
+        <label class="fld">Roles and responsibilities <textarea id="docRoles" rows="3" placeholder="- Service desk: resets the MFA method&#10;- Approver: confirms the request"></textarea></label>
         <label class="fld">Prerequisites <textarea id="docPrereq" rows="4" placeholder="- Access to the Saviynt admin console"></textarea></label>
         <label class="fld">Notes (added at the end) <textarea id="docNotes" rows="4"></textarea></label>
         <label class="fld">References (added at the end) <textarea id="docRefs" rows="3" placeholder="- Related SOPs, policies or vendor documentation"></textarea></label>

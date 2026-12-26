@@ -8,7 +8,7 @@ import { buildSnowHtml, buildPageHtml, buildWalkthroughHtml, snowFile } from './
 import { calloutOf, calloutKey, CALLOUTS } from './callouts.js';
 import { buildDocx } from './docx.js';
 import { flowSvg, FLOW_MAX_STEPS } from './flow.js';
-import { LOGO_SIZES, DEFAULT_THEME, cleanTheme, newThemeId, themeToFile, themeFromFile, MAX_LOGO_CHARS, INFO_KEYS, INFO_REV, expandTokens, THEME_KEYS, themeInfoValues, isPlain } from './gtheme.js';
+import { LOGO_SIZES, DEFAULT_THEME, cleanTheme, newThemeId, themeToFile, themeFromFile, MAX_LOGO_CHARS, SECTIONS, INFO_KEYS, INFO_REV, expandTokens, THEME_KEYS, themeInfoValues, isPlain } from './gtheme.js';
 import { exportVideo, exportGif, pickVideoMime, introFrame, stepFrame, noteFrame, noteLineCount, needsNoteSlide, noteDur, STRIP_LINES, OWN_SLIDE_LINES } from './video.js';
 import { openPicker } from './colorpicker.js';
 import { micButton, setDictation, getDictation, dictationSupported } from './dictate.js';
@@ -204,7 +204,7 @@ function exDoc(sess = session) {
   const d = (sess && sess.doc) || {};
   if (!anyVars(sess)) return d;
   const o = { ...d };
-  for (const k of ['description', 'scope', 'system', 'prerequisites', 'tags', 'owner', 'notes', 'references']) o[k] = fillVars(d[k], sess);
+  for (const k of ['description', 'scope', 'roles', 'system', 'prerequisites', 'tags', 'owner', 'notes', 'references']) o[k] = fillVars(d[k], sess);
   if (Array.isArray(d.revisions)) o.revisions = d.revisions.map((r) => ({ ...r, v: fillVars(r.v, sess), author: fillVars(r.author, sess), change: fillVars(r.change, sess) }));
   return o;
 }
@@ -215,7 +215,7 @@ function scanVars(sess = session) {
   if (!sess) return [];
   add(sess.name);
   const d = sess.doc || {};
-  for (const k of ['description', 'scope', 'system', 'prerequisites', 'tags', 'owner', 'notes', 'references']) add(d[k]);
+  for (const k of ['description', 'scope', 'roles', 'system', 'prerequisites', 'tags', 'owner', 'notes', 'references']) add(d[k]);
   (d.revisions || []).forEach((r) => { add(r.v); add(r.author); add(r.change); });
   for (const st of steps) { add(st.title); add(st.text); add(st.calloutText); if (st.decision) add(st.decision.text); }
   return [...found];
@@ -285,7 +285,8 @@ const tagList = (t) => String(t || '').split(/[,\n]/).map((x) => x.trim().replac
 const oneLine = (t) => String(t || '').replace(/\s+/g, ' ').trim();
 
 function buildMarkdown(sess, list) {
-  const d = exDoc(sess);
+  const d0 = exDoc(sess);
+  const d = sess === session ? { ...d0, ...secs(d0) } : d0; // the open guide follows its theme's hidden sections
   const date = new Date().toLocaleDateString('en-CA');
   const out = [];
   if (exp.frontmatter) {
@@ -312,8 +313,9 @@ function buildMarkdown(sess, list) {
   if (rowsFor('start').length) out.push('## Document information', '', ...lines(rowsFor('start')), '');
   { const rv = revisionsOf(d); if (rv.length) out.push('## Revision history', '', '| Version | Date | Author | Change |', '| --- | --- | --- | --- |', ...rv.map((x) => `| ${x.map((c) => c.replace(/\|/g, '/')).join(' | ')} |`), ''); }
   if (exp.flow && list.length) out.push('## Flow', '', '```mermaid', buildMermaid().trimEnd(), '```', '');
-  if (d.description && d.description.trim()) out.push('## Description', '', d.description.trim(), '');
+  if (d.description && d.description.trim()) out.push('## Purpose', '', d.description.trim(), '');
   if (d.scope && d.scope.trim()) out.push('## Scope', '', d.scope.trim(), '');
+  if (d.roles && d.roles.trim()) out.push('## Roles and responsibilities', '', d.roles.trim(), '');
   if (d.prerequisites && d.prerequisites.trim()) out.push('## Prerequisites', '', d.prerequisites.trim(), '');
   const hasSec = list.some((s) => sectionOf(s));
   list.forEach((s, i) => {
@@ -2112,6 +2114,12 @@ function detailsFor(d, withTags = true, where = 'start', noCover = false) {
   }
   return rows.sort((a, b) => INFO_KEYS.indexOf(a[0]) - INFO_KEYS.indexOf(b[0]));
 }
+// The text sections the current theme shows (a theme can hide any of them)
+function secs(d) {
+  const hide = new Set((curTheme() || {}).secHide || []);
+  const pick = (k, v) => (hide.has(k) ? '' : v);
+  return { description: pick('purpose', d.description), scope: pick('scope', d.scope), roles: pick('roles', d.roles), prerequisites: pick('prerequisites', d.prerequisites), notes: pick('notes', d.notes), references: pick('references', d.references) };
+}
 function revisionsFor(d, where = 'start') {
   const th = curTheme() || DEFAULT_THEME;
   if ((th.infoHide || []).includes(INFO_REV) || (th.infoEnd || []).includes(INFO_REV) !== (where === 'end')) return [];
@@ -2158,6 +2166,11 @@ $('#gtOpen').addEventListener('click', () => openThemeMgr());
 const GT_SEGS = [['#gtFont', 'font'], ['#gtSize', 'headingSize'], ['#gtLogoPos', 'logoPos'], ['#gtLogoSize', 'logoSize'], ['#gtAlign', 'coverAlign'], ['#gtPos', 'coverPos'], ['#gtPageSize', 'pageSize'], ['#gtInfo', 'details']];
 let gtEdit = null; // working copy of the theme being edited
 const INFO_ROWS = [...INFO_KEYS, INFO_REV];
+function gtSecBuild() {
+  if ($('#gtSecRows').children.length) return;
+  $('#gtSecRows').replaceChildren(...SECTIONS.map(([k, label]) => h('label', { class: 'gt-inforow' }, h('span', {}, label),
+    h('select', { 'data-k': k, 'aria-label': label + ' section' }, h('option', { value: 'show' }, 'Show if filled in'), h('option', { value: 'hide' }, 'Hidden')))));
+}
 function gtInfoBuild() {
   if ($('#gtInfoRows').children.length) return;
   $('#gtInfoRows').replaceChildren(...INFO_ROWS.map((k) => h('label', { class: 'gt-inforow' }, h('span', {}, k),
@@ -2191,7 +2204,8 @@ function gtFill() {
   $('#gtLogoImg').hidden = !t.logo; if (t.logo) $('#gtLogoImg').src = t.logo;
   $('#gtLogoX').hidden = !t.logo; $('#gtLogoPosRow').hidden = !t.logo;
   $('#gtCover').checked = t.coverOn; $('#gtCoverLogo').checked = t.coverLogo; $('#gtBar').checked = t.coverBar;
-  gtInfoBuild();
+  gtInfoBuild(); gtSecBuild();
+  for (const s of $('#gtSecRows').querySelectorAll('select')) { s.value = (t.secHide || []).includes(s.dataset.k) ? 'hide' : 'show'; s.disabled = lock; }
   for (const s of $('#gtInfoRows').querySelectorAll('select')) { delete s.dataset.stash; s.value = (t.coverInfo || []).includes(s.dataset.k) ? 'cover' : (t.infoHide || []).includes(s.dataset.k) ? 'hide' : (t.infoEnd || []).includes(s.dataset.k) ? 'end' : 'start'; s.disabled = lock; }
   gtInfoWarn();
   $('#gtToc').checked = t.toc; $('#gtFlow').checked = !!t.flow; gtSet('#gtWm', t.watermark);
@@ -2221,6 +2235,7 @@ function gtRead() {
   t.footerDefault = !(t.footer.l || t.footer.c || t.footer.r);
   t.coverOn = $('#gtCover').checked; t.coverLogo = $('#gtCoverLogo').checked; t.coverBar = $('#gtBar').checked;
   { const sel = [...$('#gtInfoRows').querySelectorAll('select')]; if (sel.length) { const at = (v) => sel.filter((s) => s.value === v || (v === 'cover' && s.dataset.stash === 'cover' && s.value === 'start')).map((s) => s.dataset.k); t.coverInfo = at('cover'); t.infoHide = at('hide'); t.infoEnd = at('end').filter((k) => !t.coverInfo.includes(k)); } }
+  { const sel = [...$('#gtSecRows').querySelectorAll('select')]; if (sel.length) t.secHide = sel.filter((s) => s.value === 'hide').map((s) => s.dataset.k); }
   t.toc = $('#gtToc').checked; t.flow = $('#gtFlow').checked; t.watermark = $('#gtWm').value.trim();
   { const c = $('#gtWmCol').value; t.wmColor = c === 'custom' ? $('#gtWmHex').value : c; $('#gtWmHex').hidden = c !== 'custom'; $('#gtWmColRow').hidden = !t.watermark; }
   t.coverVersion = $('#gtVer').value; t.coverNote = $('#gtNote').value;
@@ -2345,7 +2360,7 @@ async function gtLiveDraw() {
     if (session) {
       const d = exDoc();
       const list = exportSteps().slice(0, 2).map((s) => ({ ...stepExtras(s), section: sectionOf(s), title: s.title, text: s.text, url: '', image: null, callout: calloutOf(s) }));
-      html = buildPageHtml({ theme: th, themeCtx: themeCtx(), title: exName(), details: detailsFor(d), detailsEnd: detailsFor(d, true, 'end'), revisions: revisionsFor(d), revisionsEnd: revisionsFor(d, 'end'), flow: null, description: d.description, scope: d.scope, prerequisites: d.prerequisites, notes: d.notes, references: d.references, steps: list.length ? list : sample });
+      html = buildPageHtml({ theme: th, themeCtx: themeCtx(), title: exName(), details: detailsFor(d), detailsEnd: detailsFor(d, true, 'end'), revisions: revisionsFor(d), revisionsEnd: revisionsFor(d, 'end'), flow: null, ...secs(d), steps: list.length ? list : sample });
     } else {
       const ctx = { title: 'Sample guide', date: new Date().toLocaleDateString('en-CA'), system: 'Northwind Admin', owner: 'Your name', description: 'A short description of the guide.', details: [] };
       html = buildPageHtml({ theme: th, themeCtx: ctx, title: ctx.title, details: [['System', ctx.system], ['Owner', ctx.owner]], detailsEnd: [], revisions: [], revisionsEnd: [], flow: null, description: ctx.description, prerequisites: '', notes: '', steps: sample });
@@ -2418,7 +2433,7 @@ async function makePdfBlob() {
     ...to,
     title: exName(),
     details: detailsFor(d), detailsEnd: detailsFor(d, true, 'end'), revisions: revisionsFor(d), revisionsEnd: revisionsFor(d, 'end'), flow: await flowFor('jpeg'),
-    description: d.description, scope: d.scope, prerequisites: d.prerequisites, notes: d.notes, references: d.references, steps: pdfSteps,
+    ...secs(d), steps: pdfSteps,
   });
 }
 
@@ -2497,7 +2512,7 @@ async function buildDocxBlob(q) {
       ...to,
       title: exName(),
       details: detailsFor(d), detailsEnd: detailsFor(d, true, 'end'), revisions: revisionsFor(d), revisionsEnd: revisionsFor(d, 'end'), flow: await flowFor('png'),
-      description: d.description, scope: d.scope, prerequisites: d.prerequisites, notes: d.notes, references: d.references, steps: list,
+      ...secs(d), steps: list,
     });
     return blob;
   }
@@ -2530,14 +2545,14 @@ async function makeHtml({ maxW = 1400, jpeg = false, cache = null, kind = 'page'
     list.push({ ...stepExtras(s), section: sectionOf(s), title: s.title, text: s.text, url: s.includeUrl ? s.url : '', image, callout: calloutOf(s) });
   }
   if (kind === 'walk') {
-    return buildWalkthroughHtml({ theme: curTheme(), title: exName(), details: detailsFor(d, true, 'start', true), detailsEnd: detailsFor(d, true, 'end', true), description: d.description, scope: d.scope, prerequisites: d.prerequisites, notes: d.notes, references: d.references, steps: list });
+    return buildWalkthroughHtml({ theme: curTheme(), title: exName(), details: detailsFor(d, true, 'start', true), detailsEnd: detailsFor(d, true, 'end', true), ...secs(d), steps: list });
   }
   return buildPageHtml({
     runMode: kind === 'run',
     theme: curTheme(), themeCtx: themeCtx(),
     title: exName(),
     details: detailsFor(d), detailsEnd: detailsFor(d, true, 'end'), revisions: revisionsFor(d), revisionsEnd: revisionsFor(d, 'end'), flow: await flowFor('svg'),
-    description: d.description, scope: d.scope, prerequisites: d.prerequisites, notes: d.notes, references: d.references, steps: list,
+    ...secs(d), steps: list,
   });
 }
 
@@ -2707,6 +2722,7 @@ function copilotText() {
   if (d.description && d.description.trim()) out.push(`Description: ${d.description.trim()}`);
   if (oneLine(d.system)) out.push(`System: ${oneLine(d.system)}`);
   if (d.scope && d.scope.trim()) out.push('', 'Scope of the guide:', d.scope.trim());
+  if (d.roles && d.roles.trim()) out.push('', 'Roles and responsibilities:', d.roles.trim());
   if (d.prerequisites && d.prerequisites.trim()) out.push('', 'Prerequisites noted by the author:', d.prerequisites.trim());
   exportSteps().forEach((s, i) => {
     const t = oneLine(s.title);
@@ -2802,7 +2818,7 @@ async function snowHtml() {
     theme: curTheme(), themeCtx: themeCtx(),
     title: exName(), includeTitle: snow.title,
     details: detailsFor(d, false, 'start', true), detailsEnd: detailsFor(d, false, 'end', true),
-    description: d.description, scope: d.scope, prerequisites: d.prerequisites, notes: d.notes, references: d.references, steps: list,
+    ...secs(d), steps: list,
   });
 }
 const snowSave = async () => {
@@ -3884,7 +3900,7 @@ document.addEventListener('drop', (e) => {
 });
 
 // ---------- guide details (details per guide) ----------
-const DOC_FIELDS = { docReviewEvery: 'reviewEvery', docDesc: 'description', docSystem: 'system', docPrereq: 'prerequisites', docTags: 'tags', docOwner: 'owner', docReviewed: 'reviewed', docNotes: 'notes', docScope: 'scope', docRefs: 'references', docId: 'docId', docApprover: 'approver', docEffective: 'effective' };
+const DOC_FIELDS = { docReviewEvery: 'reviewEvery', docDesc: 'description', docSystem: 'system', docPrereq: 'prerequisites', docTags: 'tags', docOwner: 'owner', docReviewed: 'reviewed', docNotes: 'notes', docScope: 'scope', docRoles: 'roles', docRefs: 'references', docId: 'docId', docApprover: 'approver', docEffective: 'effective' };
 const templateOf = (d) => ({ system: d.system || '', prerequisites: d.prerequisites || '', tags: d.tags || '', owner: d.owner || '' });
 
 async function ensureDoc() {
@@ -4087,7 +4103,7 @@ $('#gdTabs').addEventListener('click', (e) => { const b = e.target.closest('butt
 function gdBadges() {
   const set = (t, txt) => { const b = $('#gdTabs [data-t=' + t + ']'); b.querySelector('.n')?.remove(); if (txt) b.append(h('span', { class: 'n' }, txt)); };
   set('details', ['#docSystem', '#docOwner', '#docTags', '#docReviewEvery', '#docReviewed', '#docId', '#docApprover', '#docEffective'].some((i) => $(i).value.trim()) ? '✓' : '');
-  set('content', ['#docDesc', '#docScope', '#docPrereq', '#docNotes', '#docRefs'].some((i) => $(i).value.trim()) ? '✓' : '');
+  set('content', ['#docDesc', '#docScope', '#docRoles', '#docPrereq', '#docNotes', '#docRefs'].some((i) => $(i).value.trim()) ? '✓' : '');
   const n = readRevRows().length;
   set('revisions', n ? `(${n})` : '');
   { const names = session ? scanVars() : []; const left = names.filter((k) => !String(varsOf(session)[k] || '').trim()).length; set('vars', names.length ? (left ? `(${left})` : '✓') : ''); }
@@ -4392,7 +4408,7 @@ $('#docEffective').addEventListener('change', () => { const el = $('#docEffectiv
 $('#docReviewedToday').addEventListener('click', () => { setTimeout(updateReviewNote, 0); $('#docReviewed').value = new Date().toLocaleDateString('en-CA'); checkReviewed(); });
 $('#settingsDlg').addEventListener('close', () => { $('#tplMsg').textContent = ''; });
 // mic buttons on the longer guide-detail fields
-for (const id of ['docDesc', 'docScope', 'docSystem', 'docPrereq', 'docNotes', 'docRefs']) {
+for (const id of ['docDesc', 'docScope', 'docRoles', 'docSystem', 'docPrereq', 'docNotes', 'docRefs']) {
   const el = $('#' + id);
   const lab = el.closest('label');
   lab.classList.add('hasmic');

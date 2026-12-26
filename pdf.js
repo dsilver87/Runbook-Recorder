@@ -224,7 +224,7 @@ export function buildPdf(guide) {
   }
   if (guide.description && guide.description.trim()) {
     gap(4);
-    block('Description', { font: 'F2', size: 16 * K, color: HEAD });
+    block('Purpose', { font: 'F2', size: 16 * K, color: HEAD });
     gap(2);
     md(guide.description);
     gap(6);
@@ -234,6 +234,13 @@ export function buildPdf(guide) {
     block('Scope', { font: 'F2', size: 16 * K, color: HEAD });
     gap(2);
     md(guide.scope);
+    gap(6);
+  }
+  if (guide.roles && guide.roles.trim()) {
+    gap(4);
+    block('Roles and responsibilities', { font: 'F2', size: 16 * K, color: HEAD });
+    gap(2);
+    md(guide.roles);
     gap(6);
   }
   if (guide.prerequisites && guide.prerequisites.trim()) {
