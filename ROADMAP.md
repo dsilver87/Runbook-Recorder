@@ -32,7 +32,6 @@ Fixes, wording and doc corrections from the 1.2.0 testing pass. Add items below 
 - **Style editor, Content tab:** add quick presets above the placement list (all on the cover / all at the start of the guide / hide all). Keep the per-row dropdowns for fine-tuning.
 - **Export tabs:** merge ServiceNow/Loop and Copilot into one "Copy as text" tab with a format choice (tab bar goes from four to three).
 - **Markdown options:** show only the "Markdown for" preset by default. Move image style, callouts and front matter behind "Customise...".
-- **Watermark:** remove the per-guide override (`#expWm`, `wmMode`/`wmText`) and keep the watermark in the style only. Keep old guides working: ignore stored `wmMode`/`wmText` rather than erroring. Update t271, the guide, README and changelog.
 
 ### Style import: duplicate names
 - Importing a style whose name already exists adds a suffix: "Northwind SOP (2)", then "(3)" and so on, instead of a second copy with the same name.
