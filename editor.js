@@ -3692,7 +3692,8 @@ $('#mergeGo').addEventListener('click', async (e) => {
   setStatus(`Merged ${ids.length} recording${ids.length === 1 ? '' : 's'} into this guide.`);
 });
 // "Markdown for" sets the three target-specific options together; the choice is worked out from them, so it is never stored
-const MD_FOR = { any: { style: 'md', callouts: 'plain', front: false }, obsidian: { style: 'md', callouts: 'obsidian', front: true } };
+const MD_FOR = { any: { style: 'md', callouts: 'plain', front: false }, obsidian: { style: 'md', callouts: 'obsidian', front: true },
+  docs: { style: 'md', callouts: 'plain', front: true } };
 function mdForSync() {
   const cur = { style: $('#expStyle').value, callouts: $('#expCallout').value, front: $('#expFront').checked };
   const hit = Object.keys(MD_FOR).find((k) => Object.keys(cur).every((p) => MD_FOR[k][p] === cur[p]));
