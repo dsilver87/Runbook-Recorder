@@ -8,7 +8,7 @@ import { buildSnowHtml, buildPageHtml, buildWalkthroughHtml, snowFile } from './
 import { calloutOf, calloutKey, CALLOUTS } from './callouts.js';
 import { buildDocx } from './docx.js';
 import { flowSvg, FLOW_MAX_STEPS } from './flow.js';
-import { DEFAULT_THEME, cleanTheme, newThemeId, themeToFile, themeFromFile, MAX_LOGO_CHARS, INFO_KEYS, INFO_REV, THEME_KEYS, themeInfoValues, isPlain } from './gtheme.js';
+import { DEFAULT_THEME, cleanTheme, newThemeId, themeToFile, themeFromFile, MAX_LOGO_CHARS, INFO_KEYS, INFO_REV, expandTokens, THEME_KEYS, themeInfoValues, isPlain } from './gtheme.js';
 import { exportVideo, exportGif, pickVideoMime, introFrame, stepFrame, noteFrame, noteLineCount, needsNoteSlide, noteDur, STRIP_LINES, OWN_SLIDE_LINES } from './video.js';
 import { openPicker } from './colorpicker.js';
 import { micButton, setDictation, getDictation, dictationSupported } from './dictate.js';
@@ -2329,6 +2329,11 @@ $('#gtFile').addEventListener('change', async (e) => {
   } catch (err) { $('#gtMsg').textContent = err.message; }
 });
 // Title card look: the theme's accent colour and logo
+// The theme's cover subtitle when it has one, otherwise the system and the start of the description
+function videoSubtitle(d) {
+  const sub = expandTokens(curTheme().coverSubtitle, themeCtx()).trim();
+  return sub || [oneLine(d.system), oneLine(d.description).replace(/[*_`~]/g, '').slice(0, 140)].filter(Boolean).join('  -  ');
+}
 async function videoLook() {
   const t = curTheme();
   let logoImg = null;
@@ -2869,7 +2874,7 @@ $('#vidGo').addEventListener('click', async () => {
     const res = await (gif ? exportGif : exportVideo)({
       width: gif ? Number(vid.gifW) || 800 : undefined,
       look: await videoLook(),
-      title: session.name, subtitle: [oneLine(d.system), oneLine(d.description).replace(/[*_`~]/g, '').slice(0, 140)].filter(Boolean).join('  -  '),
+      title: session.name, subtitle: videoSubtitle(d),
       ...(gif ? {} : { width: Math.round(h720 * 16 / 9), height: h720 }), secondsPerStep: vid.secs, captions: vid.captions, intro: vid.intro, noteSlides: vid.notes !== false, noteSpeed: vid.noteSpd, withAudio: vid.audio,
       slides: exportSteps().map((s, i, all) => ({ n: i + 1, title: s.title, text: s.text, callout: calloutOf(s), audio: s.audio || null, getCanvas: () => videoCanvas(all, i) })),
       onProgress: (f, label) => { $('#vidProg').value = f; $('#vidMsg').textContent = `${gif ? 'Building' : 'Recording'} ${label}… ${Math.round(f * 100)}%${!gif && document.hidden ? ' (bring this tab to the front!)' : ''}`; },
@@ -2959,7 +2964,7 @@ async function frameFor(i) {
   if (expFrames.has(key)) return expFrames.get(key);
   const d = exDoc();
   const c = it.kind === 'intro'
-    ? introFrame(640, 360, session.name, [oneLine(d.system), oneLine(d.description).replace(/[*_`~]/g, '').slice(0, 140)].filter(Boolean).join('  -  '), await videoLook())
+    ? introFrame(640, 360, session.name, videoSubtitle(d), await videoLook())
     : it.kind === 'note' ? noteFrame(640, 360, it.slide)
     : await stepFrame(640, 360, it.slide, mode);
   expFrames.set(key, c);
