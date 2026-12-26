@@ -2873,7 +2873,7 @@ $('#snowCopy').addEventListener('click', async () => {
       'text/html': new Blob([frag], { type: 'text/html' }),
       'text/plain': new Blob([plain], { type: 'text/plain' }),
     })]);
-    $('#snowMsg').textContent = `Copied (${Math.round(frag.length / 1024).toLocaleString()} KB). Paste into the Knowledge article body.`;
+    $('#snowMsg').textContent = `Copied (${Math.round(frag.length / 1024).toLocaleString()} KB). Paste into the knowledge article body.`;
   } catch (e) {
     $('#snowMsg').textContent = `Could not copy: ${e.message}. Use the .html download instead.`;
   } finally { btn.disabled = false; }
