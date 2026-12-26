@@ -4764,3 +4764,5 @@ function openTour() {
 }
 { let seen = '1'; try { seen = localStorage.getItem('rrTour'); } catch (e) { /* storage unavailable */ }
   if (!seen) setTimeout(() => { if (session && !document.querySelector('dialog[open]')) openTour(); }, 1800); }
+
+$('#gtToCover').addEventListener('click', (e) => { e.preventDefault(); $('#gtTabs [data-t=cover]').click(); });
