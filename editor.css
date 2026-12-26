@@ -914,3 +914,6 @@ input:disabled, select:disabled, textarea:disabled { opacity: .7; }
 .exp-grp.first { margin-top: 4px; }
 #tourDlg { position: fixed; inset: auto 18px 76px auto; margin: 0; z-index: 30; box-shadow: 0 8px 28px rgba(0,0,0,.28); }
 #tourDlg { height: auto; width: min(380px, 90vw); }
+.exp-foot .ddmenu button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; white-space: normal; }
+.exp-foot .ddmenu button small { display: block; font-size: var(--fs-sm); line-height: 1.35; color: var(--muted); font-weight: 400; }
+.exp-foot .ddmenu.up { min-width: 300px; max-width: min(360px, 90vw); }
