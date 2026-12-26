@@ -180,13 +180,13 @@
     <h3>Document styles</h3>
     <p class="hint">A style sets the fonts, colours, header, footer, logo and cover page of exported guides. Your guide text is never changed.</p>
     <div class="gt-pick">
-      <select id="gtList" aria-label="Theme to edit"></select>
+      <select id="gtList" aria-label="Style to edit"></select>
       <button type="button" id="gtNew">New</button><button type="button" id="gtDup">Duplicate</button><span class="dd" id="gtMoreDd"><button type="button" id="gtMore" aria-haspopup="true" aria-expanded="false">More &#9662;</button><div class="ddmenu" id="gtMoreMenu" hidden><button type="button" id="gtImport">Import</button><button type="button" id="gtExport">Export</button><button type="button" id="gtDel" class="gt-del">Delete</button></div></span>
     </div>
     <p id="gtLock" class="hint gt-lock">The Default style can't be changed. Duplicate it to edit.</p>
     <label class="fld gt-name"><span class="gt-l">Name</span><input id="gtName" type="text" maxlength="40"></label>
-    <div class="rtabs gt-tabs" id="gtTabs" role="tablist" aria-label="Theme sections"><button type="button" role="tab" data-t="style" class="a" aria-selected="true">Style</button><button type="button" role="tab" data-t="hf" aria-selected="false">Header &amp; footer</button><button type="button" role="tab" data-t="page" aria-selected="false">Page</button><button type="button" role="tab" data-t="info" aria-selected="false">Content</button><button type="button" role="tab" data-t="cover" aria-selected="false">Cover page</button></div>
-    <div id="gtForm" class="gt-form" tabindex="0" role="region" aria-label="Theme settings">
+    <div class="rtabs gt-tabs" id="gtTabs" role="tablist" aria-label="Style sections"><button type="button" role="tab" data-t="style" class="a" aria-selected="true">Style</button><button type="button" role="tab" data-t="hf" aria-selected="false">Header &amp; footer</button><button type="button" role="tab" data-t="page" aria-selected="false">Page</button><button type="button" role="tab" data-t="info" aria-selected="false">Content</button><button type="button" role="tab" data-t="cover" aria-selected="false">Cover page</button></div>
+    <div id="gtForm" class="gt-form" tabindex="0" role="region" aria-label="Style settings">
       <div class="gt-pane" data-p="style">
         <div class="fld"><span class="gt-l">Font</span><div class="segmented wide" id="gtFont" role="group" aria-label="Font"><button type="button" data-k="sans">Sans-serif</button><button type="button" data-k="serif">Serif</button><button type="button" data-k="mono">Monospace</button></div></div>
         <span class="hint gt-sub">PDF uses the standard PDF fonts. Word and web pages use the matching font on the reader's computer.</span>
@@ -253,7 +253,7 @@
     <p id="gtMsg" class="hint"></p>
     <div class="dlgbtns"><input id="gtFile" type="file" accept=".json,application/json" hidden><span class="grow"></span><button type="button" id="gtCancel">Cancel</button><button type="button" id="gtSave" class="primary">Save</button></div>
     </div>
-    <div class="gt-live"><span class="gt-l">Preview</span><iframe id="gtLive" sandbox title="Theme preview"></iframe><p class="hint" id="gtLiveHint">Shows the cover and the first steps of the open guide as a web page. The PDF and Word file follow the same style.</p></div>
+    <div class="gt-live"><span class="gt-l">Preview</span><iframe id="gtLive" sandbox title="Style preview"></iframe><p class="hint" id="gtLiveHint">Shows the cover and the first steps of the open guide as a web page. The PDF and Word file follow the same style.</p></div>
   </dialog>
   <dialog id="docxDlg">
     <h3>Export to Word</h3>
@@ -578,7 +578,7 @@
       <b id="libSelN"></b>
       <button type="button" id="libStar">Star</button><button type="button" id="libUnstar">Unstar</button>
       <select id="libField" aria-label="Field to set"><option value="folder">Move to folder</option><option value="system">Set system</option><option value="owner">Set owner</option><option value="addtag">Add tag</option><option value="reviewEvery">Review every (months)</option><option value="reviewed">Mark reviewed on</option><option value="theme">Set style</option></select>
-      <input id="libVal" type="text" placeholder="Value" aria-label="Value"><select id="libThemeVal" aria-label="Theme" hidden></select><select id="libFolderVal" aria-label="Folder" hidden></select>
+      <input id="libVal" type="text" placeholder="Value" aria-label="Value"><select id="libThemeVal" aria-label="Style" hidden></select><select id="libFolderVal" aria-label="Folder" hidden></select>
       <button type="button" id="libApply">Apply</button>
       <span class="spacer"></span>
       <button type="button" id="libExport" class="primary">Export…</button>
