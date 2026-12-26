@@ -277,7 +277,7 @@ const oneLineSimple = (t) => String(t || '').replace(/\s+/g, ' ').trim();
 
 // ---------- markdown ----------
 // Export options (global): image link style, image folder, file-name prefix, YAML front matter.
-let exp = { linkStyle: 'md', imageDir: 'images', prefix: false, frontmatter: false, flow: false, maxWidth: 0, border: false, shadow: false, pdf: false, callouts: 'obsidian', noUrls: false };
+let exp = { linkStyle: 'md', imageDir: 'images', prefix: false, frontmatter: true, flow: false, maxWidth: 0, border: false, shadow: false, pdf: false, callouts: 'obsidian', noUrls: false };
 const safeDir = (v) => String(v || '').trim().replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '');
 const imgFile = (i) => `${exp.prefix ? (slug(session.name) || 'guide') + '-' : ''}step-${pad(i + 1)}.png`;
 const imgPath = (i) => { const d = safeDir(exp.imageDir); return (d ? d + '/' : '') + imgFile(i); };
@@ -317,11 +317,12 @@ function buildMarkdown(sess, list) {
   if (d.scope && d.scope.trim()) out.push('## Scope', '', d.scope.trim(), '');
   if (d.roles && d.roles.trim()) out.push('## Roles and responsibilities', '', d.roles.trim(), '');
   if (d.prerequisites && d.prerequisites.trim()) out.push('## Prerequisites', '', d.prerequisites.trim(), '');
-  const hasSec = list.some((s) => sectionOf(s));
+  if (list.length) out.push('## Steps', '');
+  let inSec = false; // steps before the first section heading sit directly under Steps
   list.forEach((s, i) => {
     const t = oneLine(s.title);
-    if (sectionOf(s)) out.push(`## ${sectionOf(s)}`, '');
-    out.push(`${hasSec ? '###' : '##'} Step ${i + 1}${t ? `: ${t}` : ''}${minsOf(s) ? ` (${minsOf(s)} min)` : ''}`, '');
+    if (sectionOf(s)) { out.push(`### ${sectionOf(s)}`, ''); inSec = true; }
+    out.push(`${inSec ? '####' : '###'} Step ${i + 1}${t ? `: ${t}` : ''}${minsOf(s) ? ` (${minsOf(s)} min)` : ''}`, '');
     if (s.text.trim()) out.push(s.text.trim(), '');
     const co = calloutOf(s);
     if (co) {
