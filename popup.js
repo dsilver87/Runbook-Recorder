@@ -95,11 +95,3 @@ $('#shortcuts').onclick = () => {
   chrome.tabs.create({ url: `${scheme}://extensions/shortcuts` });
   window.close();
 };
-
-// shortcut to the guide worked on most recently
-import('./db.js').then(async (db) => {
-  const list = (await db.listSessions()).filter((s) => !s.trashed).sort((a, b) => (b.created || 0) - (a.created || 0));
-  if (!list.length) return;
-  const b = $('#recent'); b.hidden = false; b.textContent = `Continue: ${String(list[0].name || 'Untitled guide').slice(0, 28)}`;
-  b.onclick = async () => { await ask({ type: 'open-editor', id: list[0].id }); window.close(); };
-}).catch(() => {});
