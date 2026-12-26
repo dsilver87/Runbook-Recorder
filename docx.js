@@ -145,35 +145,27 @@ export function buildDocx(o) {
     if (L.note) b.push(P(run(L.note, { color: SECC, size: 20 }), `w:before="${th.coverPos === 'bottom' ? 1600 : 4200}" w:after="0"`));
     b.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
   } else b.push(para(run(o.title || 'Guide'), { style: 'Title' }));
-  const hasSec0 = o.steps.some((s) => s.section);
   let bmN = 0;
   const bm = (inner) => { const n = ++bmN; return `<w:bookmarkStart w:id="${n}" w:name="_toc${n}"/>${inner}<w:bookmarkEnd w:id="${n}"/>`; };
-  if (th.toc && o.steps.length) {
-    b.push(para(run('Contents'), { style: 'Heading1' }));
-    let k = 0;
-    o.steps.forEach((s, i) => {
-      const t = String(s.title || '').replace(/\s+/g, ' ').trim();
-      const ent = (label, lvl) => b.push(para(`<w:hyperlink w:anchor="_toc${++k}" w:history="1">${run(label, { bold: lvl === 0 && hasSec0 })}</w:hyperlink>`, { spacing: 'w:before="0" w:after="40"', ind: lvl ? 'w:left="360"' : '' }));
-      if (s.section) ent(s.section, 0);
-      ent(`Step ${i + 1}${t ? ': ' + t : ''}`, s.section ? 1 : 0);
-    });
-    if (th.coverOn) b.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
-  }
+  // the contents list is built after the body, so it follows the headings in the order they appear
+  const tocItems = [];
+  const tocAt = th.toc && o.steps.length ? b.length : -1;
+  const tb = (label, lvl, bold, inner) => { if (tocAt < 0) return inner; tocItems.push([label, lvl, bold]); return bm(inner); };
   const infoBlock = (list) => {
   const det = (list || []).filter(([, v]) => v && String(v).trim());
   if (det.length && th.details === 'table') {
-    b.push(para(run('Document information'), { style: 'Heading1' }));
+    b.push(para(tb('Document information', 0, true, run('Document information')), { style: 'Heading1' }));
     infoTbl(det);
     b.push(para('', { spacing: 'w:before="0" w:after="60"' }));
   } else if (det.length) {
-    b.push(para(run('Document information'), { style: 'Heading1' }));
+    b.push(para(tb('Document information', 0, true, run('Document information')), { style: 'Heading1' }));
     det.forEach(([k, v]) => b.push(para(run(`${k}: `, { bold: true }) + run(v), { spacing: 'w:before="0" w:after="20"' })));
   }
   };
   infoBlock(o.details);
   const revBlock = (revs) => {
   if (revs.length) {
-    b.push(para(run('Revision history'), { style: 'Heading1' }));
+    b.push(para(tb('Revision history', 0, true, run('Revision history')), { style: 'Heading1' }));
     const W = [1100, 1500, 2000, (th.pageSize === 'letter' ? 9972 : 9638) - 4600];
     const rc = (w, t, head) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${head ? '<w:shd w:val="clear" w:color="auto" w:fill="F6F7FB"/>' : ''}</w:tcPr><w:p><w:pPr><w:spacing w:before="40" w:after="40"/></w:pPr>${run(t, { bold: !!head })}</w:p></w:tc>`;
     const rr = (cells, head) => `<w:tr><w:trPr><w:cantSplit/>${head ? '<w:tblHeader/>' : ''}</w:trPr>${cells.map((c, k) => rc(W[k], c, head)).join('')}</w:tr>`;
@@ -182,21 +174,21 @@ export function buildDocx(o) {
   }
   };
   revBlock(o.revisions || []);
-  if (o.flow) { b.push(para(run('Flow diagram'), { style: 'Heading1' })); b.push(image(o.flow, 'Flow diagram')); }
-  if (o.description && o.description.trim()) { b.push(para(run('Purpose'), { style: 'Heading1' })); b.push(md(o.description)); }
-  if (o.scope && o.scope.trim()) { b.push(para(run('Scope'), { style: 'Heading1' })); b.push(md(o.scope)); }
-  if (o.roles && o.roles.trim()) { b.push(para(run('Roles and responsibilities'), { style: 'Heading1' })); b.push(md(o.roles)); }
-  if (o.prerequisites && o.prerequisites.trim()) { b.push(para(run('Prerequisites'), { style: 'Heading1' })); b.push(md(o.prerequisites)); }
-  b.push(para(run('Steps'), { style: 'Heading1' }));
+  if (o.flow) { b.push(para(tb('Flow diagram', 0, true, run('Flow diagram')), { style: 'Heading1' })); b.push(image(o.flow, 'Flow diagram')); }
+  if (o.description && o.description.trim()) { b.push(para(tb('Purpose', 0, true, run('Purpose')), { style: 'Heading1' })); b.push(md(o.description)); }
+  if (o.scope && o.scope.trim()) { b.push(para(tb('Scope', 0, true, run('Scope')), { style: 'Heading1' })); b.push(md(o.scope)); }
+  if (o.roles && o.roles.trim()) { b.push(para(tb('Roles and responsibilities', 0, true, run('Roles and responsibilities')), { style: 'Heading1' })); b.push(md(o.roles)); }
+  if (o.prerequisites && o.prerequisites.trim()) { b.push(para(tb('Prerequisites', 0, true, run('Prerequisites')), { style: 'Heading1' })); b.push(md(o.prerequisites)); }
+  b.push(para(tb('Steps', 0, true, run('Steps')), { style: 'Heading1' }));
   const hasSec = o.steps.some((s) => s.section);
   const hasDec = o.steps.some((s) => s.decision && s.decision.to);
   o.steps.forEach((s, i) => {
     const t = String(s.title || '').replace(/\s+/g, ' ').trim();
-    if (s.section) b.push(para(th.toc ? bm(run(s.section)) : run(s.section), { style: 'Heading2' }));
+    if (s.section) b.push(para(tb(s.section, 1, true, run(s.section)), { style: 'Heading2' }));
     let hd = run(`Step ${i + 1}${t ? ': ' + t : ''}`);
     if (s.mins) hd += run(`  (${s.mins} min)`, { color: '666666', size: 20 });
     if (hasDec) hd = `<w:bookmarkStart w:id="${1000 + i}" w:name="_step${i + 1}"/>${hd}<w:bookmarkEnd w:id="${1000 + i}"/>`;
-    b.push(para(th.toc ? bm(hd) : hd, { style: hasSec ? 'Heading3' : 'Heading2' }));
+    b.push(para(tb(`Step ${i + 1}${t ? ': ' + t : ''}`, 1, false, hd), { style: hasSec ? 'Heading3' : 'Heading2' }));
     if (s.text && s.text.trim()) {
       let x = md(s.text);
       // keep the step text on the same page as its screenshot (Word: keep with next); keepNext follows pStyle in the schema order
@@ -211,10 +203,15 @@ export function buildDocx(o) {
     if (s.image) b.push(image(s.image, `Step ${i + 1}`));
     if (s.url) b.push(para(run(`Page: ${s.url}`, { italic: true, color: '666666', size: 18 })));
   });
-  if (o.notes && o.notes.trim()) { b.push(para(run('Notes'), { style: 'Heading1' })); b.push(md(o.notes)); }
-  if (o.references && o.references.trim()) { b.push(para(run('References'), { style: 'Heading1' })); b.push(md(o.references)); }
+  if (o.notes && o.notes.trim()) { b.push(para(tb('Notes', 0, true, run('Notes')), { style: 'Heading1' })); b.push(md(o.notes)); }
+  if (o.references && o.references.trim()) { b.push(para(tb('References', 0, true, run('References')), { style: 'Heading1' })); b.push(md(o.references)); }
   infoBlock(o.detailsEnd);
   revBlock(o.revisionsEnd || []);
+  if (tocAt >= 0) {
+    const toc = [para(run('Contents'), { style: 'Heading1' }), ...tocItems.map(([label, lvl, bold], k) => para(`<w:hyperlink w:anchor="_toc${k + 1}" w:history="1">${run(label, { bold })}</w:hyperlink>`, { spacing: 'w:before="0" w:after="40"', ind: lvl ? 'w:left="360"' : '' }))];
+    if (th.coverOn) toc.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
+    b.splice(tocAt, 0, ...toc);
+  }
   // header and footer parts: three slots (left, centre, right) with page-number fields
   const PGW = th.pageSize === 'letter' ? 12240 : 11906, PGH = th.pageSize === 'letter' ? 15840 : 16838, TW = PGW - 2268;
   const hasHead = !!(th.watermark || th.header.l || th.header.c || th.header.r || (logoOk && th.logoPos !== 'none'));

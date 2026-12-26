@@ -150,7 +150,13 @@ export function buildPdf(guide) {
   }
   // contents list: space is reserved now, filled in once every heading has a page number
   const marks = [], tocSegs = [];
-  const nEntries = guide.steps.length + guide.steps.filter((s) => s.section).length;
+  const hasTxt = (v) => !!(v && String(v).trim());
+  const nInfo = (l) => ((l || []).some(([, v]) => v) ? 1 : 0);
+  const nEntries = guide.steps.length + guide.steps.filter((s) => s.section).length + (guide.steps.length ? 1 : 0)
+    + nInfo(guide.details) + nInfo(guide.detailsEnd) + ((guide.revisions || []).length ? 1 : 0) + ((guide.revisionsEnd || []).length ? 1 : 0) + (guide.flow ? 1 : 0)
+    + ['description', 'scope', 'roles', 'prerequisites', 'notes', 'references'].filter((k) => hasTxt(guide[k])).length;
+  // a contents entry for a heading about to be drawn: starts a new page first if the heading would be stranded
+  const tocMark = (label) => { if (!th.toc) return; if (room() < 80) newPage(); marks.push({ label, level: 0, bold: true, page }); };
   if (th.toc && nEntries) {
     gap(4); block('Contents', { font: 'F2', size: 16 * K, color: HEAD }); gap(4);
     let left = nEntries;
@@ -164,7 +170,7 @@ export function buildPdf(guide) {
   }
   const revs = guide.revisions || [];
   const revTable = (revs) => {
-    gap(4); block('Revision history', { font: 'F2', size: 16 * K, color: HEAD }); gap(2);
+    tocMark('Revision history'); gap(4); block('Revision history', { font: 'F2', size: 16 * K, color: HEAD }); gap(2);
     const cw = [60, 70, 100, CW - 230 - 8];
     const hdr = ['Version', 'Date', 'Author', 'Change'];
     const drawRow = (cells, head) => {
@@ -197,6 +203,7 @@ export function buildPdf(guide) {
     const info = (list || []).filter(([, v]) => v);
     if (!info.length) return;
     {
+    tocMark('Document information');
     gap(4);
     block('Document information', { font: 'F2', size: 16 * K, color: HEAD });
     gap(2);
@@ -214,6 +221,7 @@ export function buildPdf(guide) {
     const k = Math.min(0.85, CW / fl.cw, (full - 40) / fl.ch);
     const iw = fl.cw * k, ih = fl.ch * k;
     gap(4); if (room() < ih + 40) newPage();
+    tocMark('Flow diagram');
     block('Flow diagram', { font: 'F2', size: 16 * K, color: HEAD }); gap(4);
     let idx = images.indexOf(fl);
     if (idx < 0) { images.push(fl); idx = images.length - 1; }
@@ -223,6 +231,7 @@ export function buildPdf(guide) {
     y += ih + 10;
   }
   if (guide.description && guide.description.trim()) {
+    tocMark('Purpose');
     gap(4);
     block('Purpose', { font: 'F2', size: 16 * K, color: HEAD });
     gap(2);
@@ -230,6 +239,7 @@ export function buildPdf(guide) {
     gap(6);
   }
   if (guide.scope && guide.scope.trim()) {
+    tocMark('Scope');
     gap(4);
     block('Scope', { font: 'F2', size: 16 * K, color: HEAD });
     gap(2);
@@ -237,6 +247,7 @@ export function buildPdf(guide) {
     gap(6);
   }
   if (guide.roles && guide.roles.trim()) {
+    tocMark('Roles and responsibilities');
     gap(4);
     block('Roles and responsibilities', { font: 'F2', size: 16 * K, color: HEAD });
     gap(2);
@@ -244,6 +255,7 @@ export function buildPdf(guide) {
     gap(6);
   }
   if (guide.prerequisites && guide.prerequisites.trim()) {
+    tocMark('Prerequisites');
     gap(4);
     block('Prerequisites', { font: 'F2', size: 16 * K, color: HEAD });
     gap(2);
@@ -270,10 +282,10 @@ export function buildPdf(guide) {
     const coH = co ? 8 + 13 + coLines.length * 13.8 + 4 : 0;
     const need = 34 + est + coH + ih + (i === 0 ? 40 : 0); // the first step carries the Steps heading
     if (room() < Math.min(need, full) && (need <= full || room() < 90)) newPage();
-    if (i === 0) { gap(4); block('Steps', { font: 'F2', size: 16 * K, color: HEAD }); gap(2); }
-    if (s.section) { if (room() < 70) newPage(); marks.push({ label: s.section, level: 0, page }); gap(10); block(s.section, { font: 'F2', size: 16 * K, color: HEAD }); gap(2); }
+    if (i === 0) { tocMark('Steps'); gap(4); block('Steps', { font: 'F2', size: 16 * K, color: HEAD }); gap(2); }
+    if (s.section) { if (room() < 70) newPage(); marks.push({ label: s.section, level: 1, bold: true, page }); gap(10); block(s.section, { font: 'F2', size: 16 * K, color: HEAD }); gap(2); }
     if (th.toc && room() < 40) newPage();
-    marks.push({ label: `Step ${i + 1}${t ? ': ' + t : ''}`, level: s.section ? 1 : 0, page });
+    marks.push({ label: `Step ${i + 1}${t ? ': ' + t : ''}`, level: 1, bold: false, page });
     gap(8);
     block(`Step ${i + 1}${t ? ': ' + t : ''}${s.mins ? `  (${s.mins} min)` : ''}`, { font: 'F2', size: (s.section ? 12.5 : 14) * K, color: HEAD });
     gap(3);
@@ -303,6 +315,7 @@ export function buildPdf(guide) {
   });
 
   if (guide.notes && guide.notes.trim()) {
+    tocMark('Notes');
     if (room() < 60) newPage();
     gap(6);
     block('Notes', { font: 'F2', size: 16 * K, color: HEAD });
@@ -310,6 +323,7 @@ export function buildPdf(guide) {
     md(guide.notes);
   }
   if (guide.references && guide.references.trim()) {
+    tocMark('References');
     if (room() < 60) newPage();
     gap(6);
     block('References', { font: 'F2', size: 16 * K, color: HEAD });
@@ -325,7 +339,7 @@ export function buildPdf(guide) {
     for (const seg of tocSegs) {
       for (let k = 0; k < seg.n && mi < marks.length; k++, mi++) {
         const mk = marks[mi], ind = mk.level * 14, num_ = String(pages.indexOf(mk.page) + 1);
-        const font = mk.level === 0 && guide.steps.some((s) => s.section) ? 'F2' : 'F1';
+        const font = mk.bold ? 'F2' : 'F1';
         let lab = mk.label;
         while (lab.length > 4 && measure(lab, font, 10.5) > CW - ind - 40) lab = lab.slice(0, -2);
         if (lab !== mk.label) lab = lab.trimEnd() + '...';

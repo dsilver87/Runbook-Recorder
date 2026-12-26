@@ -49,7 +49,7 @@ function calloutHtml(c, mode) {
 function render(o, mode) {
   const out = [];
   // article editors strip <style>, so a heading colour has to be written on each heading
-  const toc = mode === 'page' && o.theme && o.theme.toc && o.steps.length;
+  const tcAdd = (label, cls) => (o._tc ? o._tc.add(label, cls) : ''); // contents-list entry plus the id it links to
   const th = mode === 'paste' && o.theme ? o.theme : null;
   const hc = th && th.headingColor ? ` style="color:${th.headingColor};"` : '';
   // article editors keep inline styles, so the accent line under headings and the details table are written inline too
@@ -62,33 +62,21 @@ function render(o, mode) {
     if (th && th.logo) out.push(`<p><img src="${th.logo}" alt="" style="height:48px;width:auto;border:0;"></p>`);
     out.push(`<h1${hc}>${esc(o.title)}</h1>`);
   }
-  if (toc) {
-    let k = 0;
-    const items = [];
-    o.steps.forEach((s, i) => {
-      const t = String(s.title || '').replace(/\s+/g, ' ').trim();
-      if (s.section) items.push(`<li class="l0"><a href="#toc${++k}">${esc(s.section)}</a></li>`);
-      items.push(`<li class="${s.section ? 'l1' : 'l0'}"><a href="#toc${++k}">Step ${i + 1}${t ? ': ' + esc(t) : ''}</a></li>`);
-    });
-    out.push(`<nav class="toc"><h2>Contents</h2><ul>${items.join('')}</ul></nav>`);
-  }
-  let tk = 0;
-  const tid = () => (toc ? ` id="toc${++tk}"` : '');
   const det = (o.details || []).filter(([, v]) => v && String(v).trim());
   if (det.length) out.push(`<h2${h2s}>Document information</h2>`, mode === 'paste' ? infoHtml(det) : '<p>' + det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
-  if (o.description && o.description.trim()) out.push(`<h2${h2s}>Purpose</h2>`, mdToHtml(o.description));
-  if (o.scope && o.scope.trim()) out.push(`<h2${h2s}>Scope</h2>`, mdToHtml(o.scope));
-  if (o.roles && o.roles.trim()) out.push(`<h2${h2s}>Roles and responsibilities</h2>`, mdToHtml(o.roles));
-  if (o.prerequisites && o.prerequisites.trim()) out.push(`<h2${h2s}>Prerequisites</h2>`, mdToHtml(o.prerequisites));
-  out.push(mode === 'page' ? '<h2 class="rule">Steps</h2>' : `<h2${h2s}>Steps</h2>`);
+  if (o.description && o.description.trim()) out.push(`<h2${h2s}${tcAdd('Purpose', 'l0')}>Purpose</h2>`, mdToHtml(o.description));
+  if (o.scope && o.scope.trim()) out.push(`<h2${h2s}${tcAdd('Scope', 'l0')}>Scope</h2>`, mdToHtml(o.scope));
+  if (o.roles && o.roles.trim()) out.push(`<h2${h2s}${tcAdd('Roles and responsibilities', 'l0')}>Roles and responsibilities</h2>`, mdToHtml(o.roles));
+  if (o.prerequisites && o.prerequisites.trim()) out.push(`<h2${h2s}${tcAdd('Prerequisites', 'l0')}>Prerequisites</h2>`, mdToHtml(o.prerequisites));
+  out.push(mode === 'page' ? `<h2 class="rule"${tcAdd('Steps', 'l0')}>Steps</h2>` : `<h2${h2s}>Steps</h2>`);
   const hasSec = o.steps.some((s) => s.section);
   const hasDec = o.steps.some((s) => s.decision && s.decision.to);
   o.steps.forEach((s, i) => {
     const t = String(s.title || '').replace(/\s+/g, ' ').trim();
-    if (s.section) out.push(`<h3${hc}${tid()}>${esc(s.section)}</h3>`);
+    if (s.section) out.push(`<h3${hc}${tcAdd(s.section, 'l1 b')}>${esc(s.section)}</h3>`);
     const sid = hasDec && mode === 'page' ? ` id="step${i + 1}"` : '';
     const tm = s.mins ? ` <small class="mins">(${s.mins} min)</small>` : '';
-    out.push(`<h${hasSec ? 4 : 3}${hc}${tid()}${sid}>Step ${i + 1}${t ? ': ' + esc(t) : ''}${tm}</h${hasSec ? 4 : 3}>`);
+    out.push(`<h${hasSec ? 4 : 3}${hc}${tcAdd(`Step ${i + 1}${t ? ': ' + t : ''}`, 'l1')}${sid}>Step ${i + 1}${t ? ': ' + esc(t) : ''}${tm}</h${hasSec ? 4 : 3}>`);
     if (o.runMode && mode === 'page') out.push(`<p class="run"><label><input type="checkbox" data-run="${i}"> Done</label></p>`);
     if (s.text && s.text.trim()) out.push(mdToHtml(s.text));
     if (s.decision) {
@@ -102,8 +90,8 @@ function render(o, mode) {
     }
     if (s.url) out.push(`<p><em>Page: ${esc(s.url)}</em></p>`);
   });
-  if (o.notes && o.notes.trim()) out.push(mode === 'page' ? '<h2 class="rule">Notes</h2>' : `<h2${h2s}>Notes</h2>`, mdToHtml(o.notes));
-  if (o.references && o.references.trim()) out.push(mode === 'page' ? '<h2 class="rule">References</h2>' : `<h2${h2s}>References</h2>`, mdToHtml(o.references));
+  if (o.notes && o.notes.trim()) out.push(mode === 'page' ? `<h2 class="rule"${tcAdd('Notes', 'l0')}>Notes</h2>` : `<h2${h2s}>Notes</h2>`, mdToHtml(o.notes));
+  if (o.references && o.references.trim()) out.push(mode === 'page' ? `<h2 class="rule"${tcAdd('References', 'l0')}>References</h2>` : `<h2${h2s}>References</h2>`, mdToHtml(o.references));
   const detEnd = (o.detailsEnd || []).filter(([, v]) => v && String(v).trim());
   if (detEnd.length) out.push(`<h2${h2s}>Document information</h2>`, mode === 'paste' ? infoHtml(detEnd) : '<p>' + detEnd.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
   return out.join('\n');
@@ -148,24 +136,27 @@ table.rev{border-collapse:collapse;width:100%;font-size:14px}table.rev td,table.
 // One self-contained page (CSS and screenshots embedded) to open in any browser or share as a file.
 export function buildPageHtml(o) {
   const dm = o.theme && o.theme.details;
+  const tc = o.theme && o.theme.toc && o.steps.length ? { items: [], n: 0, add(label, cls) { const id = ++this.n; this.items.push(`<li class="${cls}"><a href="#toc${id}">${esc(label)}</a></li>`); return ` id="toc${id}"`; } } : null;
+  const mk = (label) => (tc ? tc.add(label, 'l0') : '');
   const infoOf = (list) => {
     const det = (list || []).filter(([, v]) => v && String(v).trim());
-    return !det.length ? '' : dm === 'table' ? `<h2>Document information</h2><table class="info">${det.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : `<h2>Document information</h2><p class="meta">${det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>')}</p>`;
+    return !det.length ? '' : dm === 'table' ? `<h2${mk('Document information')}>Document information</h2><table class="info">${det.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : `<h2${mk('Document information')}>Document information</h2><p class="meta">${det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>')}</p>`;
   };
   const revOf = (list) => {
     const rv = (list || []).filter((r) => r.some(Boolean));
-    return rv.length ? `<h2>Revision history</h2><table class="rev"><tr><th>Version</th><th>Date</th><th>Author</th><th>Change</th></tr>${rv.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>` : '';
+    return rv.length ? `<h2${mk('Revision history')}>Revision history</h2><table class="rev"><tr><th>Version</th><th>Date</th><th>Author</th><th>Change</th></tr>${rv.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>` : '';
   };
   const meta = infoOf(o.details);
   const revHtml = revOf(o.revisions);
-  const endHtml = infoOf(o.detailsEnd) + revOf(o.revisionsEnd);
-  const flowHtml = o.flow ? `<h2>Flow diagram</h2><div class="flow">${o.flow.svg}</div>` : '';
-  const body = render({ ...o, includeTitle: false, details: [], detailsEnd: [] }, 'page');
+  const flowHtml = o.flow ? `<h2${mk('Flow diagram')}>Flow diagram</h2><div class="flow">${o.flow.svg}</div>` : '';
+  const body = render({ ...o, includeTitle: false, details: [], detailsEnd: [], _tc: tc }, 'page');
+  const endHtml = infoOf(o.detailsEnd) + revOf(o.revisionsEnd); // after the body, so contents entries stay in page order
+  const nav = tc ? `<nav class="toc"><h2>Contents</h2><ul>${tc.items.join('')}</ul></nav>` : '';
   const th = themeHtml(o.theme, o.themeCtx || { title: o.title }, esc);
   const title = th.cover ? '' : `<h1>${esc(o.title)}</h1>`;
   const runBar = o.runMode ? '<div class="runbar" id="runbar"><b id="runTxt"></b><span class="rbar"><i id="runFill"></i></span><button type="button" id="runReset">Reset</button></div>' : '';
   const runJs = o.runMode ? `<script>(function(){var K='rr-run:'+${JSON.stringify(o.title || 'guide').replace(/</g, '\\u003c')};var boxes=[].slice.call(document.querySelectorAll('input[data-run]'));var st={};try{st=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}function paint(){var n=0;boxes.forEach(function(b){var on=!!st[b.dataset.run];b.checked=on;if(on)n++;var h=b.closest('p').nextElementSibling;var el=b.closest('p').previousElementSibling;if(el)el.classList.toggle('is-done',on)});document.getElementById('runTxt').textContent=n+' of '+boxes.length+' done';document.getElementById('runFill').style.width=(boxes.length?100*n/boxes.length:0)+'%'}function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}boxes.forEach(function(b){b.addEventListener('change',function(){st[b.dataset.run]=b.checked;save();paint()})});document.getElementById('runReset').addEventListener('click',function(){st={};save();paint()});paint()})();</script>` : '';
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.title)}</title><style>${PAGE_CSS}${themeCss(o.theme)}</style></head>\n<body><main>\n${th.head}${th.cover}${title}\n${runBar}${meta}${revHtml}${flowHtml}\n${body}${endHtml}\n</main>${runJs}</body></html>\n`;
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.title)}</title><style>${PAGE_CSS}${themeCss(o.theme)}</style></head>\n<body><main>\n${th.head}${th.cover}${title}\n${runBar}${nav}${meta}${revHtml}${flowHtml}\n${body}${endHtml}\n</main>${runJs}</body></html>\n`;
 }
 
 // Interactive walkthrough: one self-contained page that shows one step at a time (Next / Back, arrow keys,
