@@ -162,7 +162,7 @@ export function buildPdf(guide) {
     if (th.coverOn) newPage();
   }
   const revs = guide.revisions || [];
-  const revTable = () => {
+  const revTable = (revs) => {
     gap(4); block('Revision history', { font: 'F2', size: 13 * K, color: HEAD }); gap(2);
     const cw = [60, 70, 100, CW - 230 - 8];
     const hdr = ['Version', 'Date', 'Author', 'Change'];
@@ -180,8 +180,10 @@ export function buildPdf(guide) {
     for (const r of revs) drawRow(r, false);
     gap(8);
   };
-  const info = (guide.details || []).filter(([, v]) => v);
-  if (info.length && th.details !== 'hidden') {
+  const infoBlock = (list) => {
+    const info = (list || []).filter(([, v]) => v);
+    if (!info.length) return;
+    {
     gap(4);
     block('Document information', { font: 'F2', size: 13 * K, color: HEAD });
     gap(2);
@@ -200,7 +202,9 @@ export function buildPdf(guide) {
     } else for (const [k, v] of info) block(`${k}: ${v}`, { size: 10.5, color: GREY });
     gap(6);
   }
-  if (revs.length && th.details !== 'hidden') revTable();
+  };
+  infoBlock(guide.details);
+  if (revs.length) revTable(revs);
   if (guide.flow) {
     const fl = guide.flow, full = PH - M - 22 - M;
     const k = Math.min(0.85, CW / fl.cw, (full - 40) / fl.ch);
@@ -286,6 +290,8 @@ export function buildPdf(guide) {
     gap(2);
     md(guide.notes);
   }
+  infoBlock(guide.detailsEnd);
+  if ((guide.revisionsEnd || []).length) revTable(guide.revisionsEnd);
 
   // fill the contents list now that every heading has a page
   {

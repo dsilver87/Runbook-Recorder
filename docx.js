@@ -153,19 +153,22 @@ export function buildDocx(o) {
     });
     if (th.coverOn) b.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
   }
-  const det = (o.details || []).filter(([, v]) => v && String(v).trim());
+  const infoBlock = (list) => {
+  const det = (list || []).filter(([, v]) => v && String(v).trim());
   if (det.length && th.details === 'table') {
     b.push(para(run('Document information'), { style: 'Heading1' }));
     const cell = (w, inner, fill) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ''}</w:tcPr><w:p><w:pPr><w:spacing w:before="40" w:after="40"/></w:pPr>${inner}</w:p></w:tc>`;
     const L1 = 2300, L2 = (th.pageSize === 'letter' ? 9972 : 9638) - 2300;
     b.push(`<w:tbl><w:tblPr><w:tblW w:w="${L1 + L2}" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/></w:tblBorders><w:tblCellMar><w:left w:w="120" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="${L1}"/><w:gridCol w:w="${L2}"/></w:tblGrid>${det.map(([k, v]) => `<w:tr>${cell(L1, run(k, { bold: true, color: SECC }), 'F6F7FB')}${cell(L2, run(v))}</w:tr>`).join('')}</w:tbl>`);
     b.push(para('', { spacing: 'w:before="0" w:after="60"' }));
-  } else if (det.length && th.details !== 'hidden') {
+  } else if (det.length) {
     b.push(para(run('Document information'), { style: 'Heading1' }));
     det.forEach(([k, v]) => b.push(para(run(`${k}: `, { bold: true }) + run(v), { spacing: 'w:before="0" w:after="20"' })));
   }
-  const revs = o.revisions || [];
-  if (revs.length && th.details !== 'hidden') {
+  };
+  infoBlock(o.details);
+  const revBlock = (revs) => {
+  if (revs.length) {
     b.push(para(run('Revision history'), { style: 'Heading1' }));
     const W = [1100, 1500, 2000, (th.pageSize === 'letter' ? 9972 : 9638) - 4600];
     const rc = (w, t, head) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${head ? '<w:shd w:val="clear" w:color="auto" w:fill="F6F7FB"/>' : ''}</w:tcPr><w:p><w:pPr><w:spacing w:before="40" w:after="40"/></w:pPr>${run(t, { bold: !!head })}</w:p></w:tc>`;
@@ -173,6 +176,8 @@ export function buildDocx(o) {
     b.push(`<w:tbl><w:tblPr><w:tblW w:w="${W.reduce((a, c) => a + c, 0)}" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/></w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${W.map((w) => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rr(['Version', 'Date', 'Author', 'Change'], true)}${revs.map((r) => rr(r, false)).join('')}</w:tbl>`);
     b.push(para('', { spacing: 'w:before="0" w:after="60"' }));
   }
+  };
+  revBlock(o.revisions || []);
   if (o.flow) { b.push(para(run('Flow diagram'), { style: 'Heading1' })); b.push(image(o.flow, 'Flow diagram')); }
   if (o.description && o.description.trim()) { b.push(para(run('Description'), { style: 'Heading1' })); b.push(md(o.description)); }
   if (o.prerequisites && o.prerequisites.trim()) { b.push(para(run('Prerequisites'), { style: 'Heading1' })); b.push(md(o.prerequisites)); }
@@ -196,6 +201,8 @@ export function buildDocx(o) {
     if (s.url) b.push(para(run(`Page: ${s.url}`, { italic: true, color: '666666', size: 18 })));
   });
   if (o.notes && o.notes.trim()) { b.push(para(run('Notes'), { style: 'Heading1' })); b.push(md(o.notes)); }
+  infoBlock(o.detailsEnd);
+  revBlock(o.revisionsEnd || []);
   // header and footer parts: three slots (left, centre, right) with page-number fields
   const PGW = th.pageSize === 'letter' ? 12240 : 11906, PGH = th.pageSize === 'letter' ? 15840 : 16838, TW = PGW - 2268;
   const hasHead = !!(th.watermark || th.header.l || th.header.c || th.header.r || (logoOk && th.logoPos !== 'none'));

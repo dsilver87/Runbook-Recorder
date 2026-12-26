@@ -22,7 +22,7 @@ export const DEFAULT_THEME = Object.freeze({
   logo: '', logoPos: 'none',
   coverOn: false, coverLogo: true, coverSubtitle: '', coverAuthor: '', coverDate: true,
   pageSize: 'a4', details: 'lines', toc: false, flow: false, watermark: '', wmColor: '',
-  coverAlign: 'left', coverPos: 'middle', coverBar: true, coverInfo: [], infoHide: [], coverVersion: '', coverNote: '',
+  coverAlign: 'left', coverPos: 'middle', coverBar: true, coverInfo: [], infoHide: [], infoEnd: [], coverVersion: '', coverNote: '',
 });
 
 const isHex = (v) => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
@@ -37,6 +37,7 @@ export function cleanTheme(t) {
   let infoHide = Array.isArray(t.infoHide) ? [...keys(t.infoHide), ...(t.infoHide.includes(INFO_REV) ? [INFO_REV] : [])] : [];
   if (t.details === 'hidden') infoHide = [...INFO_KEYS, INFO_REV]; // older themes: the whole block hidden
   infoHide = infoHide.filter((k) => !coverInfo.includes(k));
+  const infoEnd = (Array.isArray(t.infoEnd) ? [...keys(t.infoEnd), ...(t.infoEnd.includes(INFO_REV) ? [INFO_REV] : [])] : []).filter((k) => !coverInfo.includes(k) && !infoHide.includes(k));
   const logo = typeof t.logo === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(t.logo) && t.logo.length <= MAX_LOGO_CHARS ? t.logo : '';
   return {
     id: clip(t.id, 40) || newThemeId(), name: clip(t.name, 40).trim() || 'Untitled theme', builtin: t.id === 'default' && t.builtin === true,
@@ -48,7 +49,7 @@ export function cleanTheme(t) {
     header: slot(t.header), footer: slot(t.footer), footerDefault: !!t.footerDefault,
     logo, logoPos: logo && LOGO_POS.includes(t.logoPos) ? t.logoPos : 'none',
     coverOn: !!t.coverOn, coverLogo: t.coverLogo !== false, coverSubtitle: clip(t.coverSubtitle, 120), coverAuthor: clip(t.coverAuthor, 80), coverDate: t.coverDate !== false,
-    coverAlign: ['center', 'right'].includes(t.coverAlign) ? t.coverAlign : 'left', coverPos: ['top', 'bottom'].includes(t.coverPos) ? t.coverPos : 'middle', coverBar: t.coverBar !== false, coverInfo, infoHide,
+    coverAlign: ['center', 'right'].includes(t.coverAlign) ? t.coverAlign : 'left', coverPos: ['top', 'bottom'].includes(t.coverPos) ? t.coverPos : 'middle', coverBar: t.coverBar !== false, coverInfo, infoHide, infoEnd,
     pageSize: t.pageSize === 'letter' ? 'letter' : 'a4', details: t.details === 'table' ? 'table' : 'lines', toc: !!t.toc, flow: !!t.flow, watermark: clip(t.watermark, 30).trim(),
     wmColor: t.wmColor === 'red' || t.wmColor === 'accent' ? t.wmColor : isHex(t.wmColor) ? t.wmColor.toLowerCase() : '',
     coverVersion: clip(t.coverVersion, 60), coverNote: clip(t.coverNote, 120),
@@ -68,7 +69,7 @@ export const newThemeId = () => 't' + Date.now().toString(36) + Math.random().to
 // True when a theme changes nothing about the output, so builders can skip all theme code.
 export function isPlain(t) {
   const d = DEFAULT_THEME;
-  return !t || (t.font === d.font && !t.headingColor && !t.accent && !t.accent2 && t.pageSize === 'a4' && t.details === 'lines' && !(t.infoHide || []).length && !t.toc && !t.flow && !t.watermark && t.headingSize === 'normal' && !t.coverOn
+  return !t || (t.font === d.font && !t.headingColor && !t.accent && !t.accent2 && t.pageSize === 'a4' && t.details === 'lines' && !(t.infoHide || []).length && !(t.infoEnd || []).length && !t.toc && !t.flow && !t.watermark && t.headingSize === 'normal' && !t.coverOn
     && t.logoPos === 'none' && !t.header.l && !t.header.c && !t.header.r && t.footerDefault && !t.footer.l && !t.footer.c && !t.footer.r);
 }
 

@@ -91,6 +91,8 @@ function render(o, mode) {
     if (s.url) out.push(`<p><em>Page: ${esc(s.url)}</em></p>`);
   });
   if (o.notes && o.notes.trim()) out.push(mode === 'page' ? '<h2 class="rule">Notes</h2>' : `<h2${hc}>Notes</h2>`, mdToHtml(o.notes));
+  const detEnd = (o.detailsEnd || []).filter(([, v]) => v && String(v).trim());
+  if (detEnd.length) out.push(`<h2${hc}>Document information</h2>`, '<p>' + detEnd.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
   return out.join('\n');
 }
 
@@ -132,18 +134,25 @@ table.rev{border-collapse:collapse;width:100%;font-size:14px}table.rev td,table.
 
 // One self-contained page (CSS and screenshots embedded) to open in any browser or share as a file.
 export function buildPageHtml(o) {
-  const det = (o.details || []).filter(([, v]) => v && String(v).trim());
   const dm = o.theme && o.theme.details;
-  const meta = !det.length || dm === 'hidden' ? '' : dm === 'table' ? `<h2>Document information</h2><table class="info">${det.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : `<h2>Document information</h2><p class="meta">${det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>')}</p>`;
-  const rv = (o.revisions || []).filter((r) => r.some(Boolean));
-  const revHtml = rv.length && dm !== 'hidden' ? `<h2>Revision history</h2><table class="rev"><tr><th>Version</th><th>Date</th><th>Author</th><th>Change</th></tr>${rv.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>` : '';
+  const infoOf = (list) => {
+    const det = (list || []).filter(([, v]) => v && String(v).trim());
+    return !det.length ? '' : dm === 'table' ? `<h2>Document information</h2><table class="info">${det.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : `<h2>Document information</h2><p class="meta">${det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>')}</p>`;
+  };
+  const revOf = (list) => {
+    const rv = (list || []).filter((r) => r.some(Boolean));
+    return rv.length ? `<h2>Revision history</h2><table class="rev"><tr><th>Version</th><th>Date</th><th>Author</th><th>Change</th></tr>${rv.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>` : '';
+  };
+  const meta = infoOf(o.details);
+  const revHtml = revOf(o.revisions);
+  const endHtml = infoOf(o.detailsEnd) + revOf(o.revisionsEnd);
   const flowHtml = o.flow ? `<h2>Flow diagram</h2><div class="flow">${o.flow.svg}</div>` : '';
-  const body = render({ ...o, includeTitle: false, details: [] }, 'page');
+  const body = render({ ...o, includeTitle: false, details: [], detailsEnd: [] }, 'page');
   const th = themeHtml(o.theme, o.themeCtx || { title: o.title }, esc);
   const title = th.cover ? '' : `<h1>${esc(o.title)}</h1>`;
   const runBar = o.runMode ? '<div class="runbar" id="runbar"><b id="runTxt"></b><span class="rbar"><i id="runFill"></i></span><button type="button" id="runReset">Reset</button></div>' : '';
   const runJs = o.runMode ? `<script>(function(){var K='rr-run:'+${JSON.stringify(o.title || 'guide').replace(/</g, '\\u003c')};var boxes=[].slice.call(document.querySelectorAll('input[data-run]'));var st={};try{st=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}function paint(){var n=0;boxes.forEach(function(b){var on=!!st[b.dataset.run];b.checked=on;if(on)n++;var h=b.closest('p').nextElementSibling;var el=b.closest('p').previousElementSibling;if(el)el.classList.toggle('is-done',on)});document.getElementById('runTxt').textContent=n+' of '+boxes.length+' done';document.getElementById('runFill').style.width=(boxes.length?100*n/boxes.length:0)+'%'}function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}boxes.forEach(function(b){b.addEventListener('change',function(){st[b.dataset.run]=b.checked;save();paint()})});document.getElementById('runReset').addEventListener('click',function(){st={};save();paint()});paint()})();</script>` : '';
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.title)}</title><style>${PAGE_CSS}${themeCss(o.theme)}</style></head>\n<body><main>\n${th.head}${th.cover}${title}\n${runBar}${meta}${revHtml}${flowHtml}\n${body}\n</main>${runJs}</body></html>\n`;
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.title)}</title><style>${PAGE_CSS}${themeCss(o.theme)}</style></head>\n<body><main>\n${th.head}${th.cover}${title}\n${runBar}${meta}${revHtml}${flowHtml}\n${body}${endHtml}\n</main>${runJs}</body></html>\n`;
 }
 
 // Interactive walkthrough: one self-contained page that shows one step at a time (Next / Back, arrow keys,
@@ -173,6 +182,8 @@ export function buildWalkthroughHtml(o) {
     slides.push(`<section class="slide" data-i="${i + 1}" hidden>${b.join('\n')}</section>`);
   });
   const end = [`<h2>All done</h2>`];
+  const detEnd = (o.detailsEnd || []).filter(([, v]) => v && String(v).trim());
+  if (detEnd.length) end.push('<p class="meta">' + detEnd.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
   if (o.notes && o.notes.trim()) end.push(mdToHtml(o.notes));
   end.push('<p><button class="alt" data-go="0">Back to the start</button></p>');
   slides.push(`<section class="slide" data-i="${n + 1}" hidden>${end.join('\n')}</section>`);

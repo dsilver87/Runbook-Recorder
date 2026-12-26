@@ -2065,12 +2065,17 @@ function themeCtx() {
   return { title: session ? exName() : '', date: new Date().toLocaleDateString('en-CA'), system: oneLine(d.system), owner: oneLine(d.owner), details: detailsOf(d) };
 }
 // Details and revisions as the current theme places them: the ones on the cover or hidden are left out of the document-information block
-function detailsFor(d, withTags = true) {
+function detailsFor(d, withTags = true, where = 'start') {
   const th = curTheme() || DEFAULT_THEME;
   const skip = new Set([...(th.coverOn ? th.coverInfo || [] : []), ...(th.infoHide || [])]);
-  return detailsOf(d, withTags).filter(([l]) => !skip.has(l));
+  const end = new Set(th.infoEnd || []);
+  return detailsOf(d, withTags).filter(([l]) => !skip.has(l) && end.has(l) === (where === 'end'));
 }
-const revisionsFor = (d) => ((curTheme() || DEFAULT_THEME).infoHide || []).includes(INFO_REV) ? [] : revisionsOf(d);
+function revisionsFor(d, where = 'start') {
+  const th = curTheme() || DEFAULT_THEME;
+  if ((th.infoHide || []).includes(INFO_REV) || (th.infoEnd || []).includes(INFO_REV) !== (where === 'end')) return [];
+  return revisionsOf(d);
+}
 const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('That image could not be read.')); i.src = src; });
 // Logo bytes for the formats that embed them: PNG (Word) and JPEG on white (PDF), at most 600 px wide
 async function themeLogo(t, kind) {
@@ -2115,12 +2120,20 @@ const INFO_ROWS = [...INFO_KEYS, INFO_REV];
 function gtInfoBuild() {
   if ($('#gtInfoRows').children.length) return;
   $('#gtInfoRows').replaceChildren(...INFO_ROWS.map((k) => h('label', { class: 'gt-inforow' }, h('span', {}, k),
-    h('select', { 'data-k': k, 'aria-label': k + ' placement', onchange: () => { gtInfoWarn(); } },
-      ...(k === INFO_REV ? [] : [h('option', { value: 'cover' }, 'On the cover')]), h('option', { value: 'after' }, 'After the cover'), h('option', { value: 'hide' }, 'Hidden')))));
+    h('select', { 'data-k': k, 'aria-label': k + ' placement', onchange: (e) => { delete e.target.dataset.stash; } },
+      ...(k === INFO_REV ? [] : [h('option', { value: 'cover' }, 'On the cover page')]), h('option', { value: 'start' }, 'At the start of the guide'), h('option', { value: 'end' }, 'At the end of the guide'), h('option', { value: 'hide' }, 'Hidden')))));
 }
+// With the cover page off, "On the cover page" cannot be chosen; a choice made earlier is kept and comes back when the cover is turned on.
 function gtInfoWarn() {
-  const anyCover = [...$('#gtInfoRows').querySelectorAll('select')].some((s) => s.value === 'cover');
-  $('#gtInfoWarn').hidden = !(anyCover && !$('#gtCover').checked);
+  const on = $('#gtCover').checked;
+  for (const s of $('#gtInfoRows').querySelectorAll('select')) {
+    const opt = s.querySelector('option[value=cover]'); if (!opt) continue;
+    opt.disabled = !on;
+    if (!on && s.value === 'cover') { s.dataset.stash = 'cover'; s.value = 'start'; }
+    if (on && s.dataset.stash === 'cover' && s.value === 'start') { s.value = 'cover'; }
+    if (on) delete s.dataset.stash;
+  }
+  $('#gtInfoWarn').hidden = on;
 }
 const gtSet = (id, v) => { $(id).value = v; };
 function gtFill() {
@@ -2138,7 +2151,7 @@ function gtFill() {
   $('#gtLogoX').hidden = !t.logo; $('#gtLogoPosRow').hidden = !t.logo;
   $('#gtCover').checked = t.coverOn; $('#gtDate').checked = t.coverDate; $('#gtCoverLogo').checked = t.coverLogo; $('#gtBar').checked = t.coverBar;
   gtInfoBuild();
-  for (const s of $('#gtInfoRows').querySelectorAll('select')) { s.value = (t.coverInfo || []).includes(s.dataset.k) ? 'cover' : (t.infoHide || []).includes(s.dataset.k) ? 'hide' : 'after'; s.disabled = lock; }
+  for (const s of $('#gtInfoRows').querySelectorAll('select')) { delete s.dataset.stash; s.value = (t.coverInfo || []).includes(s.dataset.k) ? 'cover' : (t.infoHide || []).includes(s.dataset.k) ? 'hide' : (t.infoEnd || []).includes(s.dataset.k) ? 'end' : 'start'; s.disabled = lock; }
   gtInfoWarn();
   $('#gtToc').checked = t.toc; $('#gtFlow').checked = !!t.flow; gtSet('#gtWm', t.watermark);
   $('#gtWmCol').value = !t.wmColor ? '' : t.wmColor === 'red' || t.wmColor === 'accent' ? t.wmColor : 'custom'; if (/^#/.test(t.wmColor || '')) $('#gtWmHex').value = t.wmColor; $('#gtWmHex').hidden = $('#gtWmCol').value !== 'custom'; $('#gtWmColRow').hidden = !t.watermark;
@@ -2163,7 +2176,7 @@ function gtRead() {
   t.footer = { l: $('#gtFl').value, c: $('#gtFc').value, r: $('#gtFr').value };
   t.footerDefault = !(t.footer.l || t.footer.c || t.footer.r);
   t.coverOn = $('#gtCover').checked; t.coverDate = $('#gtDate').checked; t.coverLogo = $('#gtCoverLogo').checked; t.coverBar = $('#gtBar').checked;
-  { const sel = [...$('#gtInfoRows').querySelectorAll('select')]; if (sel.length) { t.coverInfo = sel.filter((s) => s.value === 'cover').map((s) => s.dataset.k); t.infoHide = sel.filter((s) => s.value === 'hide').map((s) => s.dataset.k); } }
+  { const sel = [...$('#gtInfoRows').querySelectorAll('select')]; if (sel.length) { const at = (v) => sel.filter((s) => s.value === v || (v === 'cover' && s.dataset.stash === 'cover' && s.value === 'start')).map((s) => s.dataset.k); t.coverInfo = at('cover'); t.infoHide = at('hide'); t.infoEnd = at('end').filter((k) => !t.coverInfo.includes(k)); } }
   t.toc = $('#gtToc').checked; t.flow = $('#gtFlow').checked; t.watermark = $('#gtWm').value.trim();
   { const c = $('#gtWmCol').value; t.wmColor = c === 'custom' ? $('#gtWmHex').value : c; $('#gtWmHex').hidden = c !== 'custom'; $('#gtWmColRow').hidden = !t.watermark; }
   t.coverVersion = $('#gtVer').value; t.coverNote = $('#gtNote').value;
@@ -2320,7 +2333,7 @@ async function makePdfBlob() {
   return buildPdf({
     ...to,
     title: exName(),
-    details: detailsFor(d), revisions: revisionsFor(d), flow: await flowFor('jpeg'),
+    details: detailsFor(d), detailsEnd: detailsFor(d, true, 'end'), revisions: revisionsFor(d), revisionsEnd: revisionsFor(d, 'end'), flow: await flowFor('jpeg'),
     description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: pdfSteps,
   });
 }
@@ -2399,7 +2412,7 @@ async function buildDocxBlob(q) {
     const blob = buildDocx({
       ...to,
       title: exName(),
-      details: detailsFor(d), revisions: revisionsFor(d), flow: await flowFor('png'),
+      details: detailsFor(d), detailsEnd: detailsFor(d, true, 'end'), revisions: revisionsFor(d), revisionsEnd: revisionsFor(d, 'end'), flow: await flowFor('png'),
       description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
     });
     return blob;
@@ -2433,13 +2446,13 @@ async function makeHtml({ maxW = 1400, jpeg = false, cache = null, kind = 'page'
     list.push({ ...stepExtras(s), section: sectionOf(s), title: s.title, text: s.text, url: s.includeUrl ? s.url : '', image, callout: calloutOf(s) });
   }
   if (kind === 'walk') {
-    return buildWalkthroughHtml({ theme: curTheme(), title: exName(), details: detailsFor(d), description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list });
+    return buildWalkthroughHtml({ theme: curTheme(), title: exName(), details: detailsFor(d), detailsEnd: detailsFor(d, true, 'end'), description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list });
   }
   return buildPageHtml({
     runMode: kind === 'run',
     theme: curTheme(), themeCtx: themeCtx(),
     title: exName(),
-    details: detailsFor(d), revisions: revisionsFor(d), flow: await flowFor('svg'),
+    details: detailsFor(d), detailsEnd: detailsFor(d, true, 'end'), revisions: revisionsFor(d), revisionsEnd: revisionsFor(d, 'end'), flow: await flowFor('svg'),
     description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
   });
 }
@@ -2702,7 +2715,7 @@ async function snowHtml() {
   return buildSnowHtml({
     theme: curTheme(), themeCtx: themeCtx(),
     title: exName(), includeTitle: snow.title,
-    details: detailsFor(d, false),
+    details: detailsFor(d, false), detailsEnd: detailsFor(d, false, 'end'),
     description: d.description, prerequisites: d.prerequisites, notes: d.notes, steps: list,
   });
 }
