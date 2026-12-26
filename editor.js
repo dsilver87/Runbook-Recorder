@@ -2780,7 +2780,7 @@ $('#snowFile').addEventListener('click', async () => {
   await snowSave();
   $('#snowMsg').textContent = 'Building…';
   try {
-    const url = URL.createObjectURL(new Blob([snowFile(session.name, await snowHtml())], { type: 'text/html' }));
+    const url = URL.createObjectURL(new Blob([snowFile(session.name, await snowHtml(), SNOW_FILE_CSS)], { type: 'text/html' }));
     const a = h('a', { href: url, download: `${slug(session.name) || 'guide'}-servicenow.html` });
     document.body.append(a);
     a.click();
@@ -3060,6 +3060,7 @@ async function openExport(tab) {
 }
 const EXP_TABS = { doc: ['expDocOpts', 'expDocPane', 'expDocFoot'], vid: ['expVidOpts', 'expVidPane', 'expVidFoot'], snow: ['expSnowOpts', 'expSnowPane', 'expSnowFoot'], cop: ['expCopOpts', 'expCopPane', 'expCopFoot'] };
 // Preview only: readable type for the pasted HTML. The copied or downloaded HTML carries none of this, so it takes on ServiceNow's or Loop's own styling.
+const SNOW_FILE_CSS = 'body{max-width:900px;margin:0 auto;padding:32px 28px 64px;color:#1d2433;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}h1{margin:0 0 10px;font-size:28px}h2{margin:28px 0 8px;font-size:21px}h3{margin:26px 0 8px;font-size:18px}h4{margin:18px 0 6px;font-size:15px}p{margin:8px 0}img{max-width:100%;height:auto}';
 const SNOW_PREVIEW_CSS = 'body{margin:0;padding:28px;color:#1d2433;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}h2{margin:28px 0 8px;font-size:21px}h3{margin:26px 0 8px;font-size:18px}h4{margin:18px 0 6px;font-size:15px}p{margin:8px 0}img{max-width:100%;height:auto}';
 async function buildSnowPreview() {
   const my = ++expToken;

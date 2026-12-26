@@ -50,8 +50,18 @@ function render(o, mode) {
   const out = [];
   // article editors strip <style>, so a heading colour has to be written on each heading
   const toc = mode === 'page' && o.theme && o.theme.toc && o.steps.length;
-  const hc = mode === 'paste' && o.theme && o.theme.headingColor ? ` style="color:${o.theme.headingColor};"` : '';
-  if (o.includeTitle) out.push(`<h1${hc}>${esc(o.title)}</h1>`);
+  const th = mode === 'paste' && o.theme ? o.theme : null;
+  const hc = th && th.headingColor ? ` style="color:${th.headingColor};"` : '';
+  // article editors keep inline styles, so the accent line under headings and the details table are written inline too
+  const acc = th && th.accent ? th.accent : '';
+  const h2s = th && (th.headingColor || acc) ? ` style="${th.headingColor ? `color:${th.headingColor};` : ''}${acc ? `border-bottom:2px solid ${acc};padding-bottom:4px;` : ''}"` : '';
+  const infoHtml = (list) => (th && th.details === 'table'
+    ? `<table style="width:100%;border-collapse:collapse;margin:8px 0;"><tbody>${list.map(([k, v]) => `<tr><td style="width:28%;padding:7px 10px;border-bottom:1px solid #dde1ec;background:#f6f7fb;font-weight:bold;color:#5c6577;vertical-align:top;">${esc(k)}</td><td style="padding:7px 10px;border-bottom:1px solid #dde1ec;vertical-align:top;">${esc(v)}</td></tr>`).join('')}</tbody></table>`
+    : '<p>' + list.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
+  if (o.includeTitle) {
+    if (th && th.logo) out.push(`<p><img src="${th.logo}" alt="" style="height:48px;width:auto;border:0;"></p>`);
+    out.push(`<h1${hc}>${esc(o.title)}</h1>`);
+  }
   if (toc) {
     let k = 0;
     const items = [];
@@ -65,10 +75,10 @@ function render(o, mode) {
   let tk = 0;
   const tid = () => (toc ? ` id="toc${++tk}"` : '');
   const det = (o.details || []).filter(([, v]) => v && String(v).trim());
-  if (det.length) out.push(`<h2${hc}>Document information</h2>`, '<p>' + det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
-  if (o.description && o.description.trim()) out.push(`<h2${hc}>Description</h2>`, mdToHtml(o.description));
-  if (o.prerequisites && o.prerequisites.trim()) out.push(`<h2${hc}>Prerequisites</h2>`, mdToHtml(o.prerequisites));
-  out.push(mode === 'page' ? '<h2 class="rule">Steps</h2>' : `<h2${hc}>Steps</h2>`);
+  if (det.length) out.push(`<h2${h2s}>Document information</h2>`, mode === 'paste' ? infoHtml(det) : '<p>' + det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
+  if (o.description && o.description.trim()) out.push(`<h2${h2s}>Description</h2>`, mdToHtml(o.description));
+  if (o.prerequisites && o.prerequisites.trim()) out.push(`<h2${h2s}>Prerequisites</h2>`, mdToHtml(o.prerequisites));
+  out.push(mode === 'page' ? '<h2 class="rule">Steps</h2>' : `<h2${h2s}>Steps</h2>`);
   const hasSec = o.steps.some((s) => s.section);
   const hasDec = o.steps.some((s) => s.decision && s.decision.to);
   o.steps.forEach((s, i) => {
@@ -85,14 +95,14 @@ function render(o, mode) {
     }
     if (s.callout) out.push(calloutHtml(s.callout, mode));
     if (s.image) {
-      const style = mode === 'page' ? '' : ' style="max-width:100%;height:auto;border:1px solid #ccc;"';
+      const style = mode === 'page' ? '' : ' style="max-width:100%;height:auto;border:1px solid #cfd4e0;border-radius:4px;"';
       out.push(`<p><img src="${s.image.src}" alt="Step ${i + 1}" width="${s.image.w}" height="${s.image.h}"${style}></p>`);
     }
     if (s.url) out.push(`<p><em>Page: ${esc(s.url)}</em></p>`);
   });
-  if (o.notes && o.notes.trim()) out.push(mode === 'page' ? '<h2 class="rule">Notes</h2>' : `<h2${hc}>Notes</h2>`, mdToHtml(o.notes));
+  if (o.notes && o.notes.trim()) out.push(mode === 'page' ? '<h2 class="rule">Notes</h2>' : `<h2${h2s}>Notes</h2>`, mdToHtml(o.notes));
   const detEnd = (o.detailsEnd || []).filter(([, v]) => v && String(v).trim());
-  if (detEnd.length) out.push(`<h2${hc}>Document information</h2>`, '<p>' + detEnd.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
+  if (detEnd.length) out.push(`<h2${h2s}>Document information</h2>`, mode === 'paste' ? infoHtml(detEnd) : '<p>' + detEnd.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
   return out.join('\n');
 }
 
