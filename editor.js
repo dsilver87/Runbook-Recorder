@@ -3187,7 +3187,7 @@ function setExpTab(t) {
   expTab = t;
   if (t === 'snow' || t === 'cop') lastText = t;
   $('#expTextSel').hidden = !(t === 'snow' || t === 'cop');
-  for (const b of $('#expTextFmt').querySelectorAll('button')) { const on = b.dataset.k === t; b.classList.toggle('a', on); b.setAttribute('aria-pressed', String(on)); }
+  for (const b of $('#expTextFmt').querySelectorAll('button')) { const on = b.dataset.k === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
   for (const b of $('#expTabs').querySelectorAll('button')) { const on = b.dataset.t === t || (b.dataset.t === 'text' && (t === 'snow' || t === 'cop')); b.classList.toggle('a', on); b.setAttribute('aria-selected', String(on)); }
   for (const [k, ids] of Object.entries(EXP_TABS)) for (const id of ids) $('#' + id).hidden = k !== t;
   wmFill(); $('#expWmRow').hidden = t !== 'doc';
