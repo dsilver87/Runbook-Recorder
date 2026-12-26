@@ -4135,7 +4135,7 @@ $('#tplLoad').addEventListener('click', async () => {
   saveGuideDetails();
 });
 // ---------- named guide templates ----------
-const TPL_KEYS = ['description', 'system', 'prerequisites', 'tags', 'owner', 'notes', 'reviewEvery'];
+const TPL_KEYS = ['description', 'scope', 'roles', 'system', 'prerequisites', 'tags', 'owner', 'approver', 'notes', 'references', 'reviewEvery'];
 let gtpl = [];
 const cleanTpl = (t) => ({ id: String((t && t.id) || 'tpl' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)), name: String((t && t.name) || 'Template').slice(0, 60),
   doc: Object.fromEntries(TPL_KEYS.map((k) => [k, String(((t && t.doc) || {})[k] || '').slice(0, 20000)])), themeId: String((t && t.themeId) || ''),
@@ -4164,7 +4164,7 @@ $('#tplNew').addEventListener('click', async () => {
 });
 let tplCtx = 'guide';
 let teRevs = [];
-const teFields = { system: '#teSystem', owner: '#teOwner', tags: '#teTags', description: '#teDesc', prerequisites: '#tePrereq', notes: '#teNotes' };
+const teFields = { system: '#teSystem', owner: '#teOwner', tags: '#teTags', description: '#teDesc', scope: '#teScope', roles: '#teRoles', prerequisites: '#tePrereq', approver: '#teApprover', notes: '#teNotes', references: '#teRefs' };
 function fillTplEdit() {
   const t = gtpl.find((x) => x.id === $('#tplSel').value);
   $('#tplEdit').hidden = !t;
