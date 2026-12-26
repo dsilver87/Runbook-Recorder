@@ -904,7 +904,7 @@ input:disabled, select:disabled, textarea:disabled { opacity: .7; }
 #tourDlg p { margin: 0 0 16px; line-height: 1.5; color: var(--text2); }
 #tourDlg .row2 { display: flex; gap: 8px; align-items: center; }
 #tourDlg .grow { flex: 1; }
-#settingsDlg { height: min(540px, 92vh); }
+#settingsDlg { height: min(660px, 92vh); }
 #settingsDlg .inl button { white-space: nowrap; }
 .lt-cell { display: flex; align-items: center; gap: 10px; }
 .lt-thumb { width: 56px; height: 36px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); flex: none; }

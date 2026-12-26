@@ -247,7 +247,7 @@ const decisionText = (dc) => `${dc.text}${dc.text && dc.to ? ', ' : ''}${dc.to ?
 const stepExtras = (s) => ({ mins: minsOf(s), decision: decisionOf(s), id: s.id });
 function detailsOf(d, withTags = true) {
   const tot = exportSteps().reduce((n, s) => n + minsOf(s), 0);
-  return [['System', oneLine(d.system)], ['Owner', oneLine(d.owner)], ...(withTags ? [['Tags', tagList(d.tags).join(', ')]] : []), ['Estimated time', tot ? fmtMins(tot) : ''], ['Last reviewed', d.reviewed || ''], ['Next review', reviewLine(d)]];
+  return [['Document ID', oneLine(d.docId)], ['System', oneLine(d.system)], ['Owner', oneLine(d.owner)], ['Approved by', oneLine(d.approver)], ['Effective date', oneLine(d.effective)], ...(withTags ? [['Tags', tagList(d.tags).join(', ')]] : []), ['Estimated time', tot ? fmtMins(tot) : ''], ['Last reviewed', d.reviewed || ''], ['Next review', reviewLine(d)]];
 }
 const revisionsOf = (d) => (Array.isArray(d.revisions) ? d.revisions : []).map((r) => [oneLine(r.v), oneLine(r.date), oneLine(r.author), oneLine(r.change)]).filter((r) => r.some(Boolean));
 // Mermaid flowchart of the guide: sections as groups, steps in order, decision steps branch
@@ -292,21 +292,24 @@ function buildMarkdown(sess, list) {
     out.push('---', `title: ${JSON.stringify(exName(sess))}`);
     if (oneLine(d.system)) out.push(`system: ${JSON.stringify(oneLine(d.system))}`);
     if (oneLine(d.owner)) out.push(`owner: ${JSON.stringify(oneLine(d.owner))}`);
+    if (oneLine(d.docId)) out.push(`document_id: ${JSON.stringify(oneLine(d.docId))}`);
+    if (oneLine(d.approver)) out.push(`approved_by: ${JSON.stringify(oneLine(d.approver))}`);
+    if (oneLine(d.effective)) out.push(`effective: ${oneLine(d.effective)}`);
+    if (sess === session) { const tv = themeInfoValues(curTheme(), themeCtx()); if (tv.Version && !(curTheme().infoHide || []).includes('Version')) out.push(`version: ${JSON.stringify(tv.Version)}`); }
     if (d.reviewed) out.push(`reviewed: ${d.reviewed}`);
     const tags = tagList(d.tags);
     if (tags.length) out.push(`tags: [${tags.map((t) => JSON.stringify(t)).join(', ')}]`);
     out.push(`date: ${date}`, '---', '');
   }
   out.push(`# ${exName(sess)}`, '');
-  const head = [];
-  if (oneLine(d.system)) head.push(`**System:** ${oneLine(d.system)}`);
-  if (oneLine(d.owner)) head.push(`**Owner:** ${oneLine(d.owner)}`);
-  const tg = tagList(d.tags);
-  if (tg.length) head.push(`**Tags:** ${tg.join(', ')}`);
-  if (d.reviewed) head.push(`**Last reviewed:** ${d.reviewed}`);
-  if (reviewLine(d)) head.push(`**Next review:** ${reviewLine(d)}`);
-  { const tot = list.reduce((n, s) => n + minsOf(s), 0); if (tot) head.push(`**Estimated time:** ${fmtMins(tot)}`); }
-  if (head.length) out.push('## Document information', '', ...head.map((l) => l + '  '), '');
+  // Same rows as the other formats; a guide in the library that isn't open uses its own details only (the theme belongs to the open guide)
+  const rowsFor = (where) => {
+    const tot = list.reduce((n, s) => n + minsOf(s), 0);
+    const rows = sess === session ? detailsFor(d, true, where, true) : (where === 'start' ? detailsOf(d) : []);
+    return rows.map(([k, v]) => [k, k === 'Estimated time' ? (tot ? fmtMins(tot) : '') : v]).filter(([, v]) => v);
+  };
+  const lines = (rows) => rows.map(([k, v]) => `**${k}:** ${v}  `);
+  if (rowsFor('start').length) out.push('## Document information', '', ...lines(rowsFor('start')), '');
   { const rv = revisionsOf(d); if (rv.length) out.push('## Revision history', '', '| Version | Date | Author | Change |', '| --- | --- | --- | --- |', ...rv.map((x) => `| ${x.map((c) => c.replace(/\|/g, '/')).join(' | ')} |`), ''); }
   if (exp.flow && list.length) out.push('## Flow', '', '```mermaid', buildMermaid().trimEnd(), '```', '');
   if (d.description && d.description.trim()) out.push('## Description', '', d.description.trim(), '');
@@ -327,6 +330,7 @@ function buildMarkdown(sess, list) {
     if (s.includeUrl && s.url) out.push(`> URL: ${s.url}`, '');
   });
   if (d.notes && d.notes.trim()) out.push('## Notes', '', d.notes.trim(), '');
+  if (rowsFor('end').length) out.push('## Document information', '', ...lines(rowsFor('end')), '');
   return out.join('\n');
 }
 
@@ -3838,7 +3842,7 @@ document.addEventListener('drop', (e) => {
 });
 
 // ---------- guide details (details per guide) ----------
-const DOC_FIELDS = { docReviewEvery: 'reviewEvery', docDesc: 'description', docSystem: 'system', docPrereq: 'prerequisites', docTags: 'tags', docOwner: 'owner', docReviewed: 'reviewed', docNotes: 'notes' };
+const DOC_FIELDS = { docReviewEvery: 'reviewEvery', docDesc: 'description', docSystem: 'system', docPrereq: 'prerequisites', docTags: 'tags', docOwner: 'owner', docReviewed: 'reviewed', docNotes: 'notes', docId: 'docId', docApprover: 'approver', docEffective: 'effective' };
 const templateOf = (d) => ({ system: d.system || '', prerequisites: d.prerequisites || '', tags: d.tags || '', owner: d.owner || '' });
 
 async function ensureDoc() {
@@ -4040,7 +4044,7 @@ $('#gdTabs').addEventListener('click', (e) => { const b = e.target.closest('butt
 // small hints on the tab names: a dot when Content has text, a count for revisions
 function gdBadges() {
   const set = (t, txt) => { const b = $('#gdTabs [data-t=' + t + ']'); b.querySelector('.n')?.remove(); if (txt) b.append(h('span', { class: 'n' }, txt)); };
-  set('details', ['#docSystem', '#docOwner', '#docTags', '#docReviewEvery', '#docReviewed'].some((i) => $(i).value.trim()) ? '✓' : '');
+  set('details', ['#docSystem', '#docOwner', '#docTags', '#docReviewEvery', '#docReviewed', '#docId', '#docApprover', '#docEffective'].some((i) => $(i).value.trim()) ? '✓' : '');
   set('content', ['#docDesc', '#docPrereq', '#docNotes'].some((i) => $(i).value.trim()) ? '✓' : '');
   const n = readRevRows().length;
   set('revisions', n ? `(${n})` : '');
@@ -4342,6 +4346,7 @@ const checkReviewed = () => {
   return v;
 };
 $('#docReviewed').addEventListener('change', checkReviewed);
+$('#docEffective').addEventListener('change', () => { const el = $('#docEffective'), v = isoDate(el.value); el.classList.toggle('bad', v === null); if (v) el.value = v; });
 $('#docReviewedToday').addEventListener('click', () => { setTimeout(updateReviewNote, 0); $('#docReviewed').value = new Date().toLocaleDateString('en-CA'); checkReviewed(); });
 $('#settingsDlg').addEventListener('close', () => { $('#tplMsg').textContent = ''; });
 // mic buttons on the longer guide-detail fields
