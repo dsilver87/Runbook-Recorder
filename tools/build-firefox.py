@@ -5,7 +5,7 @@ import json, os, sys, zipfile
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, '..', 'runbook-recorder-1.2.0-firefox.zip')
 EXCLUDE_DIRS = {'.git', 'store', 'tools'}
-EXCLUDE_FILES = {'STORE.md', 'FIREFOX.md', 'PRIVACY.md', 'README.md', '.gitignore', '.DS_Store', 'manifest.json'}
+EXCLUDE_FILES = {'STORE.md', 'FIREFOX.md', 'PRIVACY.md', 'README.md', 'ROADMAP.md', '.gitignore', '.DS_Store', 'manifest.json'}
 m = json.load(open(os.path.join(root, 'manifest.json')))
 m['background'] = {'scripts': ['background.js'], 'type': 'module'}  # Firefox uses event pages, not service workers
 m.pop('version_name', None)
