@@ -28,6 +28,10 @@ Fixes, wording and doc corrections from the 1.2.0 testing pass. Add items below 
 - Put the less common Document tab options under "More options" so the default panel is short.
 - Decide which options stay visible after watching real users do a first export.
 
+### Style import: duplicate names
+- Importing a style whose name already exists adds a suffix: "Northwind SOP (2)", then "(3)" and so on, instead of a second copy with the same name.
+- Apply the same rule to Duplicate and to guide-template names if they can clash.
+
 ### Open questions
 - Does anyone use templates? Decide after real feedback whether the rework is worth it.
 - Is the style editor's five-tab layout too heavy? Revisit after user feedback.
