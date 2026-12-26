@@ -25,3 +25,5 @@ Fixes, wording and doc corrections from the testing pass. Add items below as the
 - Does anyone use templates? Decide after real feedback whether the Manage dialog can shrink further.
 - Is the style editor's five-tab layout too heavy? Revisit after user feedback.
 
+- Synthesised narration for video. Local only: a small bundled speech engine as an optional download, producing real audio for the export. Browser speech can't be captured, and cloud voices (Edge Natural, Azure) are ruled out because guides hold internal process detail and the extension promises nothing leaves the browser. Your own recorded narration covers this for now.
+- Illustrated getting-started guide and a short captioned video. Take the screenshots after the real-browser pass, together with the store screenshots.
