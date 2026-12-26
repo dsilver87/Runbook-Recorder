@@ -27,3 +27,5 @@ Fixes, wording and doc corrections from the testing pass. Add items below as the
 
 - Synthesised narration for video. Local only: a small bundled speech engine as an optional download, producing real audio for the export. Browser speech can't be captured, and cloud voices (Edge Natural, Azure) are ruled out because guides hold internal process detail and the extension promises nothing leaves the browser. Your own recorded narration covers this for now.
 - Illustrated getting-started guide and a short captioned video. Take the screenshots after the real-browser pass, together with the store screenshots.
+- Tabs are neutral grey (Document / Video / Copy as text, and the tabs in Settings, Guide details and the style editor); settings toggles use the accent. Revisit an accent active tab only if people find tabs hard to read. A change belongs in `shared.css` (Daniel edits it) so IAM Toolkit matches.
+- Runbook Recorder is the most advanced of the two extensions. Candidates to move from `editor.css` into `shared.css` later, then update IAM Toolkit: the `details.more` fold, the wide segmented buttons, the `[hidden]` overrides for flex elements.
