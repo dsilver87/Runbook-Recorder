@@ -237,12 +237,6 @@ export function buildPdf(guide) {
     gap(6);
   }
 
-  if (guide.steps.length) {
-    if (room() < 230) newPage(); // keep the heading with the first step
-    gap(4);
-    block('Steps', { font: 'F2', size: 16 * K, color: HEAD });
-    gap(2);
-  }
   guide.steps.forEach((s, i) => {
     const t = (s.title || '').replace(/\s+/g, ' ').trim();
     const img = s.image;
@@ -260,8 +254,9 @@ export function buildPdf(guide) {
     const coW = CW - 26;
     const coLines = co ? wrap(co.text.replace(/~~([^~]+)~~/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1$2').replace(/`([^`\n]+)`/g, '$1'), 'F1', 10, coW) : [];
     const coH = co ? 8 + 13 + coLines.length * 13.8 + 4 : 0;
-    const need = 34 + est + coH + ih;
+    const need = 34 + est + coH + ih + (i === 0 ? 40 : 0); // the first step carries the Steps heading
     if (room() < Math.min(need, full) && (need <= full || room() < 90)) newPage();
+    if (i === 0) { gap(4); block('Steps', { font: 'F2', size: 16 * K, color: HEAD }); gap(2); }
     if (s.section) { if (room() < 70) newPage(); marks.push({ label: s.section, level: 0, page }); gap(10); block(s.section, { font: 'F2', size: 16 * K, color: HEAD }); gap(2); }
     if (th.toc && room() < 40) newPage();
     marks.push({ label: `Step ${i + 1}${t ? ': ' + t : ''}`, level: s.section ? 1 : 0, page });
