@@ -31,12 +31,14 @@ EDIT
 • Markdown step text, callouts, undo and redo
 
 EXPORT
-• Markdown with images (Obsidian or standard), PDF, Word, a single web page, a slideshow video or a GIF. Long callouts get their own slide in videos and GIFs, so nothing is cut off
+• PDF, Word, a single web page, Markdown with images (standard, Obsidian or docs-site flavour), a slideshow video or a GIF. Long callouts get their own slide in videos and GIFs, so nothing is cut off
 • ServiceNow and Microsoft Loop / Copilot-ready text
 • Preview the guide before you download it, and check each file's size first
 • Copy the guide as Markdown, or with its screenshots to paste into Confluence, Word or Loop
 • Choose an image size, and leave page addresses out of every export if you prefer
-• Style exports with reusable themes: font, colours, header and footer with page numbers, logo and cover page. Share a theme with your team as a file
+• Document styles for PDF, Word and web exports: font, colours, header and footer with page numbers, logo, cover page, contents list and watermark, with a live preview. Share a style with your team as a file
+• SOP-ready details: Document ID, approver, effective date, revision history, Purpose, Scope, Roles and responsibilities, Prerequisites, Notes and References. Choose which sections each style shows
+• Guide templates fill in a new guide's owner, purpose, roles, prerequisites and more in one step
 • Save one recording as an editable file that a colleague can import and keep working on
 • Everything downloads through your browser's normal download flow
 

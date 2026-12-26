@@ -29,13 +29,15 @@ EDIT
 • Markdown step text, callouts, undo and redo
 
 EXPORT
-• Markdown (Obsidian or standard), PDF, Word, a single web page, a slideshow video or a GIF. Long callouts get their own slide in videos and GIFs, so nothing is cut off
+• PDF, Word, a single web page, Markdown with images (standard, Obsidian or docs-site flavour), a slideshow video or a GIF. Long callouts get their own slide in videos and GIFs, so nothing is cut off
 • ServiceNow and Microsoft Loop / Copilot-ready text
 • Save straight to a folder on your computer
 • Preview the guide as a web page or in print layout (real PDF pages) before you download it, and check each file's size first
 • Copy the guide as Markdown, or with its screenshots to paste into Confluence, Word or Loop
 • Choose an image size, and leave page addresses out of every export if you prefer
-• Style exports with reusable styles: font, colours, header and footer with page numbers, logo and cover page. Share a style with your team as a file
+• Document styles for PDF, Word and web exports: font, colours, header and footer with page numbers, logo, cover page, contents list and watermark, with a live preview. Share a style with your team as a file
+• SOP-ready details: Document ID, approver, effective date, revision history, Purpose, Scope, Roles and responsibilities, Prerequisites, Notes and References. Choose which sections each style shows
+• Guide templates fill in a new guide's owner, purpose, roles, prerequisites and more in one step
 • Browse every guide in a Library with folders, search, filters and bulk export to one zip
 • Export interactive step-by-step walkthroughs and tick-off checklists, with review reminders and fill-in placeholders
 • Save one recording as an editable file that a colleague can import and keep working on
@@ -75,6 +77,6 @@ Open the extension icon, press Start recording, click around on any web page, th
 
 ## Assets needed
 - Icon 128x128: icons/icon128.png (included)
-- Screenshots 1280x800: store/screenshot-1..5 (included)
+- Screenshots 1280x800 (Chrome allows five): store/screenshot-1-editor, 2-annotate, 3-export, 7-style-editor, 8-sop-details. Spares for AMO or later: 4-video, 5-dark, 6-library-cards, 6-library-table
 - Small promo tile 440x280: store/promo-small.png
 - Marquee promo tile 1400x560: store/promo-marquee.png
