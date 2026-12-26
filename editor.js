@@ -291,15 +291,17 @@ function buildMarkdown(sess, list) {
   const out = [];
   if (exp.frontmatter) {
     out.push('---', `title: ${JSON.stringify(exName(sess))}`);
-    if (oneLine(d.system)) out.push(`system: ${JSON.stringify(oneLine(d.system))}`);
-    if (oneLine(d.owner)) out.push(`owner: ${JSON.stringify(oneLine(d.owner))}`);
-    if (oneLine(d.docId)) out.push(`document_id: ${JSON.stringify(oneLine(d.docId))}`);
-    if (oneLine(d.approver)) out.push(`approved_by: ${JSON.stringify(oneLine(d.approver))}`);
-    if (oneLine(d.effective)) out.push(`effective: ${oneLine(d.effective)}`);
-    if (sess === session) { const tv = themeInfoValues(curTheme(), themeCtx()); if (tv.Version && !(curTheme().infoHide || []).includes('Version')) out.push(`version: ${JSON.stringify(tv.Version)}`); }
-    if (d.reviewed) out.push(`reviewed: ${d.reviewed}`);
+    // properties follow the style's hidden document details, like the Document information section does
+    const fmHide = (k) => sess === session && (curTheme().infoHide || []).includes(k);
+    if (oneLine(d.system) && !fmHide('System')) out.push(`system: ${JSON.stringify(oneLine(d.system))}`);
+    if (oneLine(d.owner) && !fmHide('Owner')) out.push(`owner: ${JSON.stringify(oneLine(d.owner))}`);
+    if (oneLine(d.docId) && !fmHide('Document ID')) out.push(`document_id: ${JSON.stringify(oneLine(d.docId))}`);
+    if (oneLine(d.approver) && !fmHide('Approved by')) out.push(`approved_by: ${JSON.stringify(oneLine(d.approver))}`);
+    if (oneLine(d.effective) && !fmHide('Effective date')) out.push(`effective: ${oneLine(d.effective)}`);
+    if (sess === session) { const tv = themeInfoValues(curTheme(), themeCtx()); if (tv.Version && !fmHide('Version')) out.push(`version: ${JSON.stringify(tv.Version)}`); }
+    if (d.reviewed && !fmHide('Last reviewed')) out.push(`reviewed: ${d.reviewed}`);
     const tags = tagList(d.tags);
-    if (tags.length) out.push(`tags: [${tags.map((t) => JSON.stringify(t)).join(', ')}]`);
+    if (tags.length && !fmHide('Tags')) out.push(`tags: [${tags.map((t) => JSON.stringify(t)).join(', ')}]`);
     out.push(`date: ${date}`, '---', '');
   }
   out.push(`# ${exName(sess)}`, '');
