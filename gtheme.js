@@ -80,7 +80,7 @@ export function hexRgb(hex) {
 
 // {title} {date} {system} {owner} are filled in here. {page} and {pages} are left for the builder (PDF/Word know the page).
 export function expandTokens(str, ctx = {}) {
-  return String(str || '').replace(/\{(title|date|system|owner)\}/g, (_, k) => String(ctx[k] == null ? '' : ctx[k]));
+  return String(str || '').replace(/\{(title|date|system|owner|description)\}/g, (_, k) => String(ctx[k] == null ? '' : ctx[k]));
 }
 export const hasPageTokens = (str) => /\{pages?\}/.test(str);
 

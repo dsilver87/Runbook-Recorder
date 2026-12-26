@@ -2080,9 +2080,16 @@ async function loadThemes() {
   if (!themeById(gthemes.def)) gthemes.def = 'default';
 }
 const saveThemes = () => db.setMeta('gthemes', { list: gthemes.list, def: gthemes.def });
+// First sentence of the guide description, plain text, for the cover subtitle
+function shortDesc(s) {
+  const t = oneLine(String(s || '').replace(/[*_`~]|\[([^\]]*)\]\([^)]*\)/g, '$1'));
+  const m = /^.{20,}?[.!?](?=\s|$)/.exec(t);
+  const out = m ? m[0] : t;
+  return out.length > 120 ? out.slice(0, 117).trimEnd() + '…' : out;
+}
 function themeCtx() {
   const d = exDoc();
-  return { title: session ? exName() : '', date: new Date().toLocaleDateString('en-CA'), system: oneLine(d.system), owner: oneLine(d.owner), details: detailsOf(d) };
+  return { title: session ? exName() : '', date: new Date().toLocaleDateString('en-CA'), system: oneLine(d.system), owner: oneLine(d.owner), description: shortDesc(d.description), details: detailsOf(d) };
 }
 // Details and revisions as the current theme places them: the ones on the cover or hidden are left out of the document-information block
 function detailsFor(d, withTags = true, where = 'start') {
