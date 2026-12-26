@@ -225,6 +225,9 @@ async function addStep(rec, fields, blob) {
   const kind = String(fields.kind || 'click').slice(0, 20);
   const point = fields.point ? { x: num(fields.point.x), y: num(fields.point.y) } : null;
   const rect = fields.rect ? { x: num(fields.rect.x), y: num(fields.rect.y), w: num(fields.rect.w), h: num(fields.rect.h) } : null;
+  // Several steps on one page would all get the same title, so only the first one keeps it
+  let title = String(fields.title || '').slice(0, 300);
+  if (title) { const prev = (await db.listSteps(rec.sessionId)).slice(-1)[0]; if (prev && prev.title === title) title = ''; }
   const cropOn = kind !== 'manual' && kind !== 'fullpage' && !!(await db.getMeta('clickCrop'));
   await db.addStep({
     sessionId: rec.sessionId,
@@ -238,7 +241,7 @@ async function addStep(rec, fields, blob) {
     rect,
     showMarker: true,
     url: String(fields.url || '').slice(0, 2000),
-    title: String(fields.title || '').slice(0, 300),
+    title,
     includeUrl: false,
     redactions: [],
     crop: cropOn ? clickCrop({ point, rect, vw: num(fields.vw), vh: num(fields.vh) }) : null,

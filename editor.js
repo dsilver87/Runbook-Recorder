@@ -452,8 +452,17 @@ function buildCard(step) {
   });
   const ta = h('textarea', {
     class: 'text', rows: 1, placeholder: 'Describe this step (Markdown supported)', value: step.text,
-    oninput: () => { step.text = ta.value; autosize(ta); saveSoon(step); updateMd(); },
+    oninput: () => { step.text = ta.value; autosize(ta); saveSoon(step); updateMd(); mdPrev(); },
   });
+  // Plain-text preview of the Markdown marks (**bold**, *italic*, `code`, [links](url)), shown only when there are any
+  const prev = h('div', { class: 'textprev', hidden: true });
+  const mdPrev = () => {
+    const raw = ta.value, has = /\*\*|\*[^*\s]|~~|`|\]\(/.test(raw);
+    prev.hidden = !has; if (!has) return;
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    prev.innerHTML = esc(raw).replace(/\\\*/g, '&#42;').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, '$1<i>$2</i>').replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/`(.+?)`/g, '<code>$1</code>').replace(/\[(.+?)\]\((.+?)\)/g, '<u>$1</u>').replace(/\n/g, '<br>');
+  };
+  mdPrev();
 
   const grip = h('span', { class: 'grip', draggable: 'true', title: 'Drag to reorder' }, '⠿');
   const pick = h('label', { class: 'pick', title: 'Tick adjacent steps to merge them into one' },
@@ -539,7 +548,7 @@ function buildCard(step) {
       const t = (step.narration || '').trim();
       if (!t) return;
       step.text = step.text.trim() ? `${step.text.trim()}\n\n${t}` : t;
-      ta.value = step.text; autosize(ta); saveSoon(step); updateMd();
+      ta.value = step.text; autosize(ta); saveSoon(step); updateMd(); mdPrev();
     } }, 'Use as step text');
     const rm = h('button', { class: 'danger', onclick: () => { step.audio = null; step.audioMs = 0; save(step); renderNarr(); } }, 'Remove audio');
     narrBox.append(row, nt);
@@ -580,7 +589,7 @@ function buildCard(step) {
   secRow.hidden = step.section == null;
   card.classList.toggle('is-hidden', !!step.hidden);
   const chips = h('div', { class: 'chips' });
-  card.append(head, secRow, titleRow, taRow, chips, narrBox);
+  card.append(head, secRow, titleRow, taRow, prev, chips, narrBox);
   autosizeSoon(ta);
 
   if (step.image) buildImageUi(card, step);
@@ -2103,7 +2112,7 @@ function fillThemeSelects() {
   def.replaceChildren(...allThemes().map((t) => h('option', { value: t.id, selected: t.id === gthemes.def }, t.name)));
 }
 $('#gtSel').addEventListener('change', async (e) => {
-  if (e.target.value === '__edit') { fillThemeSelects(); openThemeMgr(); return; }
+  if (e.target.value === '__edit') { fillThemeSelects(); openThemeMgr(undefined, true); return; }
   if (!session) return;
   session.themeId = e.target.value;
   await db.putSession(session);
@@ -2160,9 +2169,11 @@ function gtFill() {
   $('#gtCoverOpts').hidden = !t.coverOn;
   syncSegs(); gtPreview();
 }
-function openThemeMgr(id) {
+function openThemeMgr(id, asCopy) {
   const t = themeById(id || (session && session.themeId) || gthemes.def) || DEFAULT_THEME;
-  gtEdit = JSON.parse(JSON.stringify(t)); $('#gtMsg').textContent = ''; gtTab('style'); gtLastSlot = null;
+  gtEdit = JSON.parse(JSON.stringify(t));
+  // The Default theme can't be changed, so start from a copy of it
+  if (asCopy && t.builtin) gtEdit = { ...gtEdit, id: newThemeId(), builtin: false, name: 'My theme' }; $('#gtMsg').textContent = ''; gtTab('style'); gtLastSlot = null;
   gtFill();
   if (!$('#gtDlg').open) $('#gtDlg').showModal();
 }

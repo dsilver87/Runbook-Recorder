@@ -121,6 +121,11 @@ export function buildDocx(o) {
 
   // ---- body ----
   const b = [];
+  const infoTbl = (det) => {
+    const cell = (w, inner, fill) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ''}</w:tcPr><w:p><w:pPr><w:spacing w:before="40" w:after="40"/></w:pPr>${inner}</w:p></w:tc>`;
+    const L1 = 2300, L2 = (th.pageSize === 'letter' ? 9972 : 9638) - 2300;
+    b.push(`<w:tbl><w:tblPr><w:tblW w:w="${L1 + L2}" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/></w:tblBorders><w:tblCellMar><w:left w:w="120" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="${L1}"/><w:gridCol w:w="${L2}"/></w:tblGrid>${det.map(([k, v]) => `<w:tr>${cell(L1, run(k, { bold: true, color: SECC }), 'F6F7FB')}${cell(L2, run(v))}</w:tr>`).join('')}</w:tbl>`);
+  };
   if (th.coverOn) {
     const L = coverLines(th, ctx), jc = th.coverAlign === 'center' ? '<w:jc w:val="center"/>' : th.coverAlign === 'right' ? '<w:jc w:val="right"/>' : '';
     const P = (inner, sp) => `<w:p><w:pPr><w:spacing ${sp}/>${jc}</w:pPr>${inner}</w:p>`;
@@ -136,6 +141,7 @@ export function buildDocx(o) {
     if (th.coverBar) b.push(`<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="18" w:space="1" w:color="${ACCC || HEADC}"/></w:pBdr><w:spacing w:before="0" w:after="240"/>${th.coverAlign === 'center' ? '<w:ind w:left="3600" w:right="3600"/>' : th.coverAlign === 'right' ? '<w:ind w:left="7200"/>' : '<w:ind w:right="7200"/>'}</w:pPr></w:p>`);
     if (L.sub) b.push(P(run(L.sub, { color: SECC, size: 32 }), 'w:before="0" w:after="240"'));
     for (const line of L.by) b.push(P(run(line, { color: SECC, size: 23 }), 'w:before="0" w:after="40"'));
+    if (L.table) infoTbl(L.rows);
     if (L.note) b.push(P(run(L.note, { color: SECC, size: 20 }), `w:before="${th.coverPos === 'bottom' ? 1600 : 4200}" w:after="0"`));
     b.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
   } else b.push(para(run(o.title || 'Guide'), { style: 'Title' }));
@@ -157,9 +163,7 @@ export function buildDocx(o) {
   const det = (list || []).filter(([, v]) => v && String(v).trim());
   if (det.length && th.details === 'table') {
     b.push(para(run('Document information'), { style: 'Heading1' }));
-    const cell = (w, inner, fill) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ''}</w:tcPr><w:p><w:pPr><w:spacing w:before="40" w:after="40"/></w:pPr>${inner}</w:p></w:tc>`;
-    const L1 = 2300, L2 = (th.pageSize === 'letter' ? 9972 : 9638) - 2300;
-    b.push(`<w:tbl><w:tblPr><w:tblW w:w="${L1 + L2}" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="DDE1EC"/></w:tblBorders><w:tblCellMar><w:left w:w="120" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="${L1}"/><w:gridCol w:w="${L2}"/></w:tblGrid>${det.map(([k, v]) => `<w:tr>${cell(L1, run(k, { bold: true, color: SECC }), 'F6F7FB')}${cell(L2, run(v))}</w:tr>`).join('')}</w:tbl>`);
+    infoTbl(det);
     b.push(para('', { spacing: 'w:before="0" w:after="60"' }));
   } else if (det.length) {
     b.push(para(run('Document information'), { style: 'Heading1' }));

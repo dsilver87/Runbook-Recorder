@@ -86,17 +86,18 @@ export const hasPageTokens = (str) => /\{pages?\}/.test(str);
 
 // The text lines of a cover page, shared by every format.
 export function coverLines(t, ctx) {
-  const by = [];
+  const rows = [];
   const au = expandTokens(t.coverAuthor, ctx).trim();
-  if (au) by.push(au);
+  if (au) rows.push(['Author', au]);
   for (const k of t.coverInfo || []) {
     const v = ctx.details ? (ctx.details.find((d) => d[0] === k) || [])[1] : k === 'System' ? ctx.system : k === 'Owner' ? ctx.owner : '';
-    if (v && String(v).trim()) by.push(`${k}: ${v}`);
+    if (v && String(v).trim()) rows.push([k, String(v).trim()]);
   }
-  const ver = expandTokens(t.coverVersion, ctx).trim();
-  if (ver) by.push(ver);
-  if (t.coverDate && ctx.date) by.push(ctx.date);
-  return { sub: expandTokens(t.coverSubtitle, ctx).trim(), by, note: expandTokens(t.coverNote, ctx).trim() };
+  const ver = expandTokens(t.coverVersion, ctx).trim().replace(/^version\s*[:\-]?\s*/i, '');
+  if (ver) rows.push(['Version', ver]);
+  if (t.coverDate && ctx.date) rows.push(['Date', ctx.date]);
+  const table = t.details === 'table' && rows.length > 0;
+  return { sub: expandTokens(t.coverSubtitle, ctx).trim(), rows, table, by: table ? [] : rows.map(([k, v]) => `${k}: ${v}`), note: expandTokens(t.coverNote, ctx).trim() };
 }
 
 // CSS for the web page export, appended after the base styles. Empty for a plain theme.
@@ -129,7 +130,7 @@ export function themeHtml(t, ctx, esc) {
   if (t.coverOn) {
     const L = coverLines(t, ctx);
     cover = `<section class="cover${t.coverAlign === 'center' ? ' c' : t.coverAlign === 'right' ? ' r' : ''}">${t.logo && t.coverLogo ? `<img src="${t.logo}" alt="">` : ''}<h1>${esc(ctx.title)}</h1>`
-      + (t.coverBar ? '<div class="bar"></div>' : '') + (L.sub ? `<p class="sub">${esc(L.sub)}</p>` : '') + L.by.map((x) => `<p class="by">${esc(x)}</p>`).join('')
+      + (t.coverBar ? '<div class="bar"></div>' : '') + (L.sub ? `<p class="sub">${esc(L.sub)}</p>` : '') + L.by.map((x) => `<p class="by">${esc(x)}</p>`).join('') + (L.table ? `<table class="info cover-info">${L.rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : '')
       + (L.note ? `<p class="note">${esc(L.note)}</p>` : '') + '</section>';
   }
   return { head, cover };

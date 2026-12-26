@@ -934,3 +934,6 @@ input:disabled, select:disabled, textarea:disabled { opacity: .7; }
 .gt-info-rows { gap: 2px; }
 .gt-inforow select { height: 28px; }
 .gt-pane[data-p=info] { gap: 8px; }
+
+.textprev { margin: 2px 0 6px; padding: 4px 8px; font-size: var(--fs-sm); color: var(--text2); border-left: 2px solid var(--border); }
+.textprev code { font-family: ui-monospace, monospace; background: var(--surface2); padding: 0 3px; border-radius: 3px; }

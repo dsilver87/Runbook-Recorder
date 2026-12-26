@@ -140,6 +140,7 @@ export function buildPdf(guide) {
     }
     if (L.sub) { block(L.sub, { size: 16, color: SEC, align: al }); gap(8); }
     for (const line of L.by) block(line, { size: 11.5, color: SEC, align: al });
+    if (L.table) { gap(4); infoTable(L.rows); }
     if (L.note) { const sv = y; y = PH - 90; block(L.note, { size: 10, color: SEC, align: al }); y = sv; }
     newPage();
   } else {
@@ -180,14 +181,7 @@ export function buildPdf(guide) {
     for (const r of revs) drawRow(r, false);
     gap(8);
   };
-  const infoBlock = (list) => {
-    const info = (list || []).filter(([, v]) => v);
-    if (!info.length) return;
-    {
-    gap(4);
-    block('Document information', { font: 'F2', size: 13 * K, color: HEAD });
-    gap(2);
-    if (th.details === 'table') {
+  function infoTable(info) {
       const LW = 130, VW = CW - LW - 16;
       for (const [k, v] of info) {
         const vl = wrap(String(v), 'F1', 10.5, VW), rh = Math.max(1, vl.length) * 14.5 + 9;
@@ -198,6 +192,16 @@ export function buildPdf(guide) {
         vl.forEach((l, n) => { if (l) text(l, M + LW + 8, 'F1', 10.5, INK, y + 5 + 10.5 + n * 14.5); });
         y += rh;
       }
+  }
+  const infoBlock = (list) => {
+    const info = (list || []).filter(([, v]) => v);
+    if (!info.length) return;
+    {
+    gap(4);
+    block('Document information', { font: 'F2', size: 13 * K, color: HEAD });
+    gap(2);
+    if (th.details === 'table') {
+      infoTable(info);
       gap(2);
     } else for (const [k, v] of info) block(`${k}: ${v}`, { size: 10.5, color: GREY });
     gap(6);
