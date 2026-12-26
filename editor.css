@@ -926,3 +926,7 @@ input:disabled, select:disabled, textarea:disabled { opacity: .7; }
 .lblwrap .lblmenu button b, .lblwrap .lblmenu button .hint { display: block; width: 100%; text-align: left; }
 .lblwrap .lblmenu button + button { border-top: 1px solid var(--border); border-radius: 0; }
 .lblwrap .lblmenu button { display: flex !important; height: auto !important; padding: 8px 12px !important; line-height: 1.35 !important; }
+.gt-info-rows { display: flex; flex-direction: column; gap: 6px; }
+.gt-inforow { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.gt-inforow select { width: 170px; flex: none; }
+.gt-tabs button { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
