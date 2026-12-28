@@ -440,7 +440,7 @@ const ICONS = {
   blur: ICON('<g fill="currentColor" stroke="none"><rect x="4" y="4" width="5" height="5" opacity=".9"/><rect x="9.5" y="4" width="5" height="5" opacity=".35"/><rect x="15" y="4" width="5" height="5" opacity=".7"/><rect x="4" y="9.5" width="5" height="5" opacity=".4"/><rect x="9.5" y="9.5" width="5" height="5" opacity=".85"/><rect x="15" y="9.5" width="5" height="5" opacity=".3"/><rect x="4" y="15" width="5" height="5" opacity=".75"/><rect x="9.5" y="15" width="5" height="5" opacity=".3"/><rect x="15" y="15" width="5" height="5" opacity=".9"/></g>'),
   crop: ICON('<path d="M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14"/>'),
   mark: ICON('<rect x="3" y="5" width="13" height="10" rx="2"/><path d="M13 12l7 3-3 1-1 3z"/>'),
-  cropclick: ICON('<path d="M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>'),
+  cropclick: ICON('<path d="M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14"/><path d="M9 8l7 3-3 1-1 3z"/>'),
 };
 // Single-key tool shortcuts (no modifier, not while typing): shown in the tooltips
 const SHORT = { select: 'V', rect: 'R', frect: 'F', ellipse: 'E', arrow: 'A', line: 'L', marker: 'P', highlight: 'H', spotlight: 'S', zoom: 'Z', mark: 'M', black: 'B', blur: 'U', crop: 'C' };
