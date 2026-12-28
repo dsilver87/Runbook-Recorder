@@ -448,7 +448,7 @@ const KEY_TOOL = Object.fromEntries(Object.entries(SHORT).map(([t, k]) => [k.toL
 const withKey = (t, txt) => (SHORT[t] ? `${txt} (${SHORT[t]})` : txt);
 
 // Short hover names for the icon bar; tools not listed use their label
-const TOOL_TIPS = { select: 'Select', black: 'Black box', blur: 'Blur', crop: 'Crop' };
+const TOOL_TIPS = { select: 'Select', black: 'Black box', blur: 'Blur', crop: 'Crop', mark: 'Mark click: click a button, field or link to box it like a recorded click (it finds the edges), or drag to draw the box yourself' };
 
 const SIZES_MARKER = [0.010, 0.016, 0.026]; // keep in step with render.js
 const clearDropMarks = () => document.querySelectorAll('.drop-above,.drop-below,.drop-replace').forEach((c) => c.classList.remove('drop-above', 'drop-below', 'drop-replace'));
@@ -1264,13 +1264,13 @@ function buildImageUi(card, step) {
   const draw = (t) => toolBtn(T[t], t, t === 'select' ? 'Select, move and resize annotations' : `Draw: ${T[t]}`);
   const sep = () => h('span', { class: 'tsep', 'aria-hidden': 'true' });
   resetCropBtn = h('button', { hidden: !step.crop, title: 'Remove the crop and show the whole screenshot', onclick: () => { step.crop = null; persistData(); commit(); } }, 'Reset crop');
-  const cropClickBtn = h('button', { hidden: !(step.point && step.vw && step.vh), title: 'Crop the screenshot to the area around the click', onclick: () => { const c = clickCrop(step); if (!c) return; step.crop = c; persistData(); commit(); } }, 'Crop to click');
-  { const sv = h('span', { class: 'bi' }); setSvg(sv, ICONS.cropclick); cropClickBtn.classList.add('withicon'); cropClickBtn.prepend(sv); }
+  const cropClickBtn = h('button', { class: 'icon', 'aria-label': 'Crop around click', hidden: !(step.point && step.vw && step.vh), title: 'Crop around click: crop the screenshot to the area around the click', onclick: () => { const c = clickCrop(step); if (!c) return; step.crop = c; persistData(); commit(); } });
+  setSvg(cropClickBtn, ICONS.cropclick);
   const bar1 = h('div', { class: 'toolbar annbar' },
     draw('select'), sep(),
     h('span', { class: 'tgl' }, 'Draw'), draw('rect'), draw('frect'), draw('ellipse'), draw('arrow'), draw('line'), draw('marker'), lblWrap, sep(),
     h('span', { class: 'tgl' }, 'Emphasise'), draw('highlight'), draw('spotlight'), draw('zoom'), sep(),
-    h('span', { class: 'tgl' }, 'Click'), toolBtn('Mark click', 'mark', 'Click a button, field or link to box it like a recorded click (it finds the edges). Or drag to draw the box yourself.', true), cropClickBtn, sep(),
+    h('span', { class: 'tgl' }, 'Click'), toolBtn('Mark click', 'mark', 'Click a button, field or link to box it like a recorded click (it finds the edges). Or drag to draw the box yourself.'), cropClickBtn, sep(),
     h('span', { class: 'tgl' }, 'Hide / crop'), toolBtn('Black box', 'black', 'Drag over the screenshot to cover an area (safest)'),
     toolBtn('Blur', 'blur', 'Drag over the screenshot to pixelate an area'),
     toolBtn('Crop', 'crop', 'Drag to choose the area to keep'),

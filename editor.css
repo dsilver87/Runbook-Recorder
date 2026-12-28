@@ -992,8 +992,4 @@ header .tpl-offer{flex:1 1 calc(100% - 32px);margin:0 16px 10px}
 /* A screenshot drag is marked by the pill and the target (insert bar or replace overlay), not by the whole window */
 #dropHint.img { border-color: transparent; background: transparent; }
 
-/* Toolbar buttons that keep a text label next to a small icon (Mark click, Crop to click) */
-.annbar button.withicon { display: inline-flex; align-items: center; gap: 5px; }
-.annbar button.withicon .bi { display: inline-flex; width: 16px; height: 16px; }
-.annbar button.withicon .bi svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.annbar button.withicon[hidden] { display: none; }
+.annbar button.icon[hidden] { display: none; }
