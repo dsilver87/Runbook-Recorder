@@ -611,7 +611,14 @@ function buildCard(step) {
   secRow.hidden = step.section == null;
   card.classList.toggle('is-hidden', !!step.hidden);
   const chips = h('div', { class: 'chips' });
-  card.append(head, secRow, titleRow, taRow, prev, chips, narrBox);
+  // Starters for screenshots added by hand (pasted, dropped or imported): one tap puts the verb in the text box
+  const starters = h('div', { class: 'starters' }, h('span', { class: 'hint' }, 'Start with'),
+    ...['Click', 'Select', 'Enter'].map((w) => h('button', { type: 'button', title: `Start the step text with "${w}"`, onclick: () => {
+      ta.value = w + ' '; ta.dispatchEvent(new Event('input')); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+    } }, w)));
+  const showStarters = () => { starters.hidden = !(step.image && step.kind === 'manual' && !ta.value.trim()); };
+  ta.addEventListener('input', showStarters); showStarters();
+  card.append(head, secRow, titleRow, taRow, starters, prev, chips, narrBox);
   autosizeSoon(ta);
 
   if (step.image) buildImageUi(card, step);
@@ -1281,7 +1288,8 @@ function renderAll() {
   updateAnnBtns();
   root.append(h('div', { class: 'addrow' }, h('button', { onclick: () => addBelow(steps[steps.length - 1]) }, 'Add step'),
     h('button', { title: 'Record more steps onto the end of this guide', onclick: () => recordAfter(steps[steps.length - 1] || null) }, 'Record more steps'),
-    h('p', { class: 'hint' }, RRKeys.t('Tip: paste a screenshot (Ctrl/Cmd+V) to add it as a step.'))));
+    h('button', { title: 'Add screenshots from files: one new step per image, in file-name order. You can also drop image files onto the page.', onclick: pickImages }, 'Add images\u2026'),
+    h('p', { class: 'hint' }, RRKeys.t('Tip: paste (Ctrl/Cmd+V) or drop screenshots to add them as steps.'))));
   updateMd();
 }
 
@@ -1792,11 +1800,52 @@ async function updateBar() {
 }
 chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && (c.rec || c.recap)) updateBar(); });
 
+// Screenshots taken outside the browser: add them from files or by dropping them. One new step per image, in file-name order.
+const IMG_EXT = /\.(png|jpe?g|webp|gif|bmp|avif)$/i;
+const isImageFile = (f) => (f.type && f.type.startsWith('image/')) || IMG_EXT.test(f.name || '');
+const byFileName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+const imageFiles = (list) => [...list].filter(isImageFile).sort(byFileName);
+
+async function addImageSteps(files, anchor, before) {
+  if (!session || !files.length) return;
+  const made = [];
+  let skipped = 0, prev = null;
+  for (const f of files) {
+    try { (await createImageBitmap(f)).close(); } catch (err) { skipped++; continue; }
+    const last = anchor || steps[steps.length - 1] || null;
+    const order = prev ? orderAfter(prev) : (before && anchor ? orderBefore(anchor) : orderAfter(last));
+    const s = newStep(order);
+    s.id = await db.addStep(s);
+    insertLocal(s);
+    await setImage(s, f);
+    made.push(s);
+    prev = s;
+  }
+  if (made.length) {
+    renderAll();
+    commit(made.length === 1 ? 'Add screenshot' : `Add ${made.length} screenshots`);
+    const card = document.querySelector(`.card[data-id="${made[0].id}"]`);
+    if (card) { card.scrollIntoView({ block: 'nearest' }); const t = card.querySelector('textarea.text'); if (t) t.focus({ preventScroll: true }); }
+  }
+  setStatus(made.length
+    ? `Added ${made.length} screenshot${made.length === 1 ? '' : 's'} as step${made.length === 1 ? '' : 's'}${skipped ? `; ${skipped} could not be read` : ''}.`
+    : 'None of those files could be read as images.');
+}
+
 function pickImage(step) {
-  const input = h('input', { type: 'file', accept: 'image/*' });
+  const input = h('input', { type: 'file', accept: 'image/*', multiple: true });
   input.addEventListener('change', async () => {
-    if (input.files[0]) { await setImage(step, input.files[0]); renderAll(); }
+    const files = imageFiles(input.files);
+    if (!files.length) return;
+    try { await setImage(step, files[0]); } catch (err) { setStatus('That file could not be read as an image.'); return; }
+    if (files.length > 1) await addImageSteps(files.slice(1), step); else renderAll();
   });
+  input.click();
+}
+
+function pickImages() {
+  const input = h('input', { type: 'file', accept: 'image/*', multiple: true });
+  input.addEventListener('change', () => addImageSteps(imageFiles(input.files), steps[steps.length - 1] || null));
   input.click();
 }
 
@@ -3949,16 +3998,41 @@ $('#recImport').addEventListener('click', () => $('#impFile').click());
 $('#impFile').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) openImportPreview(f); });
 const hasFiles = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
 let dragDepth = 0;
-document.addEventListener('dragenter', (e) => { if (hasFiles(e)) { dragDepth++; $('#dropHint').hidden = false; } });
-document.addEventListener('dragleave', (e) => { if (hasFiles(e) && --dragDepth <= 0) { dragDepth = 0; $('#dropHint').hidden = true; } });
-document.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+const dragHasImage = (e) => { const its = [...((e.dataTransfer && e.dataTransfer.items) || [])]; return !its.length || its.some((i) => !i.type || i.type.startsWith('image/')); };
+const dragHasRecording = (e) => { const its = [...((e.dataTransfer && e.dataTransfer.items) || [])]; return its.some((i) => /zip|octet-stream/.test(i.type)); };
+const hintText = (e) => (session && dragHasImage(e) && !dragHasRecording(e) ? 'Drop screenshots to add them as steps' : 'Drop a recording file to import it');
+const dropSpot = (e) => {
+  const el = e.target && e.target.closest ? e.target : document.elementFromPoint(e.clientX, e.clientY);
+  const c = el && el.closest ? el.closest('.card[data-id], .srow[data-id]') : null;
+  if (!c) return null;
+  const step = steps.find((s) => String(s.id) === c.dataset.id);
+  if (!step) return null;
+  const r = c.getBoundingClientRect();
+  return { el: c, step, after: e.clientY > r.top + r.height / 2 };
+};
+const setHint = (e) => { const d = $('#dropHint'), t = hintText(e); d.querySelector('span').textContent = t; d.classList.toggle('img', t.startsWith('Drop screenshots')); };
+document.addEventListener('dragenter', (e) => { if (hasFiles(e)) { dragDepth++; setHint(e); $('#dropHint').hidden = false; } });
+document.addEventListener('dragleave', (e) => { if (hasFiles(e) && --dragDepth <= 0) { dragDepth = 0; $('#dropHint').hidden = true; clearDropMarks(); } });
+document.addEventListener('dragover', (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  clearDropMarks();
+  if (session && dragHasImage(e) && !dragHasRecording(e)) { const sp = dropSpot(e); if (sp) sp.el.classList.add(sp.after ? 'drop-below' : 'drop-above'); }
+});
 document.addEventListener('drop', (e) => {
   if (!hasFiles(e)) return;
   e.preventDefault();
   dragDepth = 0;
   $('#dropHint').hidden = true;
-  const f = [...e.dataTransfer.files].find((x) => /\.(zip|runbook)$/i.test(x.name));
-  if (f) openImportPreview(f); else setStatus('Drop a Runbook Recorder recording file (.runbook) to import it.');
+  const sp = dropSpot(e);
+  clearDropMarks();
+  const all = [...e.dataTransfer.files];
+  const rec = all.find((x) => /\.(zip|runbook)$/i.test(x.name));
+  if (rec) { openImportPreview(rec); return; }
+  const imgs = imageFiles(all);
+  if (!imgs.length) { setStatus('Drop screenshots (PNG, JPG or WebP) to add them as steps, or a .runbook file to import a recording.'); return; }
+  if (!session) { setStatus('Open a guide first, then drop screenshots onto it.'); return; }
+  if (sp) addImageSteps(imgs, sp.step, !sp.after); else addImageSteps(imgs, steps[steps.length - 1] || null);
 });
 
 // ---------- guide details (details per guide) ----------
