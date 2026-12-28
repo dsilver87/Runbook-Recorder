@@ -3,6 +3,7 @@ import * as db from './db.js';
 import { loadBitmap, renderStep, annBounds, placeZoom, zoomInset, finishImage } from './render.js';
 import { makeZip, readZip } from './zip.js';
 import { clickCrop } from './zoom.js';
+import { snapBox, defaultBox } from './snap.js';
 import { buildPdf } from './pdf.js';
 import { buildSnowHtml, buildPageHtml, buildWalkthroughHtml, snowFile } from './snow.js';
 import { calloutOf, calloutKey, CALLOUTS } from './callouts.js';
@@ -410,7 +411,7 @@ const histories = new WeakMap();  // step object -> undo/redo history
 const COLORS = ['#ff3d00', '#ffb300', '#19a35b', '#2a5bd7', '#8e24aa', '#000000', '#ffffff'];
 const RECTLIKE = ['rect', 'frect', 'ellipse', 'highlight', 'spotlight', 'zoom'];
 const LINELIKE = ['arrow', 'line'];
-const ANN_TOOLS = [['select', 'Select'], ['rect', 'Rectangle'], ['frect', 'Filled rectangle'], ['ellipse', 'Ellipse'], ['highlight', 'Highlight'], ['spotlight', 'Spotlight'], ['zoom', 'Zoom'], ['marker', 'Marker'],
+const ANN_TOOLS = [['select', 'Select'], ['rect', 'Rectangle'], ['frect', 'Filled rectangle'], ['ellipse', 'Ellipse'], ['highlight', 'Highlight'], ['spotlight', 'Spotlight'], ['zoom', 'Zoom'], ['marker', 'Marker'], ['mark', 'Mark click'],
   ['arrow', 'Arrow'], ['line', 'Line'], ['text', 'Square label'], ['badge', 'Round label']];
 
 // Annotation tool icons (24 x 24 line drawings, drawn in the button's text colour)
@@ -611,11 +612,21 @@ function buildCard(step) {
   secRow.hidden = step.section == null;
   card.classList.toggle('is-hidden', !!step.hidden);
   const chips = h('div', { class: 'chips' });
-  // Starters for screenshots added by hand (pasted, dropped or imported): one tap puts the verb in the text box
+  // Starters for screenshots added by hand (pasted, dropped or imported). They use the same wording as a recorded step,
+  // select the word "label" so you can type over it, and ask you to click the control on the screenshot to box it.
+  const STARTS = [['Button', 'Click the **label** button'], ['Link', 'Click the **label** link'], ['Tab', 'Open the **label** tab'], ['Field', 'Enter text in **label**'],
+    ['Toggle', 'Toggle **label**'], ['Select', 'Select **label**'], ['Other', 'Click **label**']];
+  const selectLabel = () => {
+    const i = ta.value.indexOf('label');
+    ta.focus();
+    if (i >= 0) ta.setSelectionRange(i, i + 5); else ta.setSelectionRange(ta.value.length, ta.value.length);
+  };
   const starters = h('div', { class: 'starters' }, h('span', { class: 'hint' }, 'Start with'),
-    ...['Click', 'Select', 'Enter'].map((w) => h('button', { type: 'button', title: `Start the step text with "${w}"`, onclick: () => {
-      ta.value = w + ' '; ta.dispatchEvent(new Event('input')); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
-    } }, w)));
+    ...STARTS.map(([name, text]) => h('button', { type: 'button', title: `Fill in "${text.replace(/\*\*/g, '')}", then click the control on the screenshot`, onclick: () => {
+      ta.value = text; ta.dispatchEvent(new Event('input')); selectLabel();
+      if (!step.point && !step.rect && card.__ann) { activateCard(card); card.__ann.refresh(); card.__ann.setTool('mark'); setStatus('Now click the control on the screenshot to box it (or drag to draw the box).'); }
+    } }, name)));
+  card.addEventListener('marked', () => { setStatus('Marked. Type the name of the control.'); if (ta.value.includes('**label**')) selectLabel(); });
   const showStarters = () => { starters.hidden = !(step.image && step.kind === 'manual' && !ta.value.trim()); };
   ta.addEventListener('input', showStarters); showStarters();
   card.append(head, secRow, titleRow, taRow, starters, prev, chips, narrBox);
@@ -697,7 +708,7 @@ inspMq.addEventListener('change', () => {
   else { const c = inspCard; if (c && c.__insp) c.__insp.home.append(...c.__insp.nodes); $('#inspBody').replaceChildren(); }
 });
 
-const snapOf = (step) => JSON.stringify({ a: step.annotations, r: step.redactions, c: step.crop });
+const snapOf = (step) => JSON.stringify({ a: step.annotations, r: step.redactions, c: step.crop, p: step.point || null, rc: step.rect || null, m: step.showMarker !== false });
 function histOf(step) {
   let hh = histories.get(step);
   if (!hh) { hh = { list: [snapOf(step)], i: 0 }; histories.set(step, hh); }
@@ -767,6 +778,7 @@ function buildImageUi(card, step) {
   };
   const remember = () => { lastUsed = { ...lastUsed, color: ui.color, size: ui.size, fill: ui.fill }; db.setMeta('ann', lastUsed); };
 
+  let syncMark = () => {};
   // ----- canvas -----
   const redraw = async () => {
     const t = ++ui.token;
@@ -802,6 +814,7 @@ function buildImageUi(card, step) {
     step.annotations = o.a;
     step.redactions = o.r;
     step.crop = o.c;
+    if ('rc' in o) { step.point = o.p; step.rect = o.rc; step.showMarker = o.m; syncMark(); }
     if (ui.sel && !getSel()) ui.sel = null;
     buildSel();
     syncProps();
@@ -1092,6 +1105,43 @@ function buildImageUi(card, step) {
     });
   };
 
+  // Mark click: click a control to highlight it the way a recorded click is, or drag to draw the box yourself.
+  const setMark = (box) => { // box in screenshot pixels
+    step.rect = { x: box.x, y: box.y, w: box.w, h: box.h };
+    step.point = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+    step.showMarker = true;
+    persistData();
+    commit();
+    syncMark();
+    setTool('select');
+    card.dispatchEvent(new CustomEvent('marked'));
+  };
+  const markAt = async (p) => {
+    const bmp = await getPreview(step);
+    const k = step.vw / bmp.width;
+    const cx = p.x * bmp.width, cy = p.y * bmp.height;
+    let box = null;
+    try {
+      const cv = document.createElement('canvas');
+      cv.width = bmp.width; cv.height = bmp.height;
+      const g = cv.getContext('2d', { willReadFrequently: true });
+      g.drawImage(bmp, 0, 0);
+      const f = snapBox(g.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, cx, cy);
+      if (f) box = { x: f.x * k, y: f.y * k, w: f.w * k, h: f.h * k };
+    } catch (err) { box = null; }
+    setMark(box || defaultBox(step.vw, step.vh, p.x * step.vw, p.y * step.vh));
+  };
+  const markDown = (e) => {
+    const ghost = h('div', { class: 'ghost' });
+    dataLayer.append(ghost);
+    let rect = null;
+    const start = drag(e, (p) => { rect = norm(start, p); ghost.setAttribute('style', pos(rect)); }, () => {
+      ghost.remove();
+      if (rect && rect.w > 0.008 && rect.h > 0.008) setMark({ x: rect.x * step.vw, y: rect.y * step.vh, w: rect.w * step.vw, h: rect.h * step.vh });
+      else markAt(start);
+    });
+  };
+
   overlay.addEventListener('pointerdown', (e) => {
     activeUi = api;
     if (!ui.tool || e.target.closest('.x')) return;
@@ -1100,6 +1150,7 @@ function buildImageUi(card, step) {
     if (t === 'select') selectDown(e);
     else if (t === 'text' || t === 'badge') clickCreate(e, t);
     else if (t === 'marker') markerDown(e);
+    else if (t === 'mark') markDown(e);
     else if (t === 'black' || t === 'blur' || t === 'crop') rectDown(e, t);
     else shapeDown(e, t);
   });
@@ -1141,7 +1192,6 @@ function buildImageUi(card, step) {
     toolBtns.push({ btn: b, tool });
     return b;
   };
-  const hasMarker = !!(step.point || step.rect);
 
   sizeSel = h('select', {
     title: 'Size: Small, Medium or Large. Sets the line thickness, text size or number size (Zoom: 2x / 3x / 4x). Applies to the selected annotation, or to the next one you draw.',
@@ -1208,6 +1258,7 @@ function buildImageUi(card, step) {
     draw('select'), sep(),
     h('span', { class: 'tgl' }, 'Draw'), draw('rect'), draw('frect'), draw('ellipse'), draw('arrow'), draw('line'), draw('marker'), lblWrap, sep(),
     h('span', { class: 'tgl' }, 'Emphasise'), draw('highlight'), draw('spotlight'), draw('zoom'), sep(),
+    h('span', { class: 'tgl' }, 'Click'), toolBtn('Mark click', 'mark', 'Click a button, field or link to box it like a recorded click (it finds the edges). Or drag to draw the box yourself.'), sep(),
     h('span', { class: 'tgl' }, 'Hide / crop'), toolBtn('Black box', 'black', 'Drag over the screenshot to cover an area (safest)'),
     toolBtn('Blur', 'blur', 'Drag over the screenshot to pixelate an area'),
     toolBtn('Crop', 'crop', 'Drag to choose the area to keep'),
@@ -1227,9 +1278,15 @@ function buildImageUi(card, step) {
   );
   // The draw controls live in one bar at the top of the page: they move to whichever step is active (see activateCard).
   const home = h('div', { class: 'annhome', hidden: true }, bar1, bar2);
-  const foot = hasMarker ? h('div', { class: 'imgfoot' }, h('label', { class: 'fld-inline', title: 'Draw a box around the place you clicked in the original recording' },
-    h('input', { type: 'checkbox', checked: step.showMarker !== false, oninput: (e) => { step.showMarker = e.target.checked; persist(); } }),
-    ' Mark where I clicked')) : null;
+  const markCb = h('input', { type: 'checkbox', checked: step.showMarker !== false, oninput: (e) => { step.showMarker = e.target.checked; persist(); } });
+  const foot = h('div', { class: 'imgfoot' }, h('label', { class: 'fld-inline', title: 'Draw a box around the control that was clicked. Use the Mark click tool to move or redraw it.' }, markCb, ' Mark where I clicked'));
+  syncMark = () => {
+    foot.hidden = !(step.point || step.rect);
+    markCb.checked = step.showMarker !== false;
+    cropClickBtn.hidden = !(step.point && step.vw && step.vh);
+    schedule();
+  };
+  syncMark();
   card.__ann = {
     bars: [bar1, bar2], home,
     setTool: (t) => setTool(t),
@@ -1241,7 +1298,7 @@ function buildImageUi(card, step) {
   };
   card.addEventListener('pointerdown', () => { activateCard(card); card.__ann.refresh(); activeUi = api; updateAnnBtns(); }, true);
   card.append(home, wrap);
-  if (foot) card.append(foot);
+  card.append(foot);
   drawSwatches();
   drawData();
   syncProps();

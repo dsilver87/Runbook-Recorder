@@ -979,6 +979,6 @@ header .tpl-offer{flex:1 1 calc(100% - 32px);margin:0 16px 10px}
 /* Adding screenshots by hand */
 #dropHint.img { align-items: flex-start; background: color-mix(in srgb, var(--accent-text) 6%, transparent); font-size: 15px; }
 #dropHint.img span { margin-top: 14px; padding: 6px 16px; border-radius: 999px; background: var(--bg, #000); border: 1px solid var(--accent-text); }
-.starters { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; }
+.starters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 6px; }
 .starters[hidden] { display: none; }
 .starters button { padding: 2px 12px; font-size: 12px; }
