@@ -439,7 +439,13 @@ const ICONS = {
   black: ICON('<rect x="3" y="6" width="18" height="12" rx="1.5" fill="currentColor"/><path d="M7 12h10" stroke="#fff"/>'),
   blur: ICON('<g fill="currentColor" stroke="none"><rect x="4" y="4" width="5" height="5" opacity=".9"/><rect x="9.5" y="4" width="5" height="5" opacity=".35"/><rect x="15" y="4" width="5" height="5" opacity=".7"/><rect x="4" y="9.5" width="5" height="5" opacity=".4"/><rect x="9.5" y="9.5" width="5" height="5" opacity=".85"/><rect x="15" y="9.5" width="5" height="5" opacity=".3"/><rect x="4" y="15" width="5" height="5" opacity=".75"/><rect x="9.5" y="15" width="5" height="5" opacity=".3"/><rect x="15" y="15" width="5" height="5" opacity=".9"/></g>'),
   crop: ICON('<path d="M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14"/>'),
+  mark: ICON('<rect x="3" y="5" width="13" height="10" rx="2"/><path d="M13 12l7 3-3 1-1 3z"/>'),
+  cropclick: ICON('<path d="M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>'),
 };
+// Single-key tool shortcuts (no modifier, not while typing): shown in the tooltips
+const SHORT = { select: 'V', rect: 'R', frect: 'F', ellipse: 'E', arrow: 'A', line: 'L', marker: 'P', highlight: 'H', spotlight: 'S', zoom: 'Z', mark: 'M', black: 'B', blur: 'U', crop: 'C' };
+const KEY_TOOL = Object.fromEntries(Object.entries(SHORT).map(([t, k]) => [k.toLowerCase(), t]));
+const withKey = (t, txt) => (SHORT[t] ? `${txt} (${SHORT[t]})` : txt);
 
 // Short hover names for the icon bar; tools not listed use their label
 const TOOL_TIPS = { select: 'Select', black: 'Black box', blur: 'Blur', crop: 'Crop' };
@@ -510,8 +516,8 @@ function buildCard(step) {
     mItem('Record steps above', () => { const k = steps.indexOf(step); k > 0 ? recordAfter(steps[k - 1]) : recordAfter(step, true); }, 'Record new steps into this guide, above this step'),
     mItem('Record steps below', () => recordAfter(step), 'Record new steps into this guide, below this step'),
     h('div', { class: 'ddh' }, 'Screenshot'),
-    mItem('Re-capture', () => recapture(step), 'Take a fresh screenshot for this step (keeps its title and text)'),
-    step.image ? mItem('Replace image from file\u2026', () => pickImage(step), 'Swap this step\'s screenshot for an image file. You can also drop an image onto the screenshot.') : null,
+    mItem('Re-capture from the page', () => recapture(step), 'Take a fresh screenshot for this step (keeps its title and text)'),
+    step.image ? mItem('Replace from file\u2026', () => pickImage(step), 'Swap this step\'s screenshot for an image file. You can also drop an image onto the screenshot.') : null,
     step.image ? mItem('Replace from clipboard\u2026', () => armClipboard('replace', step), RRKeys.t('Swap this step\'s screenshot for one you have copied: then press Ctrl/Cmd+V')) : null,
   );
   const moreBtn = h('button', { class: 'ico more', type: 'button', title: 'More: add a section or step, record into the guide, re-capture or replace the screenshot', 'aria-label': 'More actions for this step', 'aria-haspopup': 'true',
@@ -934,7 +940,7 @@ function buildImageUi(card, step) {
   };
   card.__syncProps = () => updateAnnBtns();
 
-  const api = { deleteSelected, deselect: () => { if (ui.sel) { ui.sel = null; buildSel(); syncProps(); } }, undo, redo, copySelected, pasteClip, hasSel: () => !!getSel(), alive: () => card.isConnected };
+  const api = { pick: (t) => setTool(ui.tool === t && t !== 'select' ? 'select' : t), deleteSelected, deselect: () => { if (ui.sel) { ui.sel = null; buildSel(); syncProps(); } }, undo, redo, copySelected, pasteClip, hasSel: () => !!getSel(), alive: () => card.isConnected };
   card.addEventListener('pointerdown', () => {
     activeUi = api;
     updateAnnBtns();
@@ -1188,10 +1194,12 @@ function buildImageUi(card, step) {
   document.addEventListener('palettechange', onPalette);
 
   // ----- toolbars -----
-  const toolBtn = (label, tool, title) => {
-    const b = h('button', { title: annIcons && ICONS[tool] ? (TOOL_TIPS[tool] || label) : title, 'aria-label': label,
-      onclick: () => setTool(ui.tool === tool && tool !== 'select' ? 'select' : tool) }, annIcons && ICONS[tool] ? '' : label);
-    if (annIcons && ICONS[tool]) { b.classList.add('icon'); setSvg(b, ICONS[tool]); }
+  const toolBtn = (label, tool, title, withLabel) => {
+    const iconOnly = annIcons && ICONS[tool] && !withLabel;
+    const b = h('button', { title: withKey(tool, iconOnly ? (TOOL_TIPS[tool] || label) : title), 'aria-label': label,
+      onclick: () => setTool(ui.tool === tool && tool !== 'select' ? 'select' : tool) }, iconOnly ? '' : label);
+    if (iconOnly) { b.classList.add('icon'); setSvg(b, ICONS[tool]); }
+    else if (withLabel && ICONS[tool]) { b.classList.add('withicon'); const sv = h('span', { class: 'bi' }); setSvg(sv, ICONS[tool]); b.prepend(sv); }
     toolBtns.push({ btn: b, tool });
     return b;
   };
@@ -1257,15 +1265,15 @@ function buildImageUi(card, step) {
   const sep = () => h('span', { class: 'tsep', 'aria-hidden': 'true' });
   resetCropBtn = h('button', { hidden: !step.crop, title: 'Remove the crop and show the whole screenshot', onclick: () => { step.crop = null; persistData(); commit(); } }, 'Reset crop');
   const cropClickBtn = h('button', { hidden: !(step.point && step.vw && step.vh), title: 'Crop the screenshot to the area around the click', onclick: () => { const c = clickCrop(step); if (!c) return; step.crop = c; persistData(); commit(); } }, 'Crop to click');
+  { const sv = h('span', { class: 'bi' }); setSvg(sv, ICONS.cropclick); cropClickBtn.classList.add('withicon'); cropClickBtn.prepend(sv); }
   const bar1 = h('div', { class: 'toolbar annbar' },
     draw('select'), sep(),
     h('span', { class: 'tgl' }, 'Draw'), draw('rect'), draw('frect'), draw('ellipse'), draw('arrow'), draw('line'), draw('marker'), lblWrap, sep(),
     h('span', { class: 'tgl' }, 'Emphasise'), draw('highlight'), draw('spotlight'), draw('zoom'), sep(),
-    h('span', { class: 'tgl' }, 'Click'), toolBtn('Mark click', 'mark', 'Click a button, field or link to box it like a recorded click (it finds the edges). Or drag to draw the box yourself.'), sep(),
+    h('span', { class: 'tgl' }, 'Click'), toolBtn('Mark click', 'mark', 'Click a button, field or link to box it like a recorded click (it finds the edges). Or drag to draw the box yourself.', true), cropClickBtn, sep(),
     h('span', { class: 'tgl' }, 'Hide / crop'), toolBtn('Black box', 'black', 'Drag over the screenshot to cover an area (safest)'),
     toolBtn('Blur', 'blur', 'Drag over the screenshot to pixelate an area'),
     toolBtn('Crop', 'crop', 'Drag to choose the area to keep'),
-    cropClickBtn,
     resetCropBtn,
   );
   textWrap = h('label', { class: 'fld-inline' }, 'Label text', textIn);
@@ -1987,6 +1995,7 @@ document.addEventListener('keydown', (e) => {
   else if (mod && k === 'y') { e.preventDefault(); activeUi.redo(); }
   else if (e.key === 'Delete' || e.key === 'Backspace') { if (activeUi.deleteSelected()) e.preventDefault(); }
   else if (e.key === 'Escape') activeUi.deselect();
+  else if (!mod && !e.altKey && !e.shiftKey && KEY_TOOL[k] && activeUi.alive && activeUi.alive() && !document.querySelector('dialog[open]')) { e.preventDefault(); activeUi.pick(KEY_TOOL[k]); }
 });
 
 document.addEventListener('copy', (e) => {

@@ -155,7 +155,7 @@ a.btn:hover { background: var(--hover); }
 
 .dd { position: relative; }
 .ddmenu { right: 0; top: calc(100% + 6px); }
-.ddh { margin: 8px 10px 2px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.ddh { margin: 8px 10px 2px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent-text); }
 .ddh:first-child { margin-top: 2px; }
 .ddnote { margin: 0 10px 2px; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
 .ddchk { display: flex; gap: 6px; align-items: center; margin: 4px 10px; font-size: 12.5px; color: var(--text); cursor: pointer; }
@@ -904,7 +904,7 @@ body.no-guide #settingsBtn, body.no-guide #exportDd, body.no-guide #undoBtn, bod
 body.no-guide main { justify-content: center; }
 .empty.hero .pin { margin: -2px 0 14px; max-width: 420px; }
 .empty.hero .row2 { display: flex; gap: 8px; flex-wrap: wrap; }
-.tgl { align-self: center; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 0 2px 0 6px; white-space: nowrap; }
+.tgl { align-self: center; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); padding: 0 2px 0 6px; white-space: nowrap; }
 .card-head .grip, .card-head input[type=checkbox] { opacity: 0; transition: opacity .12s; }
 .card:hover .card-head .grip, .card:hover .card-head input[type=checkbox], .card.ann-active .card-head .grip, .card.ann-active .card-head input[type=checkbox], .card-head input[type=checkbox]:checked, .card-head .grip:focus-visible, .card-head input[type=checkbox]:focus-visible { opacity: 1; }
 @media (hover: none) { .card-head .grip, .card-head input[type=checkbox] { opacity: 1; } }
@@ -991,3 +991,9 @@ header .tpl-offer{flex:1 1 calc(100% - 32px);margin:0 16px 10px}
 
 /* A screenshot drag is marked by the pill and the target (insert bar or replace overlay), not by the whole window */
 #dropHint.img { border-color: transparent; background: transparent; }
+
+/* Toolbar buttons that keep a text label next to a small icon (Mark click, Crop to click) */
+.annbar button.withicon { display: inline-flex; align-items: center; gap: 5px; }
+.annbar button.withicon .bi { display: inline-flex; width: 16px; height: 16px; }
+.annbar button.withicon .bi svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.annbar button.withicon[hidden] { display: none; }
