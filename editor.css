@@ -904,7 +904,7 @@ body.no-guide #settingsBtn, body.no-guide #exportDd, body.no-guide #undoBtn, bod
 body.no-guide main { justify-content: center; }
 .empty.hero .pin { margin: -2px 0 14px; max-width: 420px; }
 .empty.hero .row2 { display: flex; gap: 8px; flex-wrap: wrap; }
-.tgl { align-self: center; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); padding: 0 2px 0 6px; white-space: nowrap; }
+.tgl { align-self: center; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); padding: 0 2px 0 6px; white-space: nowrap; }
 .card-head .grip, .card-head input[type=checkbox] { opacity: 0; transition: opacity .12s; }
 .card:hover .card-head .grip, .card:hover .card-head input[type=checkbox], .card.ann-active .card-head .grip, .card.ann-active .card-head input[type=checkbox], .card-head input[type=checkbox]:checked, .card-head .grip:focus-visible, .card-head input[type=checkbox]:focus-visible { opacity: 1; }
 @media (hover: none) { .card-head .grip, .card-head input[type=checkbox] { opacity: 1; } }
