@@ -510,8 +510,8 @@ function buildCard(step) {
     h('div', { class: 'ddh' }, 'Screenshot'),
     mItem('Re-capture', () => recapture(step), 'Take a fresh screenshot for this step (keeps its title and text)'),
     step.image ? mItem('Replace image from file\u2026', () => pickImage(step), 'Swap this step\'s screenshot for an image file. You can also drop an image onto the screenshot.') : null,
-    step.image ? mItem('Replace from clipboard\u2026', () => armClipboard('replace', step), 'Swap this step\'s screenshot for one you have copied: then press Ctrl/Cmd+V') : null,
-    mItem('Insert from clipboard\u2026', () => armClipboard('insert', step), 'Add a screenshot you have copied as a new step after this one: then press Ctrl/Cmd+V'),
+    step.image ? mItem('Replace from clipboard\u2026', () => armClipboard('replace', step), RRKeys.t('Swap this step\'s screenshot for one you have copied: then press Ctrl/Cmd+V')) : null,
+    mItem('Insert from clipboard\u2026', () => armClipboard('insert', step), RRKeys.t('Add a screenshot you have copied as a new step after this one: then press Ctrl/Cmd+V')),
   );
   const moreBtn = h('button', { class: 'ico more', type: 'button', title: 'More: add a section or step, record into the guide, re-capture or replace the screenshot', 'aria-label': 'More actions for this step', 'aria-haspopup': 'true',
     onclick: () => { if (moreMenu.hidden) { moreMenu.hidden = false; document.addEventListener('pointerdown', outMore, true); } else closeMore(); } });
@@ -1348,7 +1348,7 @@ function renderAll() {
   root.append(h('div', { class: 'addrow' }, h('button', { onclick: () => addBelow(steps[steps.length - 1]) }, 'Add step'),
     h('button', { title: 'Record more steps onto the end of this guide', onclick: () => recordAfter(steps[steps.length - 1] || null) }, 'Record more steps'),
     h('button', { title: 'Add screenshots from files: one new step per image, in file-name order. You can also drop image files onto the page.', onclick: pickImages }, 'Add images\u2026'),
-    h('button', { title: 'Add a screenshot you have copied (Ctrl/Cmd+V) as a new step at the end', onclick: () => armClipboard('insert', steps[steps.length - 1] || null) }, 'From clipboard\u2026'),
+    h('button', { title: RRKeys.t('Add a screenshot you have copied (Ctrl/Cmd+V) as a new step at the end'), onclick: () => armClipboard('insert', steps[steps.length - 1] || null) }, 'From clipboard\u2026'),
     h('p', { class: 'hint' }, RRKeys.t('Tip: paste (Ctrl/Cmd+V) or drop screenshots to add them as steps. Drop one onto a screenshot to replace it.'))));
   updateMd();
 }
@@ -1929,7 +1929,7 @@ function armClipboard(mode, step) {
   if (!session) return;
   clipArm = { mode, step: step || null };
   const d = $('#clipHint');
-  d.querySelector('span').textContent = RRKeys.t(mode === 'replace' ? 'Copy a screenshot, then press Ctrl/Cmd+V to replace this one' : 'Copy a screenshot, then press Ctrl/Cmd+V to add it as a step');
+  d.querySelector('span').textContent = RRKeys.t(mode === 'replace' ? 'Press Ctrl/Cmd+V to replace this screenshot with the one on your clipboard' : 'Press Ctrl/Cmd+V to add the screenshot on your clipboard as a new step');
   d.hidden = false;
 }
 function disarmClipboard() { clipArm = null; const d = $('#clipHint'); if (d) d.hidden = true; }
