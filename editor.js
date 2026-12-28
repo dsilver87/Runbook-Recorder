@@ -445,7 +445,7 @@ const ICONS = {
 const TOOL_TIPS = { select: 'Select', black: 'Black box', blur: 'Blur', crop: 'Crop' };
 
 const SIZES_MARKER = [0.010, 0.016, 0.026]; // keep in step with render.js
-const clearDropMarks = () => document.querySelectorAll('.drop-above,.drop-below').forEach((c) => c.classList.remove('drop-above', 'drop-below'));
+const clearDropMarks = () => document.querySelectorAll('.drop-above,.drop-below,.drop-replace').forEach((c) => c.classList.remove('drop-above', 'drop-below', 'drop-replace'));
 
 function distSeg(px, py, x1, y1, x2, y2) {
   const dx = x2 - x1, dy = y2 - y1;
@@ -509,7 +509,9 @@ function buildCard(step) {
     mItem('Record steps below', () => recordAfter(step), 'Record new steps into this guide, below this step'),
     h('div', { class: 'ddh' }, 'Screenshot'),
     mItem('Re-capture', () => recapture(step), 'Take a fresh screenshot for this step (keeps its title and text)'),
-    step.image ? mItem('Replace image\u2026', () => pickImage(step), 'Swap this step\'s screenshot for an image file') : null,
+    step.image ? mItem('Replace image from file\u2026', () => pickImage(step), 'Swap this step\'s screenshot for an image file. You can also drop an image onto the screenshot.') : null,
+    step.image ? mItem('Replace from clipboard\u2026', () => armClipboard('replace', step), 'Swap this step\'s screenshot for one you have copied: then press Ctrl/Cmd+V') : null,
+    mItem('Insert from clipboard\u2026', () => armClipboard('insert', step), 'Add a screenshot you have copied as a new step after this one: then press Ctrl/Cmd+V'),
   );
   const moreBtn = h('button', { class: 'ico more', type: 'button', title: 'More: add a section or step, record into the guide, re-capture or replace the screenshot', 'aria-label': 'More actions for this step', 'aria-haspopup': 'true',
     onclick: () => { if (moreMenu.hidden) { moreMenu.hidden = false; document.addEventListener('pointerdown', outMore, true); } else closeMore(); } });
@@ -1346,7 +1348,8 @@ function renderAll() {
   root.append(h('div', { class: 'addrow' }, h('button', { onclick: () => addBelow(steps[steps.length - 1]) }, 'Add step'),
     h('button', { title: 'Record more steps onto the end of this guide', onclick: () => recordAfter(steps[steps.length - 1] || null) }, 'Record more steps'),
     h('button', { title: 'Add screenshots from files: one new step per image, in file-name order. You can also drop image files onto the page.', onclick: pickImages }, 'Add images\u2026'),
-    h('p', { class: 'hint' }, RRKeys.t('Tip: paste (Ctrl/Cmd+V) or drop screenshots to add them as steps.'))));
+    h('button', { title: 'Add a screenshot you have copied (Ctrl/Cmd+V) as a new step at the end', onclick: () => armClipboard('insert', steps[steps.length - 1] || null) }, 'From clipboard\u2026'),
+    h('p', { class: 'hint' }, RRKeys.t('Tip: paste (Ctrl/Cmd+V) or drop screenshots to add them as steps. Drop one onto a screenshot to replace it.'))));
   updateMd();
 }
 
@@ -1863,7 +1866,7 @@ const isImageFile = (f) => (f.type && f.type.startsWith('image/')) || IMG_EXT.te
 const byFileName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
 const imageFiles = (list) => [...list].filter(isImageFile).sort(byFileName);
 
-async function addImageSteps(files, anchor, before) {
+async function addImageSteps(files, anchor, before, label) {
   if (!session || !files.length) return;
   const made = [];
   let skipped = 0, prev = null;
@@ -1880,7 +1883,7 @@ async function addImageSteps(files, anchor, before) {
   }
   if (made.length) {
     renderAll();
-    commit(made.length === 1 ? 'Add screenshot' : `Add ${made.length} screenshots`);
+    commit(label || (made.length === 1 ? 'Add screenshot' : `Add ${made.length} screenshots`));
     const card = document.querySelector(`.card[data-id="${made[0].id}"]`);
     if (card) { card.scrollIntoView({ block: 'nearest' }); const t = card.querySelector('textarea.text'); if (t) t.focus({ preventScroll: true }); }
   }
@@ -1889,16 +1892,49 @@ async function addImageSteps(files, anchor, before) {
     : 'None of those files could be read as images.');
 }
 
+// ----- replacing a step's screenshot -----
+const hasMarkup = (s) => !!(s.point || s.rect || (s.annotations || []).length || (s.redactions || []).length || s.crop);
+// Sets (or replaces) a step's screenshot. A step that already has markup asks first, because the markup was placed on the old picture.
+// The caller redraws and commits, so a replace plus extra new steps is a single Undo.
+async function putImage(step, file) {
+  try { (await createImageBitmap(file)).close(); } catch (err) { setStatus('That file could not be read as an image.'); return false; }
+  if (step.image && hasMarkup(step)) {
+    const red = (step.redactions || []).length;
+    const msg = `Replace this screenshot?\n\nIts click box, crop and annotations${red ? ', and its black boxes and blurs,' : ''} will be cleared.` +
+      (red ? '\n\nThe new screenshot will NOT be redacted. Check it for private details.' : '') + '\n\nUndo brings the old one back.';
+    if (!window.confirm(msg)) return false;
+  }
+  commit('edit');
+  await setImage(step, file);
+  return true;
+}
+async function putImages(step, files) {
+  if (!files.length) return;
+  const had = !!step.image;
+  if (!(await putImage(step, files[0]))) return;
+  const label = had ? 'Replace screenshot' : 'Add screenshot';
+  if (files.length > 1) await addImageSteps(files.slice(1), step, false, had ? `Replace screenshot and add ${files.length - 1}` : undefined);
+  else { renderAll(); commit(label); setStatus(had ? 'Replaced the screenshot. Use Undo to bring the old one back.' : 'Added the screenshot to this step.'); }
+}
+
 function pickImage(step) {
   const input = h('input', { type: 'file', accept: 'image/*', multiple: true });
-  input.addEventListener('change', async () => {
-    const files = imageFiles(input.files);
-    if (!files.length) return;
-    try { await setImage(step, files[0]); } catch (err) { setStatus('That file could not be read as an image.'); return; }
-    if (files.length > 1) await addImageSteps(files.slice(1), step); else renderAll();
-  });
+  input.addEventListener('change', () => putImages(step, imageFiles(input.files)));
   input.click();
 }
+
+// ----- insert / replace from the clipboard: the next paste (Ctrl/Cmd+V) does it, so no extra permission is needed -----
+let clipArm = null; // { mode: 'insert' | 'replace', step }
+function armClipboard(mode, step) {
+  if (!session) return;
+  clipArm = { mode, step: step || null };
+  const d = $('#clipHint');
+  d.querySelector('span').textContent = RRKeys.t(mode === 'replace' ? 'Copy a screenshot, then press Ctrl/Cmd+V to replace this one' : 'Copy a screenshot, then press Ctrl/Cmd+V to add it as a step');
+  d.hidden = false;
+}
+function disarmClipboard() { clipArm = null; const d = $('#clipHint'); if (d) d.hidden = true; }
+$('#clipCancel').addEventListener('click', disarmClipboard);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && clipArm) disarmClipboard(); });
 
 function pickImages() {
   const input = h('input', { type: 'file', accept: 'image/*', multiple: true });
@@ -1919,8 +1955,16 @@ document.addEventListener('paste', async (e) => {
   const cd = e.clipboardData;
   let files = [...(cd ? cd.items : [])].filter((it) => it.kind === 'file' && it.type.startsWith('image/')).map((it) => it.getAsFile()).filter(Boolean);
   if (!files.length && cd) files = imageFiles(cd.files);
-  if (!files.length) return;
+  if (!files.length) { if (clipArm) setStatus('There is no image on the clipboard. Copy a screenshot, then press Ctrl/Cmd+V.'); return; }
   e.preventDefault();
+  if (clipArm) {
+    const arm = clipArm;
+    disarmClipboard();
+    const st = arm.step && steps.includes(arm.step) ? arm.step : null;
+    if (arm.mode === 'replace' && st) { await putImages(st, files); return; }
+    await addImageSteps(files, st || steps[steps.length - 1] || null);
+    return;
+  }
   const card = (document.activeElement && document.activeElement.closest ? document.activeElement.closest('.card[data-id]') : null) || activeCard;
   const cur = (card && steps.find((s) => String(s.id) === card.dataset.id)) || steps[steps.length - 1] || null;
   // A blank step with no screenshot yet takes the first image instead of being left empty
@@ -4067,16 +4111,21 @@ const dropSpot = (e) => {
   const step = steps.find((s) => String(s.id) === c.dataset.id);
   if (!step) return null;
   const r = c.getBoundingClientRect();
-  return { el: c, step, after: e.clientY > r.top + r.height / 2 };
+  const shot = step.image && c.classList.contains('card') && el.closest('.imgwrap');
+  return { el: c, step, after: e.clientY > r.top + r.height / 2, shot: shot || null };
 };
-const setHint = (e) => { const d = $('#dropHint'), t = hintText(e); d.querySelector('span').textContent = t; d.classList.toggle('img', t.startsWith('Drop screenshots')); };
+const setHint = (e, replace) => { const d = $('#dropHint'), t = replace ? 'Drop to replace this screenshot' : hintText(e); d.querySelector('span').textContent = t; d.classList.toggle('img', t.startsWith('Drop screenshots') || replace); };
 document.addEventListener('dragenter', (e) => { if (hasFiles(e)) { dragDepth++; setHint(e); $('#dropHint').hidden = false; } });
 document.addEventListener('dragleave', (e) => { if (hasFiles(e) && --dragDepth <= 0) { dragDepth = 0; $('#dropHint').hidden = true; clearDropMarks(); } });
 document.addEventListener('dragover', (e) => {
   if (!hasFiles(e)) return;
   e.preventDefault();
   clearDropMarks();
-  if (session && dragHasImage(e) && !dragHasRecording(e)) { const sp = dropSpot(e); if (sp) sp.el.classList.add(sp.after ? 'drop-below' : 'drop-above'); }
+  if (session && dragHasImage(e) && !dragHasRecording(e)) {
+    const sp = dropSpot(e);
+    if (sp && sp.shot) { sp.shot.classList.add('drop-replace'); setHint(e, true); }
+    else { if (sp) sp.el.classList.add(sp.after ? 'drop-below' : 'drop-above'); setHint(e); }
+  }
 });
 document.addEventListener('drop', (e) => {
   if (!hasFiles(e)) return;
@@ -4091,7 +4140,9 @@ document.addEventListener('drop', (e) => {
   const imgs = imageFiles(all);
   if (!imgs.length) { setStatus('Drop screenshots (PNG, JPG or WebP) to add them as steps, or a .runbook file to import a recording.'); return; }
   if (!session) { setStatus('Open a guide first, then drop screenshots onto it.'); return; }
-  if (sp) addImageSteps(imgs, sp.step, !sp.after); else addImageSteps(imgs, steps[steps.length - 1] || null);
+  if (sp && sp.shot) putImages(sp.step, imgs);
+  else if (sp) addImageSteps(imgs, sp.step, !sp.after);
+  else addImageSteps(imgs, steps[steps.length - 1] || null);
 });
 
 // ---------- guide details (details per guide) ----------
