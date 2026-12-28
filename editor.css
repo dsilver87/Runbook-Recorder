@@ -988,3 +988,6 @@ header .tpl-offer{flex:1 1 calc(100% - 32px);margin:0 16px 10px}
 #clipHint { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 2100; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 16px; border-radius: 999px; background: var(--bg, #000); border: 1px solid var(--accent-text); color: var(--accent-text); font-size: 14px; font-weight: 600; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
 #clipHint[hidden] { display: none; }
 #clipHint button { padding: 2px 12px; font-size: 12px; }
+
+/* A screenshot drag is marked by the pill and the target (insert bar or replace overlay), not by the whole window */
+#dropHint.img { border-color: transparent; background: transparent; }
