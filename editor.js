@@ -1914,20 +1914,22 @@ document.addEventListener('paste', async (e) => {
     activeUi.pasteClip();
     return;
   }
-  const item = [...(e.clipboardData ? e.clipboardData.items : [])].find((it) => it.type.startsWith('image/'));
-  if (!item) return;
+  // Pasted screenshots (CleanShot X, the macOS/Windows screenshot tools, a copied image file) behave exactly like dropped ones:
+  // one new step per image, after the step you are in (or at the end), added as one Undo step.
+  const cd = e.clipboardData;
+  let files = [...(cd ? cd.items : [])].filter((it) => it.kind === 'file' && it.type.startsWith('image/')).map((it) => it.getAsFile()).filter(Boolean);
+  if (!files.length && cd) files = imageFiles(cd.files);
+  if (!files.length) return;
   e.preventDefault();
-  const blob = item.getAsFile();
-  const card = document.activeElement && document.activeElement.closest ? document.activeElement.closest('.card') : null;
-  const cur = card ? steps.find((s) => String(s.id) === card.dataset.id) : steps[steps.length - 1];
-  let target = cur;
-  if (!target || target.image) {
-    target = newStep(orderAfter(cur));
-    target.id = await db.addStep(target);
-    insertLocal(target);
+  const card = (document.activeElement && document.activeElement.closest ? document.activeElement.closest('.card[data-id]') : null) || activeCard;
+  const cur = (card && steps.find((s) => String(s.id) === card.dataset.id)) || steps[steps.length - 1] || null;
+  // A blank step with no screenshot yet takes the first image instead of being left empty
+  if (cur && !cur.image && !(cur.text || '').trim()) {
+    try { await setImage(cur, files[0]); } catch (err) { setStatus('That image could not be read.'); return; }
+    if (files.length > 1) await addImageSteps(files.slice(1), cur); else { renderAll(); setStatus('Added the screenshot to this step.'); }
+    return;
   }
-  await setImage(target, blob);
-  renderAll();
+  await addImageSteps(files, cur);
 });
 
 const inField = () => ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement ? document.activeElement.tagName : '');
