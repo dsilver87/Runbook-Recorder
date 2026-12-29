@@ -74,11 +74,16 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; ma
 .pk-thumb { position: absolute; top: -2px; width: 8px; height: 18px; margin-left: -4px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.5); pointer-events: none; }
 .pk-top { display: flex; gap: 8px; align-items: center; margin: 10px 0 6px; }
 .pk-prev { flex: 1; height: 26px; border-radius: 6px; border: 1px solid rgba(0,0,0,.25); }
-.pk-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
-.pk-lab { width: 34px; font-weight: 600; font-size: 12px; color: var(--text2); }
-.pk-row label { display: flex; align-items: center; gap: 3px; font-size: 12px; color: var(--text2); }
-.pk-row input { width: 100%; font-family: ui-monospace, Menlo, monospace; padding: 0 5px; }
-.pk-row input[type=number] { width: 52px; }
+.pk-row { display: grid; grid-template-columns: 34px repeat(3, minmax(0, 1fr)); align-items: center; gap: 6px; margin-top: 6px; }
+.pk-lab { font-weight: 600; font-size: 12px; color: var(--text2); }
+.pk-row > input { grid-column: 2 / -1; }
+.pk-row label { position: relative; display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 12px; color: var(--text2); }
+.pk-row input { box-sizing: border-box; min-width: 0; width: 100%; font-family: ui-monospace, Menlo, monospace; padding: 0 6px; text-align: left; }
+.pk-row label input { flex: 1; }
+.pk-row input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+.pk-row input[type=number]::-webkit-inner-spin-button, .pk-row input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.pk-row label:has(.pk-unit) input { padding-right: 18px; }
+.pk-row .pk-unit { position: absolute; right: 6px; pointer-events: none; }
 .pk-row input.bad { border-color: var(--danger-text); background: var(--danger-bg); }
 .pk-unit { font-size: 11px; color: var(--muted); }
 .pk-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
