@@ -550,8 +550,8 @@
         </div>
         <div class="set-pane" data-pane="export" hidden role="tabpanel">
       <section class="grp" id="lsGrp">
-      <h4>Synced library folder</h4>
-        <p class="hint">Keeps a copy of every guide in a folder you choose, one <b>.runbook</b> file each, with your library folders as sub-folders. Pick a folder inside OneDrive (or a network share) to back up your guides and open them on another computer. Nothing is sent anywhere by this extension.</p>
+      <h4>Sync folder</h4>
+        <p class="hint">Keeps your guides, styles, templates and options in a folder you choose, for example in OneDrive or on a network share, so they follow you to another computer. Guides are one <b>.runbook</b> file each, with your library folders as sub-folders. Nothing is sent anywhere by this extension.</p>
         <div class="row2">
           <button type="button" id="lsChoose">Choose folder</button>
           <button type="button" id="lsOff" hidden>Disconnect</button>
@@ -562,7 +562,7 @@
           <button type="button" id="lsSync">Sync now</button>
           <button type="button" id="lsOpen">Open from folder&hellip;</button>
         </div>
-        <div class="srow2"><div class="st"><b>Styles, templates and options</b><span class="hint">Save them into the folder on one computer and load them on another. Loading adds what you don't have and asks before replacing options.</span></div></div>
+        <div class="srow2"><div class="st"><b>Keep styles, templates and options up to date</b><span class="hint">Changes you make here go to the folder and changes from another computer come in. If both changed, both are kept. The first time, this computer takes the folder's options.</span></div><div class="segmented" data-for="lsSetAuto" role="group" aria-label="Keep styles, templates and options up to date"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="lsSetAuto" hidden></div>
         <div class="row2">
           <button type="button" id="lsSetSave">Save settings to folder</button>
           <button type="button" id="lsSetLoad">Load settings from folder&hellip;</button>

@@ -10,6 +10,7 @@ import { calloutOf, calloutKey, CALLOUTS } from './callouts.js';
 import { buildDocx } from './docx.js';
 import { flowSvg, FLOW_MAX_STEPS } from './flow.js';
 import * as libsync from './libsync.js';
+import * as setsync from './setsync.js';
 import { LOGO_SIZES, DEFAULT_THEME, cleanTheme, newThemeId, uniqueName, themeToFile, themeFromFile, MAX_LOGO_CHARS, SECTIONS, INFO_KEYS, INFO_REV, expandTokens, THEME_KEYS, themeInfoValues, isPlain } from './gtheme.js';
 import { exportVideo, exportGif, pickVideoMime, introFrame, stepFrame, noteFrame, noteLineCount, needsNoteSlide, noteDur, STRIP_LINES, OWN_SLIDE_LINES } from './video.js';
 import { openPicker } from './colorpicker.js';
@@ -5419,6 +5420,7 @@ function lsPaint() {
   $('#lsOff').hidden = !on;
   $('#lsSync').disabled = !on; $('#lsOpen').disabled = !on; $('#lsSetSave').disabled = !on; $('#lsSetLoad').disabled = !on;
   $('#lsAuto').checked = libsync.isAuto(); $('#lsAuto').disabled = !on;
+  $('#lsSetAuto').checked = setsync.isOn(); $('#lsSetAuto').disabled = !on;
   $('#lsStatus').textContent = libsync.statusText();
   syncSegs();
 }
@@ -5428,26 +5430,17 @@ $('#lsChoose').addEventListener('click', async () => {
   if (name) { await libsync.pushAll(true); lsPaint(); }
 });
 $('#lsOff').addEventListener('click', async () => { await libsync.disconnect(); lsPaint(); });
-$('#lsSync').addEventListener('click', async () => { await libsync.pushAll(true); lsPaint(); });
+$('#lsSync').addEventListener('click', async () => { await libsync.pushAll(true); if (setsync.isOn()) await setsync.syncNow(true); lsPaint(); });
 $('#lsAuto').addEventListener('change', async () => { await libsync.setAuto($('#lsAuto').checked); });
+$('#lsSetAuto').addEventListener('change', async () => { await setsync.setOn($('#lsSetAuto').checked); });
 
 
 // ----- settings in the library folder: styles, templates and shared options -----
-const SET_FILE = '_settings/settings.json';
-const SET_OPTION_KEYS = ['exp', 'vid', 'cop', 'snow', 'clickCrop', 'navSteps', 'annIcons'];
-async function setCollect() {
-  const g = (await db.getMeta('gthemes')) || {};
-  const out = { app: 'runbook-recorder', kind: 'settings', version: 1, saved: Date.now(), styles: Array.isArray(g.list) ? g.list : [], defaultStyle: g.def || 'default',
-    templates: (await db.getMeta('gtpl')) || [], colors: (await db.getMeta('colors')) || [], pairs: (await db.getMeta('accents')) || [],
-    views: (await db.getMeta('libViews')) || [], folders: (await db.getMeta('folders')) || [], options: {} };
-  for (const k of SET_OPTION_KEYS) { const v = await db.getMeta(k); if (v !== undefined) out.options[k] = v; }
-  return out;
-}
+const SET_OPTION_KEYS = setsync.OPT_KEYS;
 $('#lsSetSave').addEventListener('click', async () => {
   try {
-    const d = await setCollect();
-    const ok = await libsync.writeText(SET_FILE, JSON.stringify(d, null, 1));
-    setLsMsg(ok ? `Saved ${d.styles.length} style${d.styles.length === 1 ? '' : 's'}, ${d.templates.length} template${d.templates.length === 1 ? '' : 's'} and your options to the folder.` : 'No access to the folder.');
+    const r = await setsync.saveAll();
+    setLsMsg(r ? `Saved ${r.styles} style${r.styles === 1 ? '' : 's'}, ${r.templates} template${r.templates === 1 ? '' : 's'} and your options to the folder.` : 'No access to the folder.');
   } catch (e) { setLsMsg(`Could not save the settings: ${e.message}`); }
 });
 function setLsMsg(t) { $('#lsStatus').textContent = t; }
@@ -5482,11 +5475,9 @@ async function setBuildPlan(d) {
   return plan;
 }
 $('#lsSetLoad').addEventListener('click', async () => {
-  const text = await libsync.readText(SET_FILE);
-  if (text === null) { setLsMsg('No access to the folder.'); return; }
-  if (text === undefined) { setLsMsg('There is no settings file in the folder yet. On the computer that has your styles and templates, choose Save settings to folder.'); return; }
-  let d; try { d = JSON.parse(text); } catch (e) { d = null; }
-  if (!d || d.app !== 'runbook-recorder' || d.kind !== 'settings') { setLsMsg('The settings file in the folder is not a Runbook Recorder settings file.'); return; }
+  const d = await setsync.readAll();
+  if (d === null) { setLsMsg('No access to the folder.'); return; }
+  if (d === undefined) { setLsMsg('There are no settings in the folder yet. On the computer that has your styles and templates, choose Save settings to folder.'); return; }
   setPlan = await setBuildPlan(d);
   const rows = [['styles', 'Styles', setPlan.styles.length, true], ['templates', 'Templates', setPlan.templates.length, true], ['views', 'Saved library views', setPlan.views.length, true],
     ['folders', 'Library folders', setPlan.folders.length, true], ['colors', 'Custom colours', setPlan.colors.length, true], ['pairs', 'Saved colour pairs', setPlan.pairs.length, true]];
@@ -5515,6 +5506,21 @@ $('#lsSetGo').addEventListener('click', async () => {
   $('#lsSetDlg').close();
   location.reload(); // everything is read from storage at start-up, so a reload picks the new settings up cleanly
 });
+
+// After the sync brings new settings in, re-read them into the open editor (no reload)
+async function setRefreshLive() {
+  await loadThemes(); await loadTpls(); fillThemeSelects();
+  exp = { ...exp, ...((await db.getMeta('exp')) || {}) };
+  vid = { ...vid, ...((await db.getMeta('vid')) || {}) };
+  cop = { ...cop, ...((await db.getMeta('cop')) || {}) };
+  snow = { ...snow, ...((await db.getMeta('snow')) || {}) };
+  annIcons = (await db.getMeta('annIcons')) !== false;
+  customColors = (await db.getMeta('colors')) || [];
+  { const a = await db.getMeta('accents'); savedPairs = Array.isArray(a) ? a.filter((q) => q && typeof q.name === 'string').slice(0, MAX_PAIRS) : []; }
+  folderMeta = (await db.getMeta('folders')) || [];
+  libViews = (await db.getMeta('libViews')) || [];
+  document.dispatchEvent(new Event('palettechange'));
+}
 
 const lfLabel = { new: 'New', update: 'Newer in folder', conflict: 'Changed in both', same: 'Up to date' };
 async function lfRender() {
@@ -5551,8 +5557,10 @@ const folderApi = typeof window.showDirectoryPicker === 'function';
   setTimeout(updateBar, 600);
   if (!folderApi) hideFolderUi();
   dirHandle = (await db.getMeta('dir')) || null;
-  libsync.init({ buildBackup, flush: () => Promise.all([...dirty.values()].map(save)), onStatus: (t) => { const el = $('#lsStatus'); if (el) el.textContent = t; } });
+  setsync.init({ cleanTpl, onStatus: (t) => { const el = $('#lsStatus'); if (el) el.textContent = t; }, refresh: setRefreshLive });
+  libsync.init({ onMeta: setsync.touchMeta, buildBackup, flush: () => Promise.all([...dirty.values()].map(save)), onStatus: (t) => { const el = $('#lsStatus'); if (el) el.textContent = t; } });
   await libsync.load(); lsPaint();
+  if (libsync.isConnected() && setsync.isOn()) setTimeout(() => setsync.syncNow(false), 2500);
   customColors = (await db.getMeta('colors')) || [];
   await loadThemes(); await loadTpls(); fillThemeSelects();
   exp = { ...exp, ...((await db.getMeta('exp')) || {}) };

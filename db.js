@@ -141,6 +141,7 @@ export async function setMeta(key, value) {
   const { tx, s } = await store('meta', 'readwrite');
   s.put(value, key);
   await done(tx);
+  try { globalThis.dispatchEvent(new CustomEvent('rr-dbchange', { detail: { meta: key } })); } catch (e) { /* no listeners */ }
 }
 
 // Deletes the most recently captured step (highest order) of a session.

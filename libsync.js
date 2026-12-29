@@ -10,7 +10,7 @@ const DELETED = '_deleted';
 
 // id -> { uid, sig, at, path }: uid travels inside the file, sig is a fingerprint of the guide when it was last
 // written or read, at is when, path is the file inside the folder.
-let st = { auto: true, map: {} };
+let st = { auto: true, map: {}, set: { on: false, base: {} } };
 let root = null, deps = {}, timer = null, busy = false;
 const pending = new Set();
 let lastText = '';
@@ -28,9 +28,9 @@ export function init(d) { deps = d; }
 export async function load() {
   if (!supported) return;
   const v = await db.getMeta(MAP_KEY);
-  if (v && typeof v === 'object') st = { auto: v.auto !== false, map: v.map && typeof v.map === 'object' ? v.map : {} };
+  if (v && typeof v === 'object') st = { auto: v.auto !== false, map: v.map && typeof v.map === 'object' ? v.map : {}, set: { on: !!(v.set && v.set.on), base: (v.set && v.set.base && typeof v.set.base === 'object') ? v.set.base : {} } };
   root = (await db.getMeta(DIR_KEY)) || null;
-  globalThis.addEventListener('rr-dbchange', (e) => touch(e.detail && e.detail.id));
+  globalThis.addEventListener('rr-dbchange', (e) => { const d = e.detail || {}; if (d.meta) { if (deps.onMeta) deps.onMeta(d.meta); } else touch(d.id); });
 }
 export async function setAuto(on) { st.auto = !!on; await persist(); if (on) schedule(); }
 
@@ -150,6 +150,7 @@ export async function connect() {
     root = h;
     await db.setMeta(DIR_KEY, h);
     for (const m of Object.values(st.map)) { m.sig = ''; m.path = ''; } // a new folder gets every guide written again
+    st.set.base = {};
     await persist();
     return h.name;
   } catch (e) { if (e.name !== 'AbortError') say(`Could not choose the folder: ${e.message}`); return null; }
@@ -212,4 +213,32 @@ export async function readText(path) {
     if (f.size > 20 * 1024 * 1024) return undefined;
     return await f.text();
   } catch (e) { return undefined; }
+}
+
+// ----- generic helpers for the settings files -----
+export const canAccess = (interactive) => access(interactive);
+export const getSet = () => st.set;
+export const saveSet = () => persist();
+// Files directly inside a folder (not sub-folders). A missing folder is an empty list.
+export async function listFiles(path) {
+  if (!root) return [];
+  try {
+    const d = await dirAt(path.split('/').filter(Boolean), false);
+    const out = [];
+    for await (const [name, h] of d.entries()) if (h.kind === 'file') out.push({ name, text: async () => { const f = await h.getFile(); return f.size > 20 * 1024 * 1024 ? '' : f.text(); } });
+    return out;
+  } catch (e) { return []; }
+}
+export async function removeFile(path) { await removeAt(path); }
+// Writes a copy into another folder, then removes the original.
+export async function moveFile(path, destDir) {
+  try {
+    const parts = path.split('/'); const name = parts.pop();
+    const d = await dirAt(parts, false);
+    const f = await (await d.getFileHandle(name)).getFile();
+    const dd = await dirAt(destDir.split('/').filter(Boolean), true);
+    const w = await (await dd.getFileHandle(name, { create: true })).createWritable();
+    try { await w.write(f); } finally { await w.close(); }
+    await d.removeEntry(name);
+  } catch (e) { /* already gone */ }
 }
