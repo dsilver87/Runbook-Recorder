@@ -914,10 +914,8 @@ body.no-guide main { justify-content: center; }
 .empty.hero .row2 { display: flex; gap: 8px; flex-wrap: wrap; }
 .tgl { align-self: center; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); padding: 0 2px 0 6px; white-space: nowrap; }
 .card-head .grip { opacity: .35; transition: opacity .12s; }
-.card-head input[type=checkbox] { opacity: 0; transition: opacity .12s; }
 .card-head.dragrow { cursor: grab; }
 .card-head.dragrow button, .card-head.dragrow label, .card-head.dragrow input { cursor: pointer; }
-body:has(.card.picked) .card-head input[type=checkbox] { opacity: 1; }
 .card:hover .card-head .grip, .card:hover .card-head input[type=checkbox], .card.ann-active .card-head .grip, .card.ann-active .card-head input[type=checkbox], .card-head input[type=checkbox]:checked, .card-head .grip:focus-visible, .card-head input[type=checkbox]:focus-visible { opacity: 1; }
 @media (hover: none) { .card-head .grip, .card-head input[type=checkbox] { opacity: 1; } }
 dialog::backdrop { background: rgba(10, 12, 20, .6); backdrop-filter: blur(2px); }

@@ -544,7 +544,7 @@ function buildCard(step) {
     dragId = step.id;
     e.dataTransfer.setData('text/plain', String(step.id));
     e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setDragImage(head, 10, 10);
+    { const hr = head.getBoundingClientRect(); e.dataTransfer.setDragImage(head, Math.max(0, e.clientX - hr.left), Math.max(0, e.clientY - hr.top)); }
     card.classList.add('dragging');
   });
   head.addEventListener('dragend', () => { dragId = null; card.classList.remove('dragging'); clearDropMarks(); });
