@@ -473,7 +473,7 @@
       <h3>Settings</h3>
       <div class="rtabs set-tabs" id="setTabs" role="tablist" aria-label="Settings sections">
         <button type="button" role="tab" data-t="general" class="a" aria-selected="true">General</button>
-        <button type="button" role="tab" data-t="recording" aria-selected="false">Recording</button>
+        <button type="button" role="tab" data-t="recording" aria-selected="false">Recording &amp; editing</button>
         <button type="button" role="tab" data-t="export" aria-selected="false">Save &amp; export</button>
       </div>
       <div class="set-panes">
@@ -511,18 +511,8 @@
         </details>
         
       </section>
-      <section class="grp">
-      <h4>Annotation tools</h4>
-        <div class="srow2"><div class="st"><b>Show tools as</b><span class="hint">How the draw tools look in the toolbar.</span></div><select id="annTools" aria-label="Show draw tools as"><option value="icons">Icons</option><option value="text">Text</option></select></div>
-      </section>
-      <section class="grp">
-      <h4>Dictation</h4>
-        <div class="srow2"><div class="st"><b>Microphone button on titles, text and guide details</b><span class="hint">Off by default. Audio goes to your browser's speech service (Google in Chrome, Microsoft in Edge), so don't dictate anything sensitive. Say "new line" or "new paragraph" to break lines.</span></div><div class="segmented" data-for="dictOn" role="group" aria-label="Show a microphone button on step titles, step text and guide details"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="dictOn" hidden></div>
-
-        <div class="srow2"><div class="st"><b>Dictation language</b></div>
-          <select id="dictLang" aria-label="Dictation language"><option value="en-AU">English (Australia)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-NZ">English (New Zealand)</option></select></div>
-        <p id="dictNote" class="hint"></p>
-      </section>
+      
+      
       <section class="grp" id="tsGrp">
       <h4>Templates and styles</h4>        <div class="srow2"><div class="st"><b>Default style</b><span class="hint">Used for guides that haven't picked one.</span></div><select id="gtDef" aria-label="Default style"></select></div>
         <div class="srow2"><div class="st"><b>Styles</b><span class="hint">Create, edit, import and share styles.</span></div><button type="button" id="gtOpen">Manage…</button></div>
@@ -545,6 +535,18 @@
         <div class="srow2"><div class="st"><b>Transcribe narration</b><span class="hint">Off by default. Audio goes to your browser's speech service (Google in Chrome, Microsoft in Edge); everything else stays local.</span></div><div class="segmented" data-for="narrTranscribe" role="group" aria-label="Transcribe narration"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="narrTranscribe" hidden></div>
 
         <div class="srow2"><div class="st"><b>Seconds of lead-in per step</b><span class="hint">Narration spoken this long before a click (for example "now click Users") stays with that click. New recordings only.</span></div><input id="narrLead" aria-label="Seconds of lead-in per step" type="number" min="0" max="10" step="0.5"></div>
+      </section>
+      <section class="grp">
+      <h4>Annotation tools</h4>
+        <div class="srow2"><div class="st"><b>Show tools as</b><span class="hint">How the draw tools look in the toolbar.</span></div><select id="annTools" aria-label="Show draw tools as"><option value="icons">Icons</option><option value="text">Text</option></select></div>
+      </section>
+      <section class="grp">
+      <h4>Dictation</h4>
+        <div class="srow2"><div class="st"><b>Microphone button on titles, text and guide details</b><span class="hint">Off by default. Audio goes to your browser's speech service (Google in Chrome, Microsoft in Edge), so don't dictate anything sensitive. Say "new line" or "new paragraph" to break lines.</span></div><div class="segmented" data-for="dictOn" role="group" aria-label="Show a microphone button on step titles, step text and guide details"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="dictOn" hidden></div>
+
+        <div class="srow2"><div class="st"><b>Dictation language</b></div>
+          <select id="dictLang" aria-label="Dictation language"><option value="en-AU">English (Australia)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-NZ">English (New Zealand)</option></select></div>
+        <p id="dictNote" class="hint"></p>
       </section>
         </div>
         <div class="set-pane" data-pane="export" hidden role="tabpanel">
@@ -569,7 +571,7 @@
         <p class="hint" id="lsStatus" aria-live="polite"></p>
       </section>
       <section class="grp">
-      <h4>Backup and Trash</h4>
+      <h4>Backup</h4>
         <div class="row2">
           <button type="button" id="backupExport">Export backup&hellip;</button>
           <button type="button" id="backupImport">Import backup&hellip;</button>
@@ -577,6 +579,10 @@
         </div>
         <p id="backupMsg" class="hint" aria-live="polite"></p>
         <p class="hint">A backup file holds every recording (steps, screenshots, edits) plus your styles, templates and export options. Importing adds recordings next to your existing ones and skips any already here. Recordings live only in this browser profile unless you use the Sync folder above. A backup keeps the original, unredacted screenshots, so keep it private.</p>
+      
+      </section>
+      <section class="grp">
+      <h4>Library</h4>
         <div class="srow2"><div class="st"><b>Empty the Trash automatically</b><span class="hint">Guides in the Trash are deleted for good after this long. Never keeps them until you empty it.</span></div><select id="trashDays" aria-label="Empty the Trash automatically"><option value="0">Never</option><option value="30">After 30 days</option><option value="90">After 90 days</option><option value="365">After a year</option></select></div>
       </section>
       <section class="grp">
