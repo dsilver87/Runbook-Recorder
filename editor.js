@@ -958,7 +958,6 @@ function buildImageUi(card, step) {
     const a = getSel();
     const col = a ? a.color : ui.color;
     colorBtns.forEach((b) => b.classList.toggle('on', b.dataset.c === col));
-    if (colorDot) colorDot.style.background = /^#[0-9a-f]{6}$/i.test(col) ? col : '#ff3d00';
     sizeSel.value = String(a ? a.size : ui.size);
     const hasText = !!a && (a.type === 'text' || a.type === 'badge');
     textIn.disabled = !hasText;
