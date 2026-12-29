@@ -2203,6 +2203,15 @@ chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.ti
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
 }
 
+{
+  const btn = $('#styleBtn'), menu = $('#styleMenu');
+  const setOpen = (open) => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); setOpen(menu.hidden); });
+  menu.addEventListener('click', (e) => { if (e.target.closest('button')) setTimeout(() => setOpen(false), 0); });
+  document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('#hdrStyleWrap')) setOpen(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
+}
+
 // Opening one dropdown closes any other that is open. Capture phase, because the menu buttons stop the click from bubbling.
 document.addEventListener('click', (e) => {
   for (const dd of document.querySelectorAll('.dd')) {
@@ -2460,7 +2469,12 @@ function fillThemeSelects() {
   const opts = (cur) => allThemes().map((t) => h('option', { value: t.id, selected: t.id === cur }, t.name + (t.id === gthemes.def && t.id !== 'default' ? ' (default)' : '')));
   sel.replaceChildren(...opts(curTheme().id), h('option', { value: '__edit' }, 'Edit styles…'));
   const hs = $('#hdrStyle');
-  if (hs) hs.replaceChildren(...opts(curTheme().id), h('option', { value: '__edit' }, 'Edit styles…'));
+  if (hs) {
+    hs.replaceChildren(...opts(curTheme().id), h('option', { value: '__edit' }, 'Edit styles…'));
+    const cur = curTheme().id;
+    $('#styleName').textContent = curTheme().name;
+    $('#styleMenu').replaceChildren(...[...hs.options].map((o) => h('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(o.value === cur), class: o.value === '__edit' ? 'sep-top' : '', onclick: () => { hs.value = o.value; hs.dispatchEvent(new Event('change')); } }, (o.value === cur ? '\u2713 ' : '\u2003') + o.textContent)));
+  }
   def.replaceChildren(...allThemes().map((t) => h('option', { value: t.id, selected: t.id === gthemes.def }, t.name)));
 }
 $('#hdrStyle').addEventListener('change', (e) => {

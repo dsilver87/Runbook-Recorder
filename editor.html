@@ -63,7 +63,11 @@
         <button id="redoBtn" type="button" class="iconbtn" title="Redo" aria-label="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
       </span>
       <span class="tsep" aria-hidden="true"></span>
-      <label class="hstyle" id="hdrStyleWrap" title="Document style: used for exports, and its colours are offered in the colour bar"><span class="tgl">Style</span> <select id="hdrStyle" aria-label="Document style"></select></label>
+      <div class="dd hstyle" id="hdrStyleWrap" title="Document style: used for exports, and its colours are offered in the colour bar">
+        <button id="styleBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Document style"><span class="stylelab">Style:</span> <span id="styleName"></span> &#9662;</button>
+        <div class="ddmenu" id="styleMenu" hidden></div>
+        <select id="hdrStyle" aria-label="Document style" hidden></select>
+      </div>
       <button id="settingsBtn" title="Owner, system, tags, prerequisites, review date, revisions and placeholders for this guide">Guide details</button>
       <div class="dd" id="exportDd">
       <button id="exportBtn" class="primary" type="button" aria-haspopup="true" aria-expanded="false">Export ▾</button>

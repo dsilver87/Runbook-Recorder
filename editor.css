@@ -1025,9 +1025,10 @@ header .tpl-offer{flex:1 1 calc(100% - 32px);margin:0 16px 10px}
 
 /* header style picker */
 .hstyle { display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-ui); color: var(--text2); white-space: nowrap; }
-.hstyle select { max-width: 150px; height: var(--btn-h); text-overflow: ellipsis; }
+.hstyle > button { max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#styleMenu button.sep-top { border-top: 1px solid var(--border); border-radius: 0 0 6px 6px; margin-top: 4px; padding-top: 9px; }
 body.no-guide .hstyle { display: none; }
-@media (max-width: 1100px) { .hstyle .tgl { display: none; } .hstyle { gap: 0; } .hstyle select { font-size: var(--fs-ui); max-width: 120px; } }
+@media (max-width: 1100px) { .hstyle .stylelab { display: none; } .hstyle > button { max-width: 130px; } }
 .toastbtn { margin-left: 8px; height: 24px; padding: 0 10px; font-size: 12px; font-weight: 600; }
 #rbDlg { max-width: 460px; }
 #rbDlg .chk { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 4px; font-size: 13px; }
@@ -1057,6 +1058,6 @@ textarea.mdhide { opacity: 0; }  /* still focusable, so code that focuses it kee
 .mdview code { font-family: ui-monospace, monospace; background: var(--surface2); padding: 0 3px; border-radius: 3px; }
 .mdview u[data-href] { color: var(--accent); }
 .withmic .mdview { padding-right: 38px; }
-.hgroup + .tsep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; flex: none; align-self: center; }
+.hgroup + .tsep { width: 1px; height: 24px; background: var(--border2); margin: 0 4px; flex: none; align-self: center; }
 body.no-guide .hgroup + .tsep { display: none; }
 #insp .urlrow input[type=text] { flex: none; height: var(--btn-h); }
