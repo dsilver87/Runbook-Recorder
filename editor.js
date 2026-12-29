@@ -5421,6 +5421,8 @@ function lsPaint() {
   $('#lsSync').disabled = !on; $('#lsOpen').disabled = !on; $('#lsSetSave').disabled = !on; $('#lsSetLoad').disabled = !on;
   $('#lsAuto').checked = libsync.isAuto(); $('#lsAuto').disabled = !on;
   $('#lsSetAuto').checked = setsync.isOn(); $('#lsSetAuto').disabled = !on;
+  $('#lsSetSave').disabled = !on || setsync.isOn(); $('#lsSetLoad').disabled = !on || setsync.isOn();
+  $('#tsNote').hidden = !(on && setsync.isOn());
   $('#lsStatus').textContent = libsync.statusText();
   syncSegs();
 }
@@ -5432,7 +5434,7 @@ $('#lsChoose').addEventListener('click', async () => {
 $('#lsOff').addEventListener('click', async () => { await libsync.disconnect(); lsPaint(); });
 $('#lsSync').addEventListener('click', async () => { await libsync.pushAll(true); if (setsync.isOn()) await setsync.syncNow(true); lsPaint(); });
 $('#lsAuto').addEventListener('change', async () => { await libsync.setAuto($('#lsAuto').checked); });
-$('#lsSetAuto').addEventListener('change', async () => { await setsync.setOn($('#lsSetAuto').checked); });
+$('#lsSetAuto').addEventListener('change', async () => { await setsync.setOn($('#lsSetAuto').checked); lsPaint(); });
 
 
 // ----- settings in the library folder: styles, templates and shared options -----

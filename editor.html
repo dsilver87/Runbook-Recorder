@@ -557,7 +557,7 @@
           <button type="button" id="lsOff" hidden>Disconnect</button>
           <span id="lsName" class="hint"></span>
         </div>
-        <div class="srow2"><div class="st"><b>Update the folder as I edit</b><span class="hint">A guide is saved about 20 seconds after you stop changing it.</span></div><div class="segmented" data-for="lsAuto" role="group" aria-label="Update the folder as I edit"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="lsAuto" checked hidden></div>
+        <div class="srow2"><div class="st"><b>Keep guides up to date</b><span class="hint">A guide is saved to the folder about 20 seconds after you stop changing it.</span></div><div class="segmented" data-for="lsAuto" role="group" aria-label="Keep guides up to date"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="lsAuto" checked hidden></div>
         <div class="row2">
           <button type="button" id="lsSync">Sync now</button>
           <button type="button" id="lsOpen">Open from folder&hellip;</button>
@@ -569,24 +569,23 @@
         </div>
         <p class="hint" id="lsStatus" aria-live="polite"></p>
       </section>
+      <section class="grp" id="tsGrp">
+      <h4>Templates and styles</h4>        <div class="srow2"><div class="st"><b>Default style</b><span class="hint">Used for guides that haven't picked one.</span></div><select id="gtDef" aria-label="Default style"></select></div>
+        <div class="srow2"><div class="st"><b>Styles</b><span class="hint">Create, edit, import and share styles.</span></div><button type="button" id="gtOpen">Manage…</button></div>
+        <div class="srow2"><div class="st"><b>Templates</b><span class="hint">Reusable guide details. Apply them from Guide details.</span></div><button type="button" id="tplManage">Manage&hellip;</button></div>
+        <p class="hint" id="tsNote" hidden>Kept in your Sync folder.</p>
+      </section>
       <section class="grp">
       <h4>Export folder (Markdown)</h4>
-        <p class="hint">Where <b>Save to folder</b> puts the Markdown, step images and an optional PDF of a finished guide, for example your Obsidian vault.</p>
+        <p class="hint">Where <b>Save to folder</b> puts the Markdown, step images and an optional PDF of a finished guide, for example your Obsidian vault. This folder is separate from the Sync folder.</p>
         <div class="row2">
           <button type="button" id="chooseFolder">Choose folder</button>
           <span id="folderName" class="hint" title="Export folder"></span>
         </div>
         <div class="srow2"><div class="st"><b>Also write a PDF next to the Markdown</b></div><div class="segmented" data-for="expPdfSave" role="group" aria-label="Also write a PDF next to the Markdown"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expPdfSave" hidden></div>
 </section>
-      <section class="grp">
-      <h4>Guide templates</h4>
-        <div class="srow2"><div class="st"><b>Templates</b><span class="hint">Apply and save templates from Guide details. Here you can edit, delete, import and export them.</span></div><button type="button" id="tplManage">Manage&hellip;</button></div>
-      </section>
-      <section class="grp">
-      <h4>Document styles</h4>
-        <div class="srow2"><div class="st"><b>Default style</b><span class="hint">Used for guides that haven't picked one.</span></div><select id="gtDef" aria-label="Default style"></select></div>
-        <div class="srow2"><div class="st"><b>Styles</b><span class="hint">Create, edit, import and share styles.</span></div><button type="button" id="gtOpen">Manage…</button></div>
-      </section>
+      
+      
       <section class="grp">
       <h4>Markdown</h4>
         <div class="srow2"><div class="st"><b>Markdown for</b><span class="hint">Sets image links, callouts and front matter together. Change any of those below and this shows Custom.</span></div><select id="expFor" aria-label="Markdown for"><option value="any">Standard Markdown</option><option value="obsidian">Obsidian</option><option value="docs">Docs site</option><option value="custom">Custom</option></select></div>
@@ -602,20 +601,15 @@
 
       </section>
       <section class="grp">
-      <h4>Page addresses</h4>
-        <div class="srow2"><div class="st"><b>Leave page addresses out of every export</b><span class="hint">Overrides the per-step setting, so no web address can reach a guide you share. Backups and editable recording files keep them.</span></div><div class="segmented" data-for="expNoUrls" role="group" aria-label="Leave page addresses out of every export"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expNoUrls" hidden></div>
-      </section>
-      <section class="grp">
-      <h4>Before you export</h4>
+      <h4>All exports</h4>        <div class="srow2"><div class="st"><b>Leave page addresses out of every export</b><span class="hint">Overrides the per-step setting, so no web address can reach a guide you share. Backups and editable recording files keep them.</span></div><div class="segmented" data-for="expNoUrls" role="group" aria-label="Leave page addresses out of every export"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expNoUrls" hidden></div>
         <div class="srow2"><div class="st"><b>Remind me to check for personal details</b><span class="hint">Shows a short reminder before a download, copy or save. Redaction is manual, so check screenshots for names, email addresses, tokens and other personal data. You can also turn it off for one guide from the reminder.</span></div><div class="segmented" data-for="expRemind" role="group" aria-label="Remind me to check for personal details"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expRemind" hidden></div>
-      </section>
-      <section class="grp">
-      <h4>Screenshots (all exports)</h4>
         <div class="srow2"><div class="st"><b>Maximum width (pixels)</b><span class="hint">Leave blank to keep the original size.</span></div><input id="expMax" type="number" min="0" step="50" placeholder="Original" aria-label="Maximum width in pixels"></div>
         <div class="srow2"><div class="st"><b>Thin border around each screenshot</b></div><div class="segmented" data-for="expBorder" role="group" aria-label="Thin border around each screenshot"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expBorder" hidden></div>
 <div class="srow2"><div class="st"><b>Soft drop shadow</b><span class="hint">Adds transparent padding around the screenshot.</span></div><div class="segmented" data-for="expShadow" role="group" aria-label="Soft drop shadow"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expShadow" hidden></div>
-
       </section>
+      
+      
+      
         </div>
       </div>
       <menu>
