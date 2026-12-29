@@ -313,7 +313,7 @@ header { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0
 .hrow:not(.tools) .spacer { display: none; }
 .hrow.tools { border-top: 1px solid var(--border); padding: 5px 16px; }
 .hrow.tools button { height: var(--btn-h); padding: 0 12px; font-size: var(--fs-ui); }
-.ttl { flex: 1 1 300px; min-width: 0; }
+.ttl { flex: 1 1 150px; min-width: 0; }
 .ttl #sessionName { display: block; width: 100%; max-width: none; padding: 2px 8px; font: 600 20px system-ui, sans-serif; color: var(--text); background: transparent; border: 1px solid transparent; border-radius: 6px; }
 .ttl #sessionName:hover { border-color: var(--border); }
 .ttl #sessionName:focus { border-color: var(--accent-line); background: var(--surface); outline: 0; }
@@ -1028,7 +1028,7 @@ header .tpl-offer{flex:1 1 calc(100% - 32px);margin:0 16px 10px}
 .hstyle > button { max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #styleMenu button.sep-top { border-top: 1px solid var(--border); border-radius: 0 0 6px 6px; margin-top: 4px; padding-top: 9px; }
 body.no-guide .hstyle { display: none; }
-@media (max-width: 1100px) { .hstyle .stylelab { display: none; } .hstyle > button { max-width: 130px; } }
+@media (max-width: 1100px) { .hstyle .stylelab { display: none; } .hstyle > button { max-width: 96px; padding: 0 8px; } .hgroup + .tsep { margin: 0 1px; } }
 .toastbtn { margin-left: 8px; height: 24px; padding: 0 10px; font-size: 12px; font-weight: 600; }
 #rbDlg { max-width: 460px; }
 #rbDlg .chk { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 4px; font-size: 13px; }
