@@ -9,6 +9,7 @@ import { buildSnowHtml, buildPageHtml, buildWalkthroughHtml, snowFile } from './
 import { calloutOf, calloutKey, CALLOUTS } from './callouts.js';
 import { buildDocx } from './docx.js';
 import { flowSvg, FLOW_MAX_STEPS } from './flow.js';
+import * as libsync from './libsync.js';
 import { LOGO_SIZES, DEFAULT_THEME, cleanTheme, newThemeId, uniqueName, themeToFile, themeFromFile, MAX_LOGO_CHARS, SECTIONS, INFO_KEYS, INFO_REV, expandTokens, THEME_KEYS, themeInfoValues, isPlain } from './gtheme.js';
 import { exportVideo, exportGif, pickVideoMime, introFrame, stepFrame, noteFrame, noteLineCount, needsNoteSlide, noteDur, STRIP_LINES, OWN_SLIDE_LINES } from './video.js';
 import { openPicker } from './colorpicker.js';
@@ -1821,6 +1822,7 @@ function commit(label) {
   if (sig === gh.list[gh.i].sig) return;
   gh.list.splice(gh.i + 1);
   gh.list.push({ steps: snapSteps(), sig, label: label || 'edit' });
+  libsync.touch(session.id);
   if (gh.list.length > MAX_HIST) gh.list.shift();
   gh.i = gh.list.length - 1;
   updateUndoBtns();
@@ -4143,8 +4145,8 @@ async function removeCustomColor(c) {
 // ---------- backup / restore (all recordings) ----------
 const META_KEYS = ['tpl', 'exp', 'colors', 'ann', 'dict', 'vid', 'cop', 'snow', 'clickCrop', 'navSteps', 'accents', 'gthemes', 'gtpl', 'folders', 'libViews'];
 
-// With a session id, writes just that recording (no settings) as a file someone else can restore.
-async function exportBackup(onlyId, handle, flatten = false) {
+// Builds the .runbook / backup zip. With a session id it holds just that recording (no settings).
+async function buildBackup(onlyId, flatten = false) {
   await Promise.all([...dirty.values()].map(save));
   const list = (await db.listSessions()).filter((s) => onlyId == null || s.id === onlyId);
   const files = [];
@@ -4169,17 +4171,24 @@ async function exportBackup(onlyId, handle, flatten = false) {
       }
       rows.push(rec);
     }
-    out.sessions.push({ session: onlyId == null ? sess : { ...sess, folder: '' }, steps: rows });
+    const uid = libsync.uidOf(sess.id);
+    out.sessions.push({ session: { ...(onlyId == null ? sess : { ...sess, folder: '' }), ...(uid ? { uid } : {}) }, steps: rows });
   }
   if (onlyId != null && list[0] && list[0].themeId) { const th = themeById(list[0].themeId); if (th && !th.builtin) out.themes = [th]; }
   if (onlyId == null) for (const k of META_KEYS) { const v = await db.getMeta(k); if (v !== undefined) out.meta[k] = v; }
   files.unshift({ name: 'backup.json', data: new TextEncoder().encode(JSON.stringify(out)) });
+  return { blob: makeZip(files), list };
+}
+
+// With a session id, writes just that recording (no settings) as a file someone else can restore.
+async function exportBackup(onlyId, handle, flatten = false) {
+  const { blob, list } = await buildBackup(onlyId, flatten);
   if (handle) {
     const w = await handle.createWritable();
-    try { await w.write(makeZip(files)); } finally { await w.close(); }
+    try { await w.write(blob); } finally { await w.close(); }
     return list.length;
   }
-  const url = URL.createObjectURL(makeZip(files));
+  const url = URL.createObjectURL(blob);
   const a = h('a', { href: url, download: onlyId == null ? `runbook-recorder-backup-${new Date().toLocaleDateString('en-CA')}.zip` : `${slug(list[0].name) || 'guide'}.runbook` });
   document.body.append(a);
   a.click();
@@ -4230,7 +4239,7 @@ async function parseBackup(file) {
   return { entries, data };
 }
 
-async function importBackup(file, parsed) {
+async function importBackup(file, parsed, opts = {}) {
   const { entries, data } = parsed || (await parseBackup(file));
   const have = await db.listSessions();
   let added = 0, skipped = 0, firstId = null;
@@ -4255,10 +4264,15 @@ async function importBackup(file, parsed) {
     }
     if (any) { await saveThemes(); fillThemeSelects(); }
   }
-  for (const { session: sess, steps: rows } of data.sessions) {
-    if (have.some((x) => x.name === sess.name && x.created === sess.created)) { skipped++; continue; }
+  for (const item of data.sessions) {
+    const rows = item.steps;
+    const sess = opts.copy ? { ...item.session, uid: '', name: `${item.session.name} (copy)`, created: Date.now() } : item.session;
+    const sameUid = sess.uid && have.find((x) => libsync.uidOf(x.id) === sess.uid);
+    if (sameUid && opts.replace) { await db.deleteSession(sameUid.id); libsync.forget(sameUid.id); }
+    else if (sameUid || have.some((x) => x.name === sess.name && x.created === sess.created)) { skipped++; continue; }
     const rec = { ...sess, name: str(sess.name, 300) || 'Imported guide', created: fin(sess.created, Date.now()) };
-    delete rec.id;
+    delete rec.id; delete rec.uid;
+    if (opts.folder != null) rec.folder = cleanFolder(opts.folder);
     if (rec.themeId && themeMap.has(rec.themeId)) rec.themeId = themeMap.get(rec.themeId);
     const newId = await db.addSessionRecord(rec);
     for (const row of rows) {
@@ -4273,14 +4287,17 @@ async function importBackup(file, parsed) {
       delete st.audioFile;
       await db.addStep(st);
     }
+    if (opts.path !== undefined) await libsync.adopt(newId, opts.copy ? '' : sess.uid, opts.copy ? '' : opts.path);
     if (firstId === null) firstId = newId;
     added++;
   }
   customColors = (await db.getMeta('colors')) || customColors;
   exp = { ...exp, ...((await db.getMeta('exp')) || {}) };
   sessions = await db.listSessions();
+  if (opts.folder) await db.setMeta('folders', [...new Set([...((await db.getMeta('folders')) || []), cleanFolder(opts.folder)])]);
+  if (opts.quiet) return { added, skipped, firstId };
   if (firstId !== null) await loadSession(firstId); else fillSessionSelect();
-  return { added, skipped };
+  return { added, skipped, firstId };
 }
 
 $('#backupExport').addEventListener('click', async () => {
@@ -5394,13 +5411,66 @@ function hideFolderUi() {
   hide($('#saveBtn').previousElementSibling); // the "Save" menu heading
   hide($('#chooseFolder').closest('.grp'));
   hide($('#expPdfSave').closest('.grp'));
+  hide($('#lsChoose').closest('.grp'));
 }
+
+// ----- synced library folder (OneDrive or a share) -----
+function lsPaint() {
+  const on = libsync.isConnected();
+  $('#lsName').textContent = on ? `Folder: ${libsync.folderName()}` : 'No folder chosen';
+  $('#lsChoose').textContent = on ? 'Change folder' : 'Choose folder';
+  $('#lsOff').hidden = !on;
+  $('#lsSync').disabled = !on; $('#lsOpen').disabled = !on;
+  $('#lsAuto').checked = libsync.isAuto(); $('#lsAuto').disabled = !on;
+  $('#lsStatus').textContent = libsync.statusText();
+  syncSegs();
+}
+$('#lsChoose').addEventListener('click', async () => {
+  const name = await libsync.connect();
+  lsPaint();
+  if (name) { await libsync.pushAll(true); lsPaint(); }
+});
+$('#lsOff').addEventListener('click', async () => { await libsync.disconnect(); lsPaint(); });
+$('#lsSync').addEventListener('click', async () => { await libsync.pushAll(true); lsPaint(); });
+$('#lsAuto').addEventListener('change', async () => { await libsync.setAuto($('#lsAuto').checked); });
+
+const lfLabel = { new: 'New', update: 'Newer in folder', conflict: 'Changed in both', same: 'Up to date' };
+async function lfRender() {
+  const items = await libsync.list();
+  if (!items) { setStatus('No access to the folder.'); return; }
+  $('#lfEmpty').hidden = items.length > 0;
+  $('#lfCount').textContent = items.length ? `${items.length} guide${items.length === 1 ? '' : 's'} in the folder` : '';
+  const newOnes = items.filter((e) => e.status === 'new');
+  $('#lfAll').hidden = newOnes.length < 2;
+  $('#lfAll').onclick = async () => { $('#lfAll').disabled = true; for (const e of newOnes) await lfImport(e, true); $('#lfAll').disabled = false; await lfRender(); };
+  $('#lfRows').replaceChildren(...items.map((e) => {
+    const act = e.status === 'new' ? ['Import', 'Add this guide to your library']
+      : e.status === 'update' ? ['Update', 'Replace your copy with the newer one from the folder']
+      : e.status === 'conflict' ? ['Import as copy', 'You changed this guide here and it changed in the folder too. Import the folder version as a separate copy.'] : null;
+    return h('tr', {}, h('td', { class: 'lf-name' }, libsync.titleOf(e.name), e.folder ? h('small', {}, ` ${e.folder}`) : ''),
+      h('td', { class: `lf-st ${e.status}` }, lfLabel[e.status]),
+      h('td', {}, act ? h('button', { type: 'button', title: act[1], onclick: async (ev) => { ev.target.disabled = true; await lfImport(e); await lfRender(); } }, act[0]) : ''));
+  }));
+}
+async function lfImport(e, quiet) {
+  try {
+    const f = await e.handle.getFile();
+    const r = await importBackup(f, null, { folder: e.folder, path: e.path, quiet: true, replace: e.status === 'update', copy: e.status === 'conflict' });
+    renderRecs(); fillSessionSelect();
+    if (!quiet && r.firstId != null) setStatus('Imported.');
+  } catch (err) { setStatus(`Could not open ${e.name}: ${err.message}`); }
+}
+$('#lsOpen').addEventListener('click', async () => { $('#lfDlg').showModal(); await lfRender(); });
+$('#lfX').addEventListener('click', () => $('#lfDlg').close());
+
 const folderApi = typeof window.showDirectoryPicker === 'function';
 
 (async function init() {
   setTimeout(updateBar, 600);
   if (!folderApi) hideFolderUi();
   dirHandle = (await db.getMeta('dir')) || null;
+  libsync.init({ buildBackup, flush: () => Promise.all([...dirty.values()].map(save)), onStatus: (t) => { const el = $('#lsStatus'); if (el) el.textContent = t; } });
+  await libsync.load(); lsPaint();
   autoSaveOn = (await db.getMeta('autosave')) !== false;
   customColors = (await db.getMeta('colors')) || [];
   await loadThemes(); await loadTpls(); fillThemeSelects();

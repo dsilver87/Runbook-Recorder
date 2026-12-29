@@ -1067,3 +1067,14 @@ body.no-guide .hgroup + .tsep { display: none; }
 .exp-theme.na .dd > button { pointer-events: none; }
 #insp .urlrow { gap: 10px; }
 #insp .insp-grp { gap: 8px; }
+
+/* Open from folder */
+.lfdlg, .libdlg.lfdlg { width: min(760px, 94vw); height: fit-content; min-height: 0; max-height: 86vh; }
+.lf-body { overflow: auto; }
+.lf-tbl { width: 100%; border-collapse: collapse; }
+.lf-tbl td { padding: 7px 8px; border-bottom: 1px solid var(--border2); vertical-align: middle; }
+.lf-tbl td:last-child { text-align: right; white-space: nowrap; }
+.lf-name small { color: var(--muted); }
+.lf-st { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
+.lf-st.new, .lf-st.update { color: var(--accent-text); font-weight: 600; }
+.lf-st.conflict { color: var(--danger-text); font-weight: 600; }

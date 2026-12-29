@@ -190,6 +190,10 @@
     <p id="delBody">"<b id="delName"></b>" and all its steps will be deleted. This can't be undone.</p>
     <div class="dlgbtns"><button type="button" id="delCancel">Cancel</button><button type="button" id="delGo" class="danger">Delete for good</button></div>
   </dialog>
+  <dialog id="lfDlg" class="libdlg lfdlg">
+    <div class="lib-top"><h3>Open from folder</h3><span id="lfCount" class="hint"></span><span class="spacer"></span><button type="button" id="lfAll" hidden>Import all new</button><button type="button" id="lfX" class="rdel" aria-label="Close">&#x2715;</button></div>
+    <div class="lf-body"><table class="lf-tbl"><tbody id="lfRows"></tbody></table><p class="hint" id="lfEmpty" hidden>No .runbook files found in the folder.</p></div>
+  </dialog>
   <dialog id="rbDlg">
     <h3>Save an editable copy</h3>
     <p>This file holds the full original screenshots. Whoever opens it can remove black boxes and blur, and can see anything you cropped out.</p>
@@ -547,6 +551,21 @@
         <div class="srow2"><div class="st"><b>Auto-save to this folder when you stop recording</b></div><div class="segmented" data-for="autoSave" role="group" aria-label="Auto-save to this folder when you stop recording"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="autoSave" checked hidden></div>
 <div class="srow2"><div class="st"><b>Also write a PDF next to the Markdown</b></div><div class="segmented" data-for="expPdfSave" role="group" aria-label="Also write a PDF next to the Markdown"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expPdfSave" hidden></div>
 </section>
+      <section class="grp" id="lsGrp">
+      <h4>Synced library folder</h4>
+        <p class="hint">Keeps a copy of every guide in a folder you choose, one <b>.runbook</b> file each, with your library folders as sub-folders. Pick a folder inside OneDrive (or a network share) to back up your guides and open them on another computer. Nothing is sent anywhere by this extension.</p>
+        <div class="row2">
+          <button type="button" id="lsChoose">Choose folder</button>
+          <button type="button" id="lsOff" hidden>Disconnect</button>
+          <span id="lsName" class="hint"></span>
+        </div>
+        <div class="srow2"><div class="st"><b>Update the folder as I edit</b><span class="hint">A guide is saved about 20 seconds after you stop changing it.</span></div><div class="segmented" data-for="lsAuto" role="group" aria-label="Update the folder as I edit"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="lsAuto" checked hidden></div>
+        <div class="row2">
+          <button type="button" id="lsSync">Sync now</button>
+          <button type="button" id="lsOpen">Open from folder&hellip;</button>
+        </div>
+        <p class="hint" id="lsStatus" aria-live="polite"></p>
+      </section>
       <section class="grp">
       <h4>Guide templates</h4>
         <div class="srow2"><div class="st"><b>Templates</b><span class="hint">Apply and save templates from Guide details. Here you can edit, delete, import and export them.</span></div><button type="button" id="tplManage">Manage&hellip;</button></div>

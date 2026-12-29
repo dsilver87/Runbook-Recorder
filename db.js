@@ -49,6 +49,7 @@ export async function renameSession(id, name) {
   const cur = await req(s.get(id));
   if (cur) { cur.name = name; s.put(cur); }
   await done(tx);
+  try { globalThis.dispatchEvent(new CustomEvent('rr-dbchange', { detail: { id: id } })); } catch (e) { /* no listeners */ }
 }
 
 export async function deleteSession(id) {
@@ -59,6 +60,7 @@ export async function deleteSession(id) {
   const keys = await req(steps.index('session').getAllKeys(IDBKeyRange.only(id)));
   keys.forEach((k) => steps.delete(k));
   await done(tx);
+  try { globalThis.dispatchEvent(new CustomEvent('rr-dbchange', { detail: { id: id } })); } catch (e) { /* no listeners */ }
 }
 
 export async function addStep(step) {
@@ -188,6 +190,7 @@ export async function putSession(session) {
   const { tx, s } = await store('sessions', 'readwrite');
   s.put(session);
   await done(tx);
+  try { globalThis.dispatchEvent(new CustomEvent('rr-dbchange', { detail: { id: session.id } })); } catch (e) { /* no listeners */ }
 }
 
 // Adds a session record as-is (used by backup restore); returns the new id.
