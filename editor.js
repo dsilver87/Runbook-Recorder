@@ -140,22 +140,60 @@ const MD_INLINE = /\*\*\*(.+?)\*\*\*|\*\*(.+?)\*\*|~~(.+?)~~|`(.+?)`|\[(.+?)\]\(
 const mdEsc = (raw) => String(raw).replace(/\\\*/g, '\u0001\u0002'); // \* keeps its length so offsets stay true
 function parseMd(str, base, spans) {
   const re = new RegExp(MD_INLINE.source, 'gs'), nodes = [];
-  const txt = (t) => document.createTextNode(t.replace(/\u0001\u0002/g, '*'));
+  const txt = (t, pos) => { const n = document.createTextNode(t.replace(/\u0001\u0002/g, '*')); n.__raw = pos; return n; };
   let last = 0, m;
   while ((m = re.exec(str))) {
-    if (m.index > last) nodes.push(txt(str.slice(last, m.index)));
+    if (m.index > last) nodes.push(txt(str.slice(last, m.index), base + last));
     const at = base + m.index;
     const sp = (t, off, len) => spans.push({ t, a: at + off, z: at + off + len });
     if (m[1] != null) { sp('b', 3, m[1].length); sp('i', 3, m[1].length); nodes.push(h('b', {}, h('i', {}, ...parseMd(m[1], at + 3, spans)))); }
     else if (m[2] != null) { sp('b', 2, m[2].length); nodes.push(h('b', {}, ...parseMd(m[2], at + 2, spans))); }
     else if (m[3] != null) { sp('s', 2, m[3].length); nodes.push(h('s', {}, ...parseMd(m[3], at + 2, spans))); }
-    else if (m[4] != null) { sp('c', 1, m[4].length); nodes.push(h('code', {}, txt(m[4]))); }
-    else if (m[5] != null) { sp('l', 1, m[5].length); nodes.push(h('u', {}, ...parseMd(m[5], at + 1, spans))); }
+    else if (m[4] != null) { sp('c', 1, m[4].length); nodes.push(h('code', {}, txt(m[4], at + 1))); }
+    else if (m[5] != null) { sp('l', 1, m[5].length); nodes.push(h('u', { 'data-href': m[6] }, ...parseMd(m[5], at + 1, spans))); }
     else { sp('i', 1, m[7].length); nodes.push(h('i', {}, ...parseMd(m[7], at + 1, spans))); }
     last = re.lastIndex;
   }
-  if (last < str.length) nodes.push(txt(str.slice(last)));
+  if (last < str.length) nodes.push(txt(str.slice(last), base + last));
   return nodes;
+}
+// One box for step text: formatted when you are not editing it, plain Markdown while you are.
+// The textarea keeps its size (hidden, not removed) and a formatted view is laid over it.
+const MD_MARKS = /\*\*|\*[^*\s]|~~|`|\]\(/;
+function mdView(ta) {
+  const view = h('div', { class: 'mdview', hidden: true, tabindex: '0', role: 'textbox', 'aria-readonly': 'true', 'aria-label': 'Formatted text. Press Enter or click to edit.' });
+  const refresh = () => {
+    const raw = ta.value;
+    if (!ta.isConnected) return;
+    if (!MD_MARKS.test(raw) || document.activeElement === ta) { view.hidden = true; ta.classList.remove('mdhide'); return; }
+    const cs = getComputedStyle(ta);
+    Object.assign(view.style, { font: cs.font, lineHeight: cs.lineHeight, padding: cs.padding, border: `${cs.borderTopWidth} solid transparent`, borderRadius: cs.borderRadius, letterSpacing: cs.letterSpacing });
+    view.replaceChildren(...parseMd(mdEsc(raw), 0, []));
+    view.hidden = false; ta.classList.add('mdhide');
+  };
+  const edit = (pos) => {
+    view.hidden = true; ta.classList.remove('mdhide'); ta.focus();
+    const p = pos == null ? ta.value.length : Math.min(pos, ta.value.length);
+    ta.setSelectionRange(p, p);
+  };
+  view.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const a = e.target.closest && e.target.closest('u[data-href]');
+    if (a && (e.ctrlKey || e.metaKey)) { if (/^(https?:|mailto:)/i.test(a.dataset.href)) window.open(a.dataset.href, '_blank', 'noopener'); return; }
+    let node = null, off = 0;
+    if (document.caretPositionFromPoint) { const c = document.caretPositionFromPoint(e.clientX, e.clientY); if (c) { node = c.offsetNode; off = c.offset; } }
+    else if (document.caretRangeFromPoint) { const r = document.caretRangeFromPoint(e.clientX, e.clientY); if (r) { node = r.startContainer; off = r.startOffset; } }
+    edit(node && node.nodeType === 3 && node.__raw != null ? node.__raw + off : null);
+  });
+  view.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); edit(); } });
+  view.addEventListener('focus', () => edit()); // Tab lands in the editable text
+  ta.addEventListener('blur', () => setTimeout(refresh, 0));
+  ta.addEventListener('focus', refresh); // focused from anywhere (Tab, a toolbar action, code): switch to Markdown
+  ta.addEventListener('input', () => { if (document.activeElement !== ta) refresh(); });
+  ta.__mdRefresh = refresh;
+  setTimeout(refresh, 0);
+  return view;
 }
 // One formatting toolbar in the top bar acts on the step text / callout box you last clicked in.
 let fmtTarget = null;
@@ -529,17 +567,8 @@ function buildCardInner(step) {
   });
   const ta = h('textarea', {
     class: 'text', rows: 1, placeholder: 'Describe this step (Markdown supported)', value: step.text,
-    oninput: () => { step.text = ta.value; autosize(ta); saveSoon(step); updateMd(); mdPrev(); },
+    oninput: () => { step.text = ta.value; autosize(ta); saveSoon(step); updateMd(); },
   });
-  // Plain-text preview of the Markdown marks (**bold**, *italic*, `code`, [links](url)), shown only when there are any
-  const prev = h('div', { class: 'textprev', hidden: true });
-  const mdPrev = () => {
-    const raw = ta.value, has = /\*\*|\*[^*\s]|~~|`|\]\(/.test(raw);
-    prev.hidden = !has; if (!has) return;
-    const nodes = parseMd(mdEsc(raw), 0, []);
-    prev.replaceChildren(...nodes);
-  };
-  mdPrev();
 
   const grip = h('span', { class: 'grip', draggable: 'true', title: 'Drag to reorder' }, '⠿');
   const pick = h('label', { class: 'pick', title: 'Tick adjacent steps to merge them into one' },
@@ -610,7 +639,7 @@ function buildCardInner(step) {
   });
 
   const titleRow = h('div', { class: 'withmic' }, titleIn, micButton(titleIn, (m) => setStatus(m)));
-  const taRow = h('div', { class: 'withmic' }, fmtEnable(ta), micButton(ta, (m) => setStatus(m)));
+  const taRow = h('div', { class: 'withmic' }, fmtEnable(ta), mdView(ta), micButton(ta, (m) => setStatus(m)));
   const narrBox = h('div', { class: 'narr' });
   let audioUrl = null;
   const renderNarr = () => {
@@ -630,7 +659,7 @@ function buildCardInner(step) {
       const t = (step.narration || '').trim();
       if (!t) return;
       step.text = step.text.trim() ? `${step.text.trim()}\n\n${t}` : t;
-      ta.value = step.text; autosize(ta); saveSoon(step); updateMd(); mdPrev();
+      ta.value = step.text; autosize(ta); saveSoon(step); updateMd(); ta.__mdRefresh && ta.__mdRefresh();
     } }, 'Use as step text');
     const rm = h('button', { class: 'danger', onclick: () => { step.audio = null; step.audioMs = 0; save(step); renderNarr(); } }, 'Remove audio');
     narrBox.append(row, nt);
@@ -645,7 +674,7 @@ function buildCardInner(step) {
   coSel.value = step.calloutType;
   const coTa = h('textarea', { rows: 1, placeholder: 'Callout text, e.g. Do not run this in production', value: step.calloutText,
     oninput: () => { step.calloutText = coTa.value; autosize(coTa); saveSoon(step); updateMd(); } });
-  const coWrap = h('div', { class: 'withmic' }, fmtEnable(coTa), micButton(coTa, (m) => setStatus(m)));
+  const coWrap = h('div', { class: 'withmic' }, fmtEnable(coTa), mdView(coTa), micButton(coTa, (m) => setStatus(m)));
   coWrap.hidden = !step.calloutType;
   const coRow = h('div', { class: `callout-row ${step.calloutType}` }, coSel, coWrap);
   autosizeSoon(coTa);
@@ -688,7 +717,7 @@ function buildCardInner(step) {
   card.addEventListener('marked', () => { setStatus('Marked. Type the name of the control.'); if (ta.value.includes('**label**')) selectLabel(); });
   const showStarters = () => { starters.hidden = !(step.image && step.kind === 'manual' && !ta.value.trim()); };
   ta.addEventListener('input', showStarters); showStarters();
-  card.append(head, secRow, titleRow, taRow, starters, prev, chips, narrBox);
+  card.append(head, secRow, titleRow, taRow, starters, chips, narrBox);
   autosizeSoon(ta);
 
   if (step.image) buildImageUi(card, step);

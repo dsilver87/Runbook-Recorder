@@ -1049,3 +1049,11 @@ body.no-guide .hstyle { display: none; }
 .urlrow .swrow { flex: 1; }
 .insp-grp[hidden] { display: none; }
 .fmtbar .fmt.on, #fmtGroup .fmt.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+/* One text box: formatted when not editing (see mdView) */
+textarea.mdhide { opacity: 0; }  /* still focusable, so code that focuses it keeps working */
+.mdview { position: absolute; inset: 0; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); cursor: text; box-sizing: border-box; border-radius: 4px; }
+.mdview:hover { border-color: var(--border) !important; }
+.mdview:focus-visible { outline: 2px solid var(--accent-line); }
+.mdview code { font-family: ui-monospace, monospace; background: var(--surface2); padding: 0 3px; border-radius: 3px; }
+.mdview u[data-href] { color: var(--accent); }
+.withmic .mdview { padding-right: 38px; }
