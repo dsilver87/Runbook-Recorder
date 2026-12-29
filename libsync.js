@@ -193,3 +193,23 @@ export async function adopt(id, uid, path) {
   st.map[id] = { uid: uid || globalThis.crypto.randomUUID(), sig: await sigOf(rec), at: Date.now(), path: path || '' };
   await persist();
 }
+
+// ----- small text files in the folder (used for the shared settings file) -----
+export async function writeText(path, text) {
+  if (!(await access(true))) return false;
+  const parts = path.split('/'); const name = parts.pop();
+  const d = await dirAt(parts, true);
+  const w = await (await d.getFileHandle(name, { create: true })).createWritable();
+  try { await w.write(text); } finally { await w.close(); }
+  return true;
+}
+// null = no access, undefined = the file is not there
+export async function readText(path) {
+  if (!(await access(true))) return null;
+  try {
+    const parts = path.split('/'); const name = parts.pop();
+    const f = await (await (await dirAt(parts, false)).getFileHandle(name)).getFile();
+    if (f.size > 20 * 1024 * 1024) return undefined;
+    return await f.text();
+  } catch (e) { return undefined; }
+}

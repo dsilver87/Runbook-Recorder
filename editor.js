@@ -5417,7 +5417,7 @@ function lsPaint() {
   $('#lsName').textContent = on ? `Folder: ${libsync.folderName()}` : 'No folder chosen';
   $('#lsChoose').textContent = on ? 'Change folder' : 'Choose folder';
   $('#lsOff').hidden = !on;
-  $('#lsSync').disabled = !on; $('#lsOpen').disabled = !on;
+  $('#lsSync').disabled = !on; $('#lsOpen').disabled = !on; $('#lsSetSave').disabled = !on; $('#lsSetLoad').disabled = !on;
   $('#lsAuto').checked = libsync.isAuto(); $('#lsAuto').disabled = !on;
   $('#lsStatus').textContent = libsync.statusText();
   syncSegs();
@@ -5430,6 +5430,91 @@ $('#lsChoose').addEventListener('click', async () => {
 $('#lsOff').addEventListener('click', async () => { await libsync.disconnect(); lsPaint(); });
 $('#lsSync').addEventListener('click', async () => { await libsync.pushAll(true); lsPaint(); });
 $('#lsAuto').addEventListener('change', async () => { await libsync.setAuto($('#lsAuto').checked); });
+
+
+// ----- settings in the library folder: styles, templates and shared options -----
+const SET_FILE = '_settings/settings.json';
+const SET_OPTION_KEYS = ['exp', 'vid', 'cop', 'snow', 'clickCrop', 'navSteps', 'annIcons'];
+async function setCollect() {
+  const g = (await db.getMeta('gthemes')) || {};
+  const out = { app: 'runbook-recorder', kind: 'settings', version: 1, saved: Date.now(), styles: Array.isArray(g.list) ? g.list : [], defaultStyle: g.def || 'default',
+    templates: (await db.getMeta('gtpl')) || [], colors: (await db.getMeta('colors')) || [], pairs: (await db.getMeta('accents')) || [],
+    views: (await db.getMeta('libViews')) || [], folders: (await db.getMeta('folders')) || [], options: {} };
+  for (const k of SET_OPTION_KEYS) { const v = await db.getMeta(k); if (v !== undefined) out.options[k] = v; }
+  return out;
+}
+$('#lsSetSave').addEventListener('click', async () => {
+  try {
+    const d = await setCollect();
+    const ok = await libsync.writeText(SET_FILE, JSON.stringify(d, null, 1));
+    setLsMsg(ok ? `Saved ${d.styles.length} style${d.styles.length === 1 ? '' : 's'}, ${d.templates.length} template${d.templates.length === 1 ? '' : 's'} and your options to the folder.` : 'No access to the folder.');
+  } catch (e) { setLsMsg(`Could not save the settings: ${e.message}`); }
+});
+function setLsMsg(t) { $('#lsStatus').textContent = t; }
+let setPlan = null;
+const sigJson = (o, drop) => JSON.stringify({ ...o, ...Object.fromEntries(drop.map((k) => [k, ''])) });
+async function setBuildPlan(d) {
+  const g = (await db.getMeta('gthemes')) || {}, myStyles = (Array.isArray(g.list) ? g.list : []).map((t) => ({ ...cleanTheme(t), id: String(t.id) }));
+  const myTpl = ((await db.getMeta('gtpl')) || []).map(cleanTpl);
+  const plan = { styles: [], templates: [], colors: [], pairs: [], views: [], folders: [], options: false, d };
+  const taken = myStyles.map((t) => t.name);
+  for (const t of (Array.isArray(d.styles) ? d.styles : []).slice(0, 200)) {
+    if (!t || !t.id) continue;
+    const inc = { ...cleanTheme(t), id: String(t.id), builtin: false }, mine = myStyles.find((x) => x.id === inc.id);
+    if (!mine) { plan.styles.push(inc); taken.push(inc.name); }
+    else if (sigJson(cleanTheme(mine), ['id', 'builtin']) !== sigJson(cleanTheme(inc), ['id', 'builtin'])) { plan.styles.push({ ...inc, id: newThemeId(), name: uniqueName(inc.name, taken) }); taken.push(inc.name); }
+  }
+  const tn = myTpl.map((t) => t.name);
+  for (const t of (Array.isArray(d.templates) ? d.templates : []).slice(0, 200)) {
+    const inc = cleanTpl(t), mine = myTpl.find((x) => x.id === inc.id);
+    if (!mine) { plan.templates.push(inc); tn.push(inc.name); }
+    else if (JSON.stringify({ ...mine, id: '' }) !== JSON.stringify({ ...inc, id: '' })) { plan.templates.push({ ...inc, id: `tpl${Date.now().toString(36)}${plan.templates.length}`, name: uniqueName(inc.name, tn, 60) }); tn.push(inc.name); }
+  }
+  const myCol = (await db.getMeta('colors')) || [];
+  plan.colors = (Array.isArray(d.colors) ? d.colors : []).filter((c) => /^#[0-9a-f]{6}$/i.test(c) && !myCol.some((m) => m.toLowerCase() === c.toLowerCase())).slice(0, 50);
+  const myPairs = (await db.getMeta('accents')) || [];
+  plan.pairs = (Array.isArray(d.pairs) ? d.pairs : []).filter((q) => q && typeof q.name === 'string' && !myPairs.some((m) => m.name.toLowerCase() === q.name.toLowerCase())).slice(0, Math.max(0, MAX_PAIRS - myPairs.length));
+  const myViews = (await db.getMeta('libViews')) || [];
+  plan.views = (Array.isArray(d.views) ? d.views : []).filter((v) => v && typeof v.name === 'string' && !myViews.some((m) => m.name === v.name)).slice(0, 100);
+  const myFo = (await db.getMeta('folders')) || [];
+  plan.folders = (Array.isArray(d.folders) ? d.folders : []).map(cleanFolder).filter((f) => f && !myFo.includes(f)).slice(0, 500);
+  plan.options = !!(d.options && typeof d.options === 'object' && Object.keys(d.options).some((k) => SET_OPTION_KEYS.includes(k)));
+  return plan;
+}
+$('#lsSetLoad').addEventListener('click', async () => {
+  const text = await libsync.readText(SET_FILE);
+  if (text === null) { setLsMsg('No access to the folder.'); return; }
+  if (text === undefined) { setLsMsg('There is no settings file in the folder yet. On the computer that has your styles and templates, choose Save settings to folder.'); return; }
+  let d; try { d = JSON.parse(text); } catch (e) { d = null; }
+  if (!d || d.app !== 'runbook-recorder' || d.kind !== 'settings') { setLsMsg('The settings file in the folder is not a Runbook Recorder settings file.'); return; }
+  setPlan = await setBuildPlan(d);
+  const rows = [['styles', 'Styles', setPlan.styles.length, true], ['templates', 'Templates', setPlan.templates.length, true], ['views', 'Saved library views', setPlan.views.length, true],
+    ['folders', 'Library folders', setPlan.folders.length, true], ['colors', 'Custom colours', setPlan.colors.length, true], ['pairs', 'Saved colour pairs', setPlan.pairs.length, true]];
+  $('#lsSetRows').replaceChildren(...rows.filter((r) => r[2]).map(([k, label, n]) => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: true, 'data-k': k }), h('span', {}, h('b', {}, label), `: ${n} new`))),
+    ...(setPlan.options ? [h('label', { class: 'chk' }, h('input', { type: 'checkbox', 'data-k': 'options' }), h('span', {}, h('b', {}, 'Export, video and other options'), h('br'), h('small', {}, 'Replaces your own. Includes the default style.')))] : []));
+  const none = !$('#lsSetRows').children.length;
+  $('#lsSetNone').hidden = !none; $('#lsSetGo').disabled = none;
+  $('#lsSetDlg').showModal();
+});
+$('#lsSetX').addEventListener('click', () => $('#lsSetDlg').close());
+$('#lsSetGo').addEventListener('click', async () => {
+  const on = new Set([...$('#lsSetRows').querySelectorAll('input:checked')].map((i) => i.dataset.k));
+  const p = setPlan; if (!p) return;
+  if (on.has('styles') && p.styles.length) { const g = (await db.getMeta('gthemes')) || { list: [], def: 'default' }; await db.setMeta('gthemes', { list: [...(g.list || []), ...p.styles], def: g.def || 'default' }); }
+  if (on.has('templates') && p.templates.length) await db.setMeta('gtpl', [...((await db.getMeta('gtpl')) || []), ...p.templates]);
+  if (on.has('views') && p.views.length) await db.setMeta('libViews', [...((await db.getMeta('libViews')) || []), ...p.views]);
+  if (on.has('folders') && p.folders.length) await db.setMeta('folders', [...new Set([...((await db.getMeta('folders')) || []), ...p.folders])]);
+  if (on.has('colors') && p.colors.length) await db.setMeta('colors', [...((await db.getMeta('colors')) || []), ...p.colors]);
+  if (on.has('pairs') && p.pairs.length) await db.setMeta('accents', [...((await db.getMeta('accents')) || []), ...p.pairs]);
+  if (on.has('options')) {
+    for (const k of SET_OPTION_KEYS) if (p.d.options[k] !== undefined) await db.setMeta(k, p.d.options[k]);
+    const g = (await db.getMeta('gthemes')) || { list: [], def: 'default' };
+    const known = ['default', ...(g.list || []).map((t) => t.id)];
+    if (p.d.defaultStyle && known.includes(p.d.defaultStyle)) await db.setMeta('gthemes', { list: g.list || [], def: p.d.defaultStyle });
+  }
+  $('#lsSetDlg').close();
+  location.reload(); // everything is read from storage at start-up, so a reload picks the new settings up cleanly
+});
 
 const lfLabel = { new: 'New', update: 'Newer in folder', conflict: 'Changed in both', same: 'Up to date' };
 async function lfRender() {

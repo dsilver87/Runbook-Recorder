@@ -190,6 +190,13 @@
     <p id="delBody">"<b id="delName"></b>" and all its steps will be deleted. This can't be undone.</p>
     <div class="dlgbtns"><button type="button" id="delCancel">Cancel</button><button type="button" id="delGo" class="danger">Delete for good</button></div>
   </dialog>
+  <dialog id="lsSetDlg">
+    <h3>Load settings from folder</h3>
+    <p>Choose what to bring in. Nothing of yours is deleted; styles and templates that differ from yours come in as copies.</p>
+    <div id="lsSetRows" class="lsrows"></div>
+    <p class="hint" id="lsSetNone" hidden>Your styles, templates and options already match the folder.</p>
+    <div class="dlgbtns"><button type="button" id="lsSetX">Cancel</button><button type="button" id="lsSetGo" class="primary">Load</button></div>
+  </dialog>
   <dialog id="lfDlg" class="libdlg lfdlg">
     <div class="lib-top"><h3>Open from folder</h3><span id="lfCount" class="hint"></span><span class="spacer"></span><button type="button" id="lfAll" hidden>Import all new</button><button type="button" id="lfX" class="rdel" aria-label="Close">&#x2715;</button></div>
     <div class="lf-body"><table class="lf-tbl"><tbody id="lfRows"></tbody></table><p class="hint" id="lfEmpty" hidden>No .runbook files found in the folder.</p></div>
@@ -554,6 +561,11 @@
         <div class="row2">
           <button type="button" id="lsSync">Sync now</button>
           <button type="button" id="lsOpen">Open from folder&hellip;</button>
+        </div>
+        <div class="srow2"><div class="st"><b>Styles, templates and options</b><span class="hint">Save them into the folder on one computer and load them on another. Loading adds what you don't have and asks before replacing options.</span></div></div>
+        <div class="row2">
+          <button type="button" id="lsSetSave">Save settings to folder</button>
+          <button type="button" id="lsSetLoad">Load settings from folder&hellip;</button>
         </div>
         <p class="hint" id="lsStatus" aria-live="polite"></p>
       </section>

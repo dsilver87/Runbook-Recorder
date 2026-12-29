@@ -1078,3 +1078,7 @@ body.no-guide .hgroup + .tsep { display: none; }
 .lf-st { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
 .lf-st.new, .lf-st.update { color: var(--accent-text); font-weight: 600; }
 .lf-st.conflict { color: var(--danger-text); font-weight: 600; }
+
+#lsSetDlg .lsrows { display: grid; gap: 8px; margin: 10px 0; }
+#lsSetDlg .chk { display: flex; gap: 8px; align-items: flex-start; }
+#lsSetDlg small { color: var(--muted); }
