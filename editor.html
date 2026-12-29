@@ -17,8 +17,6 @@
     <div class="curwrap" id="curWrap">
       <div class="curguide" id="curGuide">
         <button id="guideSwitch" type="button" class="gsw" aria-haspopup="true" aria-expanded="false" aria-controls="guidePop" title="Switch guide (Ctrl K)"><span id="guideName">No guide open</span><svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14"><path d="M7 10l5 5 5-5"/></svg></button>
-        <button id="guideStar" type="button" class="gicon" aria-label="Star this guide" hidden></button>
-        <button id="guideTrash" type="button" class="gicon" title="Move this guide to the Trash" aria-label="Move this guide to the Trash" hidden></button>
       </div>
       <div class="guidepop" id="guidePop" hidden>
         <div class="sfind"><input id="sideFind" type="text" placeholder="Find a guide" autocomplete="off" aria-label="Find a guide"><kbd id="sideKbd">Ctrl K</kbd></div>
@@ -64,7 +62,8 @@
         <button id="undoBtn" type="button" class="iconbtn" title="Undo (Ctrl/Cmd+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
         <button id="redoBtn" type="button" class="iconbtn" title="Redo" aria-label="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
       </span>
-      <label class="hstyle" id="hdrStyleWrap" title="Document style: used for exports, and its colours are offered in the colour bar">Style <select id="hdrStyle" aria-label="Document style"></select></label>
+      <span class="tsep" aria-hidden="true"></span>
+      <label class="hstyle" id="hdrStyleWrap" title="Document style: used for exports, and its colours are offered in the colour bar"><span class="tgl">Style</span> <select id="hdrStyle" aria-label="Document style"></select></label>
       <button id="settingsBtn" title="Owner, system, tags, prerequisites, review date, revisions and placeholders for this guide">Guide details</button>
       <div class="dd" id="exportDd">
       <button id="exportBtn" class="primary" type="button" aria-haspopup="true" aria-expanded="false">Export ▾</button>

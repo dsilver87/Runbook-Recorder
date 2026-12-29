@@ -5019,22 +5019,13 @@ function setGuidePop(open) {
   $('#guideSwitch').setAttribute('aria-expanded', String(open));
 }
 function updateGuideHeader() {
-  const nm = $('#guideName'), st = $('#guideStar'), tr = $('#guideTrash');
+  const nm = $('#guideName');
   if (!nm) return;
   nm.textContent = session ? session.name : 'No guide open';
   fillThemeSelects();
   $('#guideSwitch').title = session ? `${session.name}. Switch guide (${isMac ? '\u2318K' : 'Ctrl K'})` : 'Switch guide';
-  st.hidden = tr.hidden = !session;
-  if (!session) return;
-  st.classList.toggle('on', !!session.starred);
-  st.title = session.starred ? 'Remove the star' : 'Star this guide';
-  st.setAttribute('aria-label', st.title);
-  if (!st.firstChild) setSvg(st, STAR);
-  if (!tr.firstChild) setSvg(tr, TRASH);
 }
 $('#guideSwitch').addEventListener('click', () => { const open = guidePop.hidden; setGuidePop(open); if (open) $('#sideFind').focus(); });
-$('#guideStar').addEventListener('click', () => { if (session) toggleStar(session); });
-$('#guideTrash').addEventListener('click', () => { if (session) trashSession(session); });
 document.addEventListener('pointerdown', (e) => { if (!guidePop.hidden && !e.target.closest('#curWrap')) setGuidePop(false); });
 guidePop.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); setGuidePop(false); $('#guideSwitch').focus(); } });
 guidePop.addEventListener('click', (e) => { if (e.target.closest('.rec') && !e.target.closest('button')) setGuidePop(false); });

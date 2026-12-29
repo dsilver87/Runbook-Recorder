@@ -1009,9 +1009,9 @@ header .tpl-offer{flex:1 1 calc(100% - 32px);margin:0 16px 10px}
 /* current-guide header and switcher popover */
 .curwrap { position: relative; margin: 10px 10px 4px; }
 .curguide { display: flex; align-items: flex-start; gap: 2px; }
-.gsw { flex: 1; min-width: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; text-align: left; font-weight: 700; font-size: 14px; line-height: 1.3; padding: 7px 8px; height: auto; border-radius: 8px; }
+.gsw { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; text-align: left; font-weight: 700; font-size: 14px; line-height: 1.3; padding: 7px 8px; height: auto; border-radius: 8px; }
 .gsw #guideName { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
-.gsw svg { flex: none; margin-top: 3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gsw svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .gicon { flex: none; width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: none; border-color: transparent; color: var(--muted); }
 .gicon:hover { color: var(--text); background: var(--accent-soft); }
 .gicon[hidden] { display: none; }
@@ -1024,10 +1024,10 @@ header .tpl-offer{flex:1 1 calc(100% - 32px);margin:0 16px 10px}
 .swsep { flex: none; width: 1px; height: 22px; align-self: center; background: var(--border2); margin: 0 4px; }
 
 /* header style picker */
-.hstyle { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-ui); color: var(--text2); white-space: nowrap; }
+.hstyle { display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-ui); color: var(--text2); white-space: nowrap; }
 .hstyle select { max-width: 150px; height: var(--btn-h); text-overflow: ellipsis; }
 body.no-guide .hstyle { display: none; }
-@media (max-width: 1100px) { .hstyle { font-size: 0; gap: 0; } .hstyle select { font-size: var(--fs-ui); max-width: 120px; } }
+@media (max-width: 1100px) { .hstyle .tgl { display: none; } .hstyle { gap: 0; } .hstyle select { font-size: var(--fs-ui); max-width: 120px; } }
 .toastbtn { margin-left: 8px; height: 24px; padding: 0 10px; font-size: 12px; font-weight: 600; }
 #rbDlg { max-width: 460px; }
 #rbDlg .chk { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 4px; font-size: 13px; }
@@ -1057,3 +1057,6 @@ textarea.mdhide { opacity: 0; }  /* still focusable, so code that focuses it kee
 .mdview code { font-family: ui-monospace, monospace; background: var(--surface2); padding: 0 3px; border-radius: 3px; }
 .mdview u[data-href] { color: var(--accent); }
 .withmic .mdview { padding-right: 38px; }
+.hgroup + .tsep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; flex: none; align-self: center; }
+body.no-guide .hgroup + .tsep { display: none; }
+#insp .urlrow input[type=text] { flex: none; height: var(--btn-h); }
