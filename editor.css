@@ -494,7 +494,7 @@ button.primary:hover:not(:disabled) { background: var(--accent); filter: brightn
 .card-head button.ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .card-head button.ico.danger:hover:not(:disabled) { color: var(--danger-text); background: var(--danger-bg); }
 .card-head .ddmenu { right: 0; left: auto; min-width: 210px; z-index: 12; }
-.card-head .ddmenu button { width: 100%; justify-content: flex-start; text-align: left; height: auto; padding: 7px 10px; background: none; border-color: transparent; }
+.card-head .ddmenu button { width: 100%; justify-content: flex-start; text-align: left; height: auto; padding: 7px 10px; font-size: var(--fs-ui); background: none; border-color: transparent; }
 .card-head .ddmenu button:hover { background: var(--hover); }
 
 /* fields read like the finished guide: borders only on hover and focus */

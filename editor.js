@@ -2212,6 +2212,16 @@ for (const [bid, mid, wid] of [['#styleBtn', '#styleMenu', '#hdrStyleWrap'], ['#
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); e.stopPropagation(); setOpen(false); btn.focus(); } }, true);
 }
 
+// A menu that would run off the bottom (or top) of a short window is capped to the space it has and scrolls instead
+const fitMenu = (m) => {
+  m.style.maxHeight = ''; m.style.overflowY = '';
+  const r = m.getBoundingClientRect();
+  const room = m.classList.contains('up') ? r.bottom - 8 : innerHeight - r.top - 8;
+  if (r.height > room) { m.style.maxHeight = Math.max(140, room) + 'px'; m.style.overflowY = 'auto'; }
+};
+new MutationObserver((muts) => { for (const mu of muts) { const m = mu.target; if (m.classList && m.classList.contains('ddmenu') && !m.hidden) fitMenu(m); } })
+  .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+
 // Opening one dropdown closes any other that is open. Capture phase, because the menu buttons stop the click from bubbling.
 document.addEventListener('click', (e) => {
   for (const dd of document.querySelectorAll('.dd')) {
