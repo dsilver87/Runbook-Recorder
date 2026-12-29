@@ -1048,3 +1048,4 @@ body.no-guide .hstyle { display: none; }
 .swrow > span { flex: 1; min-width: 0; }
 .urlrow .swrow { flex: 1; }
 .insp-grp[hidden] { display: none; }
+.fmtbar .fmt.on, #fmtGroup .fmt.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }

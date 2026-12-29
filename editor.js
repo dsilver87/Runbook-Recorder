@@ -134,6 +134,29 @@ function addLink(ta) {
   });
   $('#linkCancel').addEventListener('click', done);
 }
+// Inline Markdown (**bold**, *italic*, ***both***, ~~strike~~, `code`, [link](url)), nested. Returns DOM nodes for the
+// preview and fills `spans` with the text range each mark covers, so the toolbar can show which marks are active.
+const MD_INLINE = /\*\*\*(.+?)\*\*\*|\*\*(.+?)\*\*|~~(.+?)~~|`(.+?)`|\[(.+?)\]\((.+?)\)|\*([^*\s][^*]*?)\*/gs;
+const mdEsc = (raw) => String(raw).replace(/\\\*/g, '\u0001\u0002'); // \* keeps its length so offsets stay true
+function parseMd(str, base, spans) {
+  const re = new RegExp(MD_INLINE.source, 'gs'), nodes = [];
+  const txt = (t) => document.createTextNode(t.replace(/\u0001\u0002/g, '*'));
+  let last = 0, m;
+  while ((m = re.exec(str))) {
+    if (m.index > last) nodes.push(txt(str.slice(last, m.index)));
+    const at = base + m.index;
+    const sp = (t, off, len) => spans.push({ t, a: at + off, z: at + off + len });
+    if (m[1] != null) { sp('b', 3, m[1].length); sp('i', 3, m[1].length); nodes.push(h('b', {}, h('i', {}, ...parseMd(m[1], at + 3, spans)))); }
+    else if (m[2] != null) { sp('b', 2, m[2].length); nodes.push(h('b', {}, ...parseMd(m[2], at + 2, spans))); }
+    else if (m[3] != null) { sp('s', 2, m[3].length); nodes.push(h('s', {}, ...parseMd(m[3], at + 2, spans))); }
+    else if (m[4] != null) { sp('c', 1, m[4].length); nodes.push(h('code', {}, txt(m[4]))); }
+    else if (m[5] != null) { sp('l', 1, m[5].length); nodes.push(h('u', {}, ...parseMd(m[5], at + 1, spans))); }
+    else { sp('i', 1, m[7].length); nodes.push(h('i', {}, ...parseMd(m[7], at + 1, spans))); }
+    last = re.lastIndex;
+  }
+  if (last < str.length) nodes.push(txt(str.slice(last)));
+  return nodes;
+}
 // One formatting toolbar in the top bar acts on the step text / callout box you last clicked in.
 let fmtTarget = null;
 function updateFmtBtns() {
@@ -142,7 +165,9 @@ function updateFmtBtns() {
   document.querySelectorAll('#fmtGroup .fmt').forEach((b) => { b.dataset.t ||= b.title; b.title = on ? b.dataset.t : `${b.dataset.t}. Click in a step text or callout box first.`; });
 }
 function fmtEnable(ta) {
-  ta.addEventListener('focus', () => { fmtTarget = ta; updateFmtBtns(); });
+  ta.addEventListener('focus', () => { fmtTarget = ta; updateFmtBtns(); updateFmtActive(); });
+  for (const ev of ['keyup', 'mouseup', 'input']) ta.addEventListener(ev, updateFmtActive);
+  ta.addEventListener('blur', () => setTimeout(updateFmtActive, 0));
   ta.addEventListener('keydown', (e) => {
     if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
     const k = e.key.toLowerCase();
@@ -150,7 +175,20 @@ function fmtEnable(ta) {
   });
   return ta;
 }
-const fmtDo = (fn) => { if (fmtTarget && fmtTarget.isConnected) fn(fmtTarget); };
+// Highlight the toolbar buttons for the marks the cursor (or selection) is inside
+function updateFmtActive() {
+  const ta = fmtTarget, on = {};
+  if (ta && ta.isConnected && document.activeElement === ta) {
+    const spans = []; parseMd(mdEsc(ta.value), 0, spans);
+    const s0 = ta.selectionStart, e0 = ta.selectionEnd;
+    for (const p of spans) if (p.a <= s0 && e0 <= p.z) on[p.t] = true;
+  }
+  for (const [id, k] of [['fmtB', 'b'], ['fmtI', 'i'], ['fmtS', 's'], ['fmtC', 'c'], ['fmtL', 'l']]) {
+    const b = document.getElementById(id); b.classList.toggle('on', !!on[k]); b.setAttribute('aria-pressed', String(!!on[k]));
+  }
+}
+document.addEventListener('selectionchange', updateFmtActive);
+const fmtDo = (fn) => { if (fmtTarget && fmtTarget.isConnected) { fn(fmtTarget); updateFmtActive(); } };
 for (const [id, fn] of [['fmtB', (t) => wrapSel(t, '**')], ['fmtI', (t) => wrapSel(t, '*')], ['fmtS', (t) => wrapSel(t, '~~')],
   ['fmtC', (t) => wrapSel(t, '`')], ['fmtL', addLink], ['fmtX', clearSel]]) {
   const el = document.getElementById(id);
@@ -498,18 +536,7 @@ function buildCardInner(step) {
   const mdPrev = () => {
     const raw = ta.value, has = /\*\*|\*[^*\s]|~~|`|\]\(/.test(raw);
     prev.hidden = !has; if (!has) return;
-    const nodes = [];
-    for (const part of raw.replace(/\\\*/g, '\u0001').split(/(\*\*.+?\*\*|~~.+?~~|`.+?`|\*[^*\s][^*]*?\*|\[.+?\]\(.+?\))/s)) {
-      if (!part) continue;
-      let m;
-      if ((m = /^\*\*(.+)\*\*$/s.exec(part))) nodes.push(h('b', {}, m[1]));
-      else if ((m = /^~~(.+)~~$/s.exec(part))) nodes.push(h('s', {}, m[1]));
-      else if ((m = /^`(.+)`$/s.exec(part))) nodes.push(h('code', {}, m[1]));
-      else if ((m = /^\*(.+)\*$/s.exec(part))) nodes.push(h('i', {}, m[1]));
-      else if ((m = /^\[(.+?)\]\((.+?)\)$/s.exec(part))) nodes.push(h('u', {}, m[1]));
-      else nodes.push(document.createTextNode(part));
-    }
-    nodes.forEach((n) => { n.textContent = n.textContent.replace(/\u0001/g, '*'); });
+    const nodes = parseMd(mdEsc(raw), 0, []);
     prev.replaceChildren(...nodes);
   };
   mdPrev();
