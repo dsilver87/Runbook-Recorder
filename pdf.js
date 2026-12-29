@@ -194,19 +194,22 @@ export function buildPdf(guide) {
       let pend = null;
       const flush = () => { if (pend) { page.ops.push(pend); pend = null; } };
       const hline = (yy) => `0.87 0.88 0.925 RG 0.6 w ${num(M)} ${num(PH - yy)} m ${num(M + CW)} ${num(PH - yy)} l S`;
-      let first = true;
+      let first = true, segTop = 0;
+      // light outer frame: a vertical line down each side of the rows on the current page
+      const sides = () => { if (!first) page.ops.push(`0.87 0.88 0.925 RG 0.6 w ${num(M)} ${num(PH - segTop)} m ${num(M)} ${num(PH - y)} l S ${num(M + CW)} ${num(PH - segTop)} m ${num(M + CW)} ${num(PH - y)} l S`); };
       for (const [k, v] of info) {
         const vl = wrap(String(v), 'F1', 10.5, VW), rh = Math.max(1, vl.length) * 14.5 + 9;
-        if (room() < rh) { flush(); newPage(); first = true; }
+        if (room() < rh) { flush(); sides(); newPage(); first = true; }
         page.ops.push(`0.965 0.969 0.984 rg ${num(M)} ${num(PH - y - rh)} ${num(LW)} ${num(rh)} re f`);
         flush();
-        if (first) { page.ops.push(hline(y)); first = false; }
+        if (first) { page.ops.push(hline(y)); first = false; segTop = y; }
         pend = hline(y + rh);
         text(k, M + 8, 'F2', 10.5, SEC, y + 5 + 10.5);
         vl.forEach((l, n) => { if (l) text(l, M + LW + 8, 'F1', 10.5, INK, y + 5 + 10.5 + n * 14.5); });
         y += rh;
       }
       flush();
+      sides();
   }
   const infoBlock = (list) => {
     const info = (list || []).filter(([, v]) => v);

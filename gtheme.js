@@ -120,7 +120,7 @@ export function themeCss(t) {
   if (t.accent) out.push(`a{color:${t.accent}}main>h1{padding-bottom:8px;border-bottom:3px solid ${t.accent}}h2.rule{border-top-color:${t.accent}}h3{border-bottom-color:${t.accent}}`);
   if (k !== 1) out.push(`h1{font-size:${px(28)}}h2{font-size:${px(21)}}h3{font-size:${px(18)}}h4{font-size:${px(15)}}`);
   if (t.accent2) out.push(`.cover .sub,.cover .by,.cover .note{color:${t.accent2}}`);
-  if (t.details === 'table') out.push('table.info{border-collapse:collapse;width:100%;font-size:14px}table.info td{border-bottom:1px solid #dde1ec;padding:7px 10px;vertical-align:top}table.info td:first-child{width:28%;font-weight:600;color:#5c6577;background:#f6f7fb}');
+  if (t.details === 'table') out.push('table.info{border-collapse:collapse;width:100%;font-size:14px;border:1px solid #dde1ec}table.info td{border-bottom:1px solid #dde1ec;padding:7px 10px;vertical-align:top}table.info td:first-child{width:28%;font-weight:600;color:#5c6577;background:#f6f7fb}');
   if (t.toc) out.push('nav.toc ul{list-style:none;margin:0 0 24px;padding:0}nav.toc li{margin:3px 0}nav.toc li.l1{padding-left:18px}nav.toc a{text-decoration:none' + (t.headingColor ? ';color:' + t.headingColor : '') + '}nav.toc a:hover{text-decoration:underline' + (t.accent ? ';color:' + t.accent : '') + '}nav.toc li.b a{font-weight:600}');
   if (t.pageSize === 'letter') out.push('@page{size:letter}');
   out.push(`.pghead{margin:0 0 18px}.pghead img{height:${(LOGO_SIZES[t.logoSize] || LOGO_SIZES.medium).web}px;width:auto;border:0;border-radius:0;display:block}`);
