@@ -18,7 +18,7 @@ export const INFO_REV = 'Revision history';
 export const MAX_LOGO_CHARS = 280000; // data URL length, about 200 KB of image
 
 export const DEFAULT_THEME = Object.freeze({
-  id: 'default', name: 'Default', builtin: true,
+  id: 'default', name: 'Standard', builtin: true,
   font: 'sans', headingColor: '', accent: '', accent2: '', headingSize: 'normal',
   header: { l: '', c: '', r: '' },
   footer: { l: '', c: '', r: '' }, footerDefault: true, // PDF keeps its original "title - page n of N" footer, Word has none

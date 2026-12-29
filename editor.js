@@ -2694,7 +2694,7 @@ $('#gtWm').addEventListener('input', gtWmSync); $('#gtWmCol').addEventListener('
 $('#gtDup').addEventListener('click', () => { gtRead(); gtEdit = { ...JSON.parse(JSON.stringify(gtEdit)), id: newThemeId(), builtin: false, name: uniqueName(gtEdit.name + ' copy', allThemes().map((x) => x.name)) }; gtFill();  });
 $('#gtDel').addEventListener('click', async () => {
   if (gtEdit.builtin) return;
-  if (!window.confirm(`Delete the style "${gtEdit.name || 'Untitled'}"? Guides that use it go back to the Default style. This can't be undone.`)) return;
+  if (!window.confirm(`Delete the style "${gtEdit.name || 'Untitled'}"? Guides that use it go back to the Standard style. This can't be undone.`)) return;
   gthemes.list = gthemes.list.filter((x) => x.id !== gtEdit.id);
   if (gthemes.def === gtEdit.id) gthemes.def = 'default';
   await saveThemes();
