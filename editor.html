@@ -527,23 +527,16 @@
       <h4>Templates and styles</h4>        <div class="srow2"><div class="st"><b>Default style</b><span class="hint">Used for guides that haven't picked one.</span></div><select id="gtDef" aria-label="Default style"></select></div>
         <div class="srow2"><div class="st"><b>Styles</b><span class="hint">Create, edit, import and share styles.</span></div><button type="button" id="gtOpen">Manage…</button></div>
         <div class="srow2"><div class="st"><b>Templates</b><span class="hint">Reusable guide details. Apply them from Guide details.</span></div><button type="button" id="tplManage">Manage&hellip;</button></div>
+        <div class="srow2"><div class="st"><b>Default owner for new guides</b><span class="hint">Filled into Owner in Guide details for each new guide. Leave blank for none.</span></div><input id="defOwner" type="text" maxlength="80" aria-label="Default owner for new guides"></div>
         <p class="hint" id="tsNote" hidden>Kept in your Sync folder.</p>
       </section>
-      <section class="grp">
-      <h4>Backup</h4>
-        <div class="row2">
-          <button type="button" id="backupExport">Export backup&hellip;</button>
-          <button type="button" id="backupImport">Import backup&hellip;</button>
-          <input type="file" id="backupFile" accept=".zip,.runbook" hidden>
-        </div>
-        <p id="backupMsg" class="hint" aria-live="polite"></p>
-        <p class="hint">A backup holds every recording (steps, screenshots, edits) plus your templates and export options. Importing adds recordings next to your existing ones and skips any already here. Recordings live only in this browser profile. A backup keeps the original, unredacted screenshots, so keep it private.</p>
-      </section>
+      
         </div>
         <div class="set-pane" data-pane="recording" hidden role="tabpanel">
       <section class="grp">
       <h4>Recording</h4>
         <div class="srow2"><div class="st"><b>Crop each click step around the click</b><span class="hint">New recordings only. Reset crop on a step shows the whole screenshot.</span></div><div class="segmented" data-for="clickCrop" role="group" aria-label="Crop each click step around the click"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="clickCrop" hidden></div>
+        <div class="srow2"><div class="st"><b>Screenshot file size</b><span class="hint">For new recordings. Smaller files keep your library and Sync folder lighter, with a little softness in fine text.</span></div><select id="shotQ" aria-label="Screenshot file size"><option value="png">Sharpest (PNG)</option><option value="j90">Balanced (JPEG)</option><option value="j75">Smallest (JPEG)</option></select></div>
         <div class="srow2"><div class="st"><b>Add a step when a page loads</b><span class="hint">Logs each new page you open while recording, such as after a sign-in or a redirect. Off by default.</span></div><div class="segmented" data-for="navSteps" role="group" aria-label="Add a step when a page loads"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="navSteps" hidden></div>
 
       </section>
@@ -576,6 +569,17 @@
         <p class="hint" id="lsStatus" aria-live="polite"></p>
       </section>
       <section class="grp">
+      <h4>Backup and Trash</h4>
+        <div class="row2">
+          <button type="button" id="backupExport">Export backup&hellip;</button>
+          <button type="button" id="backupImport">Import backup&hellip;</button>
+          <input type="file" id="backupFile" accept=".zip,.runbook" hidden>
+        </div>
+        <p id="backupMsg" class="hint" aria-live="polite"></p>
+        <p class="hint">A backup file holds every recording (steps, screenshots, edits) plus your styles, templates and export options. Importing adds recordings next to your existing ones and skips any already here. Recordings live only in this browser profile unless you use the Sync folder above. A backup keeps the original, unredacted screenshots, so keep it private.</p>
+        <div class="srow2"><div class="st"><b>Empty the Trash automatically</b><span class="hint">Guides in the Trash are deleted for good after this long. Never keeps them until you empty it.</span></div><select id="trashDays" aria-label="Empty the Trash automatically"><option value="0">Never</option><option value="30">After 30 days</option><option value="90">After 90 days</option><option value="365">After a year</option></select></div>
+      </section>
+      <section class="grp">
       <h4>Export folder (Markdown)</h4>
         <p class="hint">Where <b>Save to folder</b> puts the Markdown, step images and an optional PDF of a finished guide, for example your Obsidian vault. This folder is separate from the Sync folder.</p>
         <div class="row2">
@@ -601,7 +605,8 @@
 
       </section>
       <section class="grp">
-      <h4>All exports</h4>        <div class="srow2"><div class="st"><b>Leave page addresses out of every export</b><span class="hint">Overrides the per-step setting, so no web address can reach a guide you share. Backups and editable recording files keep them.</span></div><div class="segmented" data-for="expNoUrls" role="group" aria-label="Leave page addresses out of every export"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expNoUrls" hidden></div>
+      <h4>All exports</h4>
+        <div class="srow2"><div class="st"><b>Date format</b><span class="hint">How dates appear in PDF, Word, web page and other exports: cover and header dates, review dates and revision tables. Markdown front matter always uses 2026-12-30.</span></div><select id="dateFmt" aria-label="Date format"><option value="long">30 Dec 2026</option><option value="dmy">30/12/2026</option><option value="iso">2026-12-30</option></select></div>        <div class="srow2"><div class="st"><b>Leave page addresses out of every export</b><span class="hint">Overrides the per-step setting, so no web address can reach a guide you share. Backups and editable recording files keep them.</span></div><div class="segmented" data-for="expNoUrls" role="group" aria-label="Leave page addresses out of every export"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expNoUrls" hidden></div>
         <div class="srow2"><div class="st"><b>Remind me to check for personal details</b><span class="hint">Shows a short reminder before a download, copy or save. Redaction is manual, so check screenshots for names, email addresses, tokens and other personal data. You can also turn it off for one guide from the reminder.</span></div><div class="segmented" data-for="expRemind" role="group" aria-label="Remind me to check for personal details"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expRemind" hidden></div>
         <div class="srow2"><div class="st"><b>Maximum width (pixels)</b><span class="hint">Leave blank to keep the original size.</span></div><input id="expMax" type="number" min="0" step="50" placeholder="Original" aria-label="Maximum width in pixels"></div>
         <div class="srow2"><div class="st"><b>Thin border around each screenshot</b></div><div class="segmented" data-for="expBorder" role="group" aria-label="Thin border around each screenshot"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expBorder" hidden></div>

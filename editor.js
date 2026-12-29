@@ -316,7 +316,7 @@ function reviewStatus(doc, now = new Date()) {
   const iso = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}`;
   return { state: days < 0 ? 'due' : 'ok', due: iso, days };
 }
-const reviewLine = (doc) => { const r = reviewStatus(doc); return r.due ? `${r.due}${r.state === 'due' ? ' (overdue)' : ''}` : ''; };
+const reviewLine = (doc) => { const r = reviewStatus(doc); return r.due ? `${fmtDate(r.due)}${r.state === 'due' ? ' (overdue)' : ''}` : ''; };
 const minsOf = (s) => (Number(s.minutes) > 0 ? Math.round(Number(s.minutes)) : 0);
 const fmtMins = (n) => (n >= 60 ? `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ''}` : `${n} min`);
 function decisionOf(s) {
@@ -329,9 +329,9 @@ const decisionText = (dc) => `${dc.text}${dc.text && dc.to ? ', ' : ''}${dc.to ?
 const stepExtras = (s) => ({ mins: minsOf(s), decision: decisionOf(s), id: s.id });
 function detailsOf(d, withTags = true) {
   const tot = exportSteps().reduce((n, s) => n + minsOf(s), 0);
-  return [['Document ID', oneLine(d.docId)], ['System', oneLine(d.system)], ['Owner', oneLine(d.owner)], ['Approved by', oneLine(d.approver)], ['Effective date', oneLine(d.effective)], ...(withTags ? [['Tags', tagList(d.tags).join(', ')]] : []), ['Estimated time', tot ? fmtMins(tot) : ''], ['Last reviewed', d.reviewed || ''], ['Next review', reviewLine(d)]];
+  return [['Document ID', oneLine(d.docId)], ['System', oneLine(d.system)], ['Owner', oneLine(d.owner)], ['Approved by', oneLine(d.approver)], ['Effective date', fmtDate(oneLine(d.effective))], ...(withTags ? [['Tags', tagList(d.tags).join(', ')]] : []), ['Estimated time', tot ? fmtMins(tot) : ''], ['Last reviewed', fmtDate(d.reviewed || '')], ['Next review', reviewLine(d)]];
 }
-const revisionsOf = (d) => (Array.isArray(d.revisions) ? d.revisions : []).map((r) => [oneLine(r.v), oneLine(r.date), oneLine(r.author), oneLine(r.change)]).filter((r) => r.some(Boolean));
+const revisionsOf = (d) => (Array.isArray(d.revisions) ? d.revisions : []).map((r) => [oneLine(r.v), fmtDate(oneLine(r.date)), oneLine(r.author), oneLine(r.change)]).filter((r) => r.some(Boolean));
 // Mermaid flowchart of the guide: sections as groups, steps in order, decision steps branch
 function buildMermaid() {
   const list = exportSteps();
@@ -359,12 +359,24 @@ const oneLineSimple = (t) => String(t || '').replace(/\s+/g, ' ').trim();
 
 // ---------- markdown ----------
 // Export options (global): image link style, image folder, file-name prefix, YAML front matter.
-let exp = { linkStyle: 'md', imageDir: 'images', prefix: false, frontmatter: false, flow: false, maxWidth: 0, border: false, shadow: false, pdf: false, callouts: 'plain', noUrls: false, remind: true };
+let exp = { linkStyle: 'md', imageDir: 'images', prefix: false, frontmatter: false, flow: false, maxWidth: 0, border: false, shadow: false, pdf: false, callouts: 'plain', noUrls: false, remind: true, trashDays: 0, shot: 'png', dateFmt: 'long', author: '' };
 const safeDir = (v) => String(v || '').trim().replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '');
 const imgFile = (i) => `${exp.prefix ? (slug(session.name) || 'guide') + '-' : ''}step-${pad(i + 1)}.png`;
 const imgPath = (i) => { const d = safeDir(exp.imageDir); return (d ? d + '/' : '') + imgFile(i); };
 const tagList = (t) => String(t || '').split(/[,\n]/).map((x) => x.trim().replace(/^#/, '')).filter(Boolean);
 const oneLine = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+// Dates are stored as 2026-12-30. Exports show them the way Settings > Save & export says; anything that is not a plain date is left as typed.
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function fmtDate(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '').trim());
+  if (!m) return s;
+  const f = exp.dateFmt || 'long';
+  if (f === 'iso') return `${m[1]}-${m[2]}-${m[3]}`;
+  if (f === 'dmy') return `${m[3]}/${m[2]}/${m[1]}`;
+  return `${Number(m[3])} ${MON[Number(m[2]) - 1] || m[2]} ${m[1]}`;
+}
+const todayIso = () => new Date().toLocaleDateString('en-CA');
+const todayShown = () => fmtDate(todayIso());
 
 function buildMarkdown(sess, list) {
   const d0 = exDoc(sess);
@@ -2429,7 +2441,7 @@ function shortDesc(s) {
 }
 function themeCtx() {
   const d = exDoc();
-  return { title: session ? exName() : '', date: new Date().toLocaleDateString('en-CA'), system: oneLine(d.system), owner: oneLine(d.owner), description: shortDesc(d.description), details: detailsOf(d) };
+  return { title: session ? exName() : '', date: todayShown(), system: oneLine(d.system), owner: oneLine(d.owner), description: shortDesc(d.description), details: detailsOf(d) };
 }
 // Details and revisions as the current theme places them: the ones on the cover or hidden are left out of the document-information block
 function detailsFor(d, withTags = true, where = 'start', noCover = false) {
@@ -2732,7 +2744,7 @@ async function gtLiveDraw() {
       const list = exportSteps().slice(0, 2).map((s) => ({ ...stepExtras(s), section: sectionOf(s), title: s.title, text: s.text, url: '', image: null, callout: calloutOf(s) }));
       html = buildPageHtml({ theme: th, themeCtx: themeCtx(), title: exName(), details: detailsFor(d), detailsEnd: detailsFor(d, true, 'end'), revisions: revisionsFor(d), revisionsEnd: revisionsFor(d, 'end'), flow: null, ...secs(d), steps: list.length ? list : sample });
     } else {
-      const ctx = { title: 'Sample guide', date: new Date().toLocaleDateString('en-CA'), system: 'Northwind Admin', owner: 'Your name', description: 'A short description of the guide.', details: [] };
+      const ctx = { title: 'Sample guide', date: todayShown(), system: 'Northwind Admin', owner: 'Your name', description: 'A short description of the guide.', details: [] };
       html = buildPageHtml({ theme: th, themeCtx: ctx, title: ctx.title, details: [['System', ctx.system], ['Owner', ctx.owner]], detailsEnd: [], revisions: [], revisionsEnd: [], flow: null, description: ctx.description, prerequisites: '', notes: '', steps: sample });
     }
     if (seq === gtLiveSeq) frame.srcdoc = inFrameLinks(html);
@@ -2777,7 +2789,7 @@ function themeChanged() {
 
 async function makePdfBlob() {
   const d = exDoc();
-  const date = new Date().toLocaleDateString('en-CA');
+  const date = todayShown();
   const pdfSteps = [];
   const list = exportSteps();
   for (let i = 0; i < list.length; i++) {
@@ -2857,7 +2869,7 @@ async function buildDocxBlob(q) {
   {
     const btn = null;
     const d = exDoc();
-    const date = new Date().toLocaleDateString('en-CA');
+    const date = todayShown();
     const list = [];
     const srcSteps = exportSteps();
     for (let i = 0; i < srcSteps.length; i++) {
@@ -3164,7 +3176,7 @@ $('#copClose').addEventListener('click', () => $('#expDlg').close());
 let snow = { shots: true, title: false, url: false, width: 1200 };
 async function snowHtml() {
   const d = exDoc();
-  const date = new Date().toLocaleDateString('en-CA');
+  const date = todayShown();
   const wSel = Number(snow.width);
   const maxW = wSel === 0 ? Infinity : (wSel || 1200); // 0 = original size
   const list = [];
@@ -4408,7 +4420,7 @@ async function ensureDoc() {
   if (!session) return;
   if (!session.doc) {
     const tpl = (await db.getMeta('tpl')) || {};
-    session.doc = { description: '', system: '', prerequisites: '', tags: '', owner: '', reviewed: '', notes: '', ...tpl };
+    session.doc = { description: '', system: '', prerequisites: '', tags: '', owner: exp.author || '', reviewed: '', notes: '', ...tpl };
     await db.putSession(session);
     return;
   }
@@ -4560,6 +4572,7 @@ async function fillAppSettings() {
   $('#expPdfSave').checked = !!exp.pdf;
   $('#expNoUrls').checked = !!exp.noUrls;
   $('#expRemind').checked = exp.remind !== false;
+  $('#trashDays').value = String(exp.trashDays || 0); $('#shotQ').value = exp.shot || 'png'; $('#dateFmt').value = exp.dateFmt || 'long'; $('#defOwner').value = exp.author || '';
   $('#clickCrop').checked = !!(await db.getMeta('clickCrop'));
   $('#navSteps').checked = !!(await db.getMeta('navSteps'));
   const { narr } = await chrome.storage.local.get('narr');
@@ -4939,7 +4952,10 @@ $('#appGo').addEventListener('click', async (e) => {
   await db.setMeta('accents', savedPairs); // before close, or the close handler would undo it
   $('#appDlg').close();
   exp = { linkStyle: $('#expStyle').value, imageDir: $('#expDir').value.trim(), prefix: $('#expPrefix').checked, frontmatter: $('#expFront').checked, flow: $('#expFlowOn').checked,
-    maxWidth: Math.max(0, Math.round(Number($('#expMax').value) || 0)), border: $('#expBorder').checked, shadow: $('#expShadow').checked, pdf: $('#expPdfSave').checked, callouts: $('#expCallout').value, noUrls: $('#expNoUrls').checked, remind: $('#expRemind').checked };
+    maxWidth: Math.max(0, Math.round(Number($('#expMax').value) || 0)), border: $('#expBorder').checked, shadow: $('#expShadow').checked, pdf: $('#expPdfSave').checked, callouts: $('#expCallout').value, noUrls: $('#expNoUrls').checked, remind: $('#expRemind').checked,
+    trashDays: Number($('#trashDays').value) || 0, shot: $('#shotQ').value, dateFmt: $('#dateFmt').value, author: $('#defOwner').value.trim().slice(0, 80) };
+  chrome.storage.local.set({ shot: exp.shot });
+  purgeTrash();
   const { narr } = await chrome.storage.local.get('narr');
   await chrome.storage.local.set({ narr: { on: false, transcribe: false, ...(narr || {}), lead: Math.min(10, Math.max(0, Number($('#narrLead').value) || 0)), transcribe: $('#narrTranscribe').checked } });
   const dict = { enabled: $('#dictOn').checked, lang: $('#dictLang').value };
@@ -5102,6 +5118,18 @@ async function restoreSession(x) {
   await db.putSession(x);
   if (!session) await loadSession(x.id); else renderRecs();
   setStatus(`Restored "${x.name}".`);
+}
+// Guides left in the Trash longer than the chosen time are deleted for good (never by default)
+async function purgeTrash() {
+  const days = Number(exp.trashDays) || 0;
+  if (!days) return;
+  const cut = Date.now() - days * 86400000;
+  const old = sessions.filter((x) => x.trashed && x.trashed < cut);
+  if (!old.length) return;
+  const { rec } = await chrome.storage.local.get('rec');
+  for (const x of old) { if (rec && rec.active && rec.sessionId === x.id) continue; await db.deleteSession(x.id); }
+  sessions = await db.listSessions();
+  if (session && !sessions.some((x) => x.id === session.id)) await loadSession(recLive()[0] ? recLive()[0].id : null); else renderRecs();
 }
 let delQueue = [];
 function askDelete(list) {
@@ -5513,6 +5541,7 @@ $('#lsSetGo').addEventListener('click', async () => {
 async function setRefreshLive() {
   await loadThemes(); await loadTpls(); fillThemeSelects();
   exp = { ...exp, ...((await db.getMeta('exp')) || {}) };
+  chrome.storage.local.set({ shot: exp.shot || 'png' });
   vid = { ...vid, ...((await db.getMeta('vid')) || {}) };
   cop = { ...cop, ...((await db.getMeta('cop')) || {}) };
   snow = { ...snow, ...((await db.getMeta('snow')) || {}) };
@@ -5578,6 +5607,8 @@ const folderApi = typeof window.showDirectoryPicker === 'function';
   const auto = /auto=1/.test(hash0);
   const first = recLive().find((x) => x.id === wanted) || recLive()[0];
   await loadSession(first ? first.id : null);
+  chrome.storage.local.set({ shot: exp.shot || 'png' });
+  purgeTrash();
   if (auto && session) offerTemplate();
   // The popup's "Change in Settings" link opens the editor with #settings
   { const m = hash0.match(/(^|[#&])settings(?:=(\w+))?/); if (m) { history.replaceState(null, '', location.pathname); openAppSettings(m[2]); } }

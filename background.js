@@ -66,11 +66,17 @@ async function flashError() {
   setTimeout(async () => updateBadge(await getRec()), 2000);
 }
 
+// Screenshot file size (Settings > Recording): PNG, or JPEG at 90 or 75 for smaller files
+async function shotOpts() {
+  const { shot } = await chrome.storage.local.get('shot');
+  return shot === 'j90' ? { format: 'jpeg', quality: 90 } : shot === 'j75' ? { format: 'jpeg', quality: 75 } : { format: 'png' };
+}
 async function capture(windowId) {
   let lastErr;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const url = await chrome.tabs.captureVisibleTab(windowId, { format: 'png' });
+      const o = await shotOpts();
+      const url = await chrome.tabs.captureVisibleTab(windowId, o);
       return await (await fetch(url)).blob();
     } catch (e) {
       lastErr = e;
@@ -451,7 +457,8 @@ async function fullPageCapture(delay) {
       if (pos.top + vis >= total - 1) break;
       top = pos.top + vis;
     }
-    const blob = await canvas.convertToBlob({ type: 'image/png' });
+    const so = await shotOpts();
+    const blob = await canvas.convertToBlob(so.format === 'jpeg' ? { type: 'image/jpeg', quality: so.quality / 100 } : { type: 'image/png' });
     await addStep(rec, { text: '', kind: 'fullpage', url: tab.url, title: tab.title, vw: canvas.width, vh: canvas.height }, blob);
     frame0.close(); frame0 = null;
   } catch (e) {
