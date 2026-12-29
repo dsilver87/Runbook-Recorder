@@ -41,7 +41,7 @@ export function safeName(s, max = 80) {
   if (RESERVED.test(n) || n.toLowerCase() === DELETED) n += '_';
   return n;
 }
-export const folderParts = (f) => String(f || '').split('/').map((p) => safeName(p, 60)).filter(Boolean);
+export const folderParts = (f) => String(f || '').split('/').map((p) => p.trim()).filter(Boolean).map((p) => safeName(p, 60));
 const fileFor = (sess, uid) => `${safeName(sess.name)} [${uid.slice(0, 8)}].runbook`;
 const shortOf = (name) => ((name.match(/\[([0-9a-f]{8})\]\.runbook$/i) || [])[1] || '').toLowerCase();
 export const titleOf = (name) => name.replace(/ \[[0-9a-f]{8}\]\.runbook$/i, '').replace(/\.runbook$/i, '');
