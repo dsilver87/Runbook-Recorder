@@ -538,14 +538,16 @@ function buildCard(step) {
     delBtn,
   );
 
-  grip.addEventListener('dragstart', (e) => {
+  head.setAttribute('draggable', 'true'); head.title = ''; head.classList.add('dragrow');
+  grip.removeAttribute('draggable');
+  head.addEventListener('dragstart', (e) => {
     dragId = step.id;
     e.dataTransfer.setData('text/plain', String(step.id));
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setDragImage(head, 10, 10);
     card.classList.add('dragging');
   });
-  grip.addEventListener('dragend', () => { dragId = null; card.classList.remove('dragging'); clearDropMarks(); });
+  head.addEventListener('dragend', () => { dragId = null; card.classList.remove('dragging'); clearDropMarks(); });
   const isAfter = (e) => { const r = card.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
   card.addEventListener('dragover', (e) => {
     if (dragId == null || dragId === step.id) return;
