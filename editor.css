@@ -236,8 +236,11 @@ a.btn:hover { background: var(--hover); }
 #annHost #annCopy, #annHost #annPaste { height: 31px; padding: 0 10px; font-size: 13px; }
 #annHost #undoBtn, #annHost #redoBtn { height: 31px; padding: 0 10px; font-size: 13px; }
 .annhost .annbar { margin: 0; }
-.annwho { font-weight: 700; color: var(--accent-text); min-width: 56px; background: none; border: 0; padding: 4px 6px; cursor: pointer; }
-.annwho:hover { text-decoration: underline; background: none; }
+.annwho { font-weight: 700; font-size: 12px; letter-spacing: .01em; color: var(--accent-text); background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 999px; height: 26px; padding: 0 12px; white-space: nowrap; cursor: pointer; }
+.annwho:hover { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.annwho:empty { display: none; }
+/* the card being edited: its step pill goes solid, matching the toolbar pill */
+.card.ann-active .card-head .num { background: var(--accent); color: var(--on-accent); }
 .card.ann-active { border-color: var(--accent-text); }
 .card { scroll-margin-top: calc(var(--stk, 200px) + 12px); }
 .imgfoot { margin-top: 6px; }
@@ -993,3 +996,5 @@ header .tpl-offer{flex:1 1 calc(100% - 32px);margin:0 16px 10px}
 #dropHint.img { border-color: transparent; background: transparent; }
 
 .annbar button.icon[hidden] { display: none; }
+
+.annwho:disabled { opacity: .55; cursor: default; background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent-line); }

@@ -195,6 +195,9 @@ function exportSteps() {
   return out.map((s) => ({ ...s, ...(expOver.shots ? {} : { image: null }), ...(expOver.links && !noUrl ? {} : { includeUrl: false }) }));
 }
 const visNo = (step) => (step.hidden ? 0 : steps.filter((s) => !s.hidden).indexOf(step) + 1);
+// Previews run in a sandboxed srcdoc frame, where a plain "#step3" link resolves against the extension page and is blocked.
+// Pointing in-page links at the frame's own document keeps them working; saved and exported files keep the normal links.
+const inFrameLinks = (html) => String(html).replace(/(<a\b[^>]*?\shref=")#/g, '$1about:srcdoc#');
 const stepLabel = (s) => (s.hidden ? 'Step (hidden)' : `Step ${visNo(s)}`);
 // placeholders: {{name}} in any text is replaced at export time with the value set for this guide
 const VAR_RE = /\{\{\s*([A-Za-z0-9 _.-]{1,40}?)\s*\}\}/g;
@@ -439,8 +442,8 @@ const ICONS = {
   black: ICON('<rect x="3" y="6" width="18" height="12" rx="1.5" fill="currentColor"/><path d="M7 12h10" stroke="#fff"/>'),
   blur: ICON('<g fill="currentColor" stroke="none"><rect x="4" y="4" width="5" height="5" opacity=".9"/><rect x="9.5" y="4" width="5" height="5" opacity=".35"/><rect x="15" y="4" width="5" height="5" opacity=".7"/><rect x="4" y="9.5" width="5" height="5" opacity=".4"/><rect x="9.5" y="9.5" width="5" height="5" opacity=".85"/><rect x="15" y="9.5" width="5" height="5" opacity=".3"/><rect x="4" y="15" width="5" height="5" opacity=".75"/><rect x="9.5" y="15" width="5" height="5" opacity=".3"/><rect x="15" y="15" width="5" height="5" opacity=".9"/></g>'),
   crop: ICON('<path d="M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14"/>'),
-  mark: ICON('<rect x="3" y="5" width="13" height="10" rx="2"/><path d="M13 12l7 3-3 1-1 3z"/>'),
-  cropclick: ICON('<path d="M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14"/><path d="M9 8l7 3-3 1-1 3z"/>'),
+  mark: ICON('<rect x="3" y="4" width="14" height="11" rx="2"/><path d="M12 11l8 3-3.2 1.3L15.5 19z"/>'),
+  cropclick: ICON('<path d="M6 2v11a2 2 0 002 2h4M2 6h11a2 2 0 012 2v4"/><path d="M12 11l8 3-3.2 1.3L15.5 19z"/>'),
 };
 // Single-key tool shortcuts (no modifier, not while typing): shown in the tooltips
 const SHORT = { select: 'V', rect: 'R', frect: 'F', ellipse: 'E', arrow: 'A', line: 'L', marker: 'P', highlight: 'H', spotlight: 'S', zoom: 'Z', mark: 'M', black: 'B', blur: 'U', crop: 'C' };
@@ -737,7 +740,8 @@ function updateWho() {
   const w = $('#annWho');
   if (!w) return;
   const st = activeCard && whoStep(activeCard);
-  w.textContent = st ? stepLabel(st) : '';
+  w.textContent = st ? `Editing ${stepLabel(st)}` : 'No step selected';
+  w.disabled = !st;
   if (activeCard) { viewId = activeCard.dataset.id; markOutline(); }
 }
 function activateCard(card) {
@@ -2567,7 +2571,7 @@ async function gtLiveDraw() {
       const ctx = { title: 'Sample guide', date: new Date().toLocaleDateString('en-CA'), system: 'Northwind Admin', owner: 'Your name', description: 'A short description of the guide.', details: [] };
       html = buildPageHtml({ theme: th, themeCtx: ctx, title: ctx.title, details: [['System', ctx.system], ['Owner', ctx.owner]], detailsEnd: [], revisions: [], revisionsEnd: [], flow: null, description: ctx.description, prerequisites: '', notes: '', steps: sample });
     }
-    if (seq === gtLiveSeq) frame.srcdoc = html;
+    if (seq === gtLiveSeq) frame.srcdoc = inFrameLinks(html);
   } catch (e) { /* the preview is a convenience: leave the last one in place */ } finally { themeOverride = null; }
 }
 $('#gtForm').addEventListener('input', gtLiveSoon);
@@ -3181,7 +3185,7 @@ function setPreviewFrame(id, html) {
   const old = $('#' + id);
   const f = old.cloneNode(false);
   f.removeAttribute('srcdoc');
-  f.srcdoc = html;
+  f.srcdoc = inFrameLinks(html);
   old.replaceWith(f);
 }
 async function buildDocPreview() {

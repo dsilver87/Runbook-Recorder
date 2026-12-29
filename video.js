@@ -45,7 +45,7 @@ export function introFrame(W, H, title, subtitle, look) {
   g.fillStyle = INK; g.font = `700 ${Math.round(H * 0.075)}px system-ui, Helvetica, Arial, sans-serif`;
   const tl = wrapLines(g, title, W * 0.8, 3);
   let y = H * 0.43 - (tl.length - 1) * H * 0.09;
-  g.fillStyle = acc; g.fillRect(W * 0.1, y - H * 0.075 - H * 0.04, W * 0.06, 6);
+  g.fillStyle = acc; g.fillRect(W * 0.1, y - H * 0.075 - H * 0.04, W * 0.8 * 0.4, 6);
   if (look && look.logoImg && look.logoImg.naturalWidth) {
     const li = look.logoImg, k = Math.min(W * 0.22 / li.naturalWidth, H * 0.12 / li.naturalHeight);
     g.fillStyle = '#fff'; const lw = li.naturalWidth * k, lh = li.naturalHeight * k, px = H * 0.015;

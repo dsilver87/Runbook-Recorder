@@ -135,8 +135,8 @@ export function buildPdf(guide) {
     block(guide.title || 'Guide', { font: 'F2', size: 34 * K, lead: 1.2, color: HEAD, align: al });
     gap(6);
     if (th.coverBar) {
-      const bx = al === 'c' ? (PW - 90) / 2 : al === 'r' ? PW - M - 90 : M;
-      page.ops.push(`${(ACC || HEAD).map(num).join(' ')} RG 2 w ${num(bx)} ${num(PH - y)} m ${num(bx + 90)} ${num(PH - y)} l S`); y += 18;
+      const bw = Math.round((PW - 2 * M) * 0.4), bx = al === 'c' ? (PW - bw) / 2 : al === 'r' ? PW - M - bw : M;
+      page.ops.push(`${(ACC || HEAD).map(num).join(' ')} RG 2 w ${num(bx)} ${num(PH - y)} m ${num(bx + bw)} ${num(PH - y)} l S`); y += 18;
     }
     if (L.sub) { block(L.sub, { size: 16, color: SEC, align: al }); gap(8); }
     for (const line of L.by) block(line, { size: 11.5, color: SEC, align: al });
