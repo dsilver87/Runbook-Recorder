@@ -43,7 +43,7 @@ EXPORT
 • Save one recording as an editable file that a colleague can import and keep working on
 
 FEATURES
-• Recordings list with search (Ctrl+K / ⌘K), stars and a Trash you can restore from, plus a step outline for long guides
+• Guide switcher with search (Ctrl+K / ⌘K), stars and a Trash you can restore from, plus a step outline for long guides
 • Light, dark or system theme with a choice of accent and section colours (save your own named pairs); collapsible sidebar
 • Press ? in the editor for a card of keyboard shortcuts, shown for Windows, Linux or Mac
 • Typed text is never recorded: the recorder does not read what you type into fields

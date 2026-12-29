@@ -4829,7 +4829,33 @@ function renderRecs() {
     const none = recView === 'trash' ? 'The Trash is empty. Deleted guides wait here until you empty it.' : recView === 'starred' ? 'No starred guides. Click the star next to a guide to pin it here.' : 'No guides yet.';
     list.append(h('div', { class: 'sidehint' }, pool.length ? 'No recordings match.' : none));
   }
+  updateGuideHeader();
 }
+// Current-guide header: the open guide's name with star and Trash, and a switcher popover that holds the full guide list
+const guidePop = $('#guidePop');
+function setGuidePop(open) {
+  guidePop.hidden = !open;
+  $('#guideSwitch').setAttribute('aria-expanded', String(open));
+}
+function updateGuideHeader() {
+  const nm = $('#guideName'), st = $('#guideStar'), tr = $('#guideTrash');
+  if (!nm) return;
+  nm.textContent = session ? session.name : 'No guide open';
+  $('#guideSwitch').title = session ? `${session.name}. Switch guide (${isMac ? '\u2318K' : 'Ctrl K'})` : 'Switch guide';
+  st.hidden = tr.hidden = !session;
+  if (!session) return;
+  st.classList.toggle('on', !!session.starred);
+  st.title = session.starred ? 'Remove the star' : 'Star this guide';
+  st.setAttribute('aria-label', st.title);
+  if (!st.firstChild) setSvg(st, STAR);
+  if (!tr.firstChild) setSvg(tr, TRASH);
+}
+$('#guideSwitch').addEventListener('click', () => { const open = guidePop.hidden; setGuidePop(open); if (open) $('#sideFind').focus(); });
+$('#guideStar').addEventListener('click', () => { if (session) toggleStar(session); });
+$('#guideTrash').addEventListener('click', () => { if (session) trashSession(session); });
+document.addEventListener('pointerdown', (e) => { if (!guidePop.hidden && !e.target.closest('#curWrap')) setGuidePop(false); });
+guidePop.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); setGuidePop(false); $('#guideSwitch').focus(); } });
+guidePop.addEventListener('click', (e) => { if (e.target.closest('.rec') && !e.target.closest('button')) setGuidePop(false); });
 async function toggleStar(x) {
   x.starred = !x.starred;
   await db.putSession(x);
@@ -4897,6 +4923,7 @@ document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     if (sideEl.classList.contains('collapsed')) setSide(false);
+    setGuidePop(true);
     $('#sideFind').focus();
     $('#sideFind').select();
   }
