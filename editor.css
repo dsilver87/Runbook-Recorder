@@ -1026,7 +1026,7 @@ header .tpl-offer{flex:1 1 calc(100% - 32px);margin:0 16px 10px}
 /* header style picker */
 .hstyle { display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-ui); color: var(--text2); white-space: nowrap; }
 .hstyle > button { max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#styleMenu button.sep-top { border-top: 1px solid var(--border); border-radius: 0 0 6px 6px; margin-top: 4px; padding-top: 9px; }
+#styleMenu button.sep-top, #expStyleMenu button.sep-top { border-top: 1px solid var(--border); border-radius: 0 0 6px 6px; margin-top: 4px; padding-top: 9px; }
 body.no-guide .hstyle { display: none; }
 @media (max-width: 1100px) { .hstyle .stylelab { display: none; } .hstyle > button { max-width: 96px; padding: 0 8px; } .hgroup + .tsep { margin: 0 1px; } }
 .toastbtn { margin-left: 8px; height: 24px; padding: 0 10px; font-size: 12px; font-weight: 600; }
