@@ -190,15 +190,23 @@ export function buildPdf(guide) {
   };
   function infoTable(info) {
       const LW = 130, VW = CW - LW - 16;
+      // Row lines are drawn after the next row's shaded label cell, so the fill never covers half of a line
+      let pend = null;
+      const flush = () => { if (pend) { page.ops.push(pend); pend = null; } };
+      const hline = (yy) => `0.87 0.88 0.925 RG 0.6 w ${num(M)} ${num(PH - yy)} m ${num(M + CW)} ${num(PH - yy)} l S`;
+      let first = true;
       for (const [k, v] of info) {
         const vl = wrap(String(v), 'F1', 10.5, VW), rh = Math.max(1, vl.length) * 14.5 + 9;
-        if (room() < rh) newPage();
+        if (room() < rh) { flush(); newPage(); first = true; }
         page.ops.push(`0.965 0.969 0.984 rg ${num(M)} ${num(PH - y - rh)} ${num(LW)} ${num(rh)} re f`);
-        page.ops.push(`0.87 0.88 0.925 RG 0.6 w ${num(M)} ${num(PH - y - rh)} m ${num(M + CW)} ${num(PH - y - rh)} l S`);
+        flush();
+        if (first) { page.ops.push(hline(y)); first = false; }
+        pend = hline(y + rh);
         text(k, M + 8, 'F2', 10.5, SEC, y + 5 + 10.5);
         vl.forEach((l, n) => { if (l) text(l, M + LW + 8, 'F1', 10.5, INK, y + 5 + 10.5 + n * 14.5); });
         y += rh;
       }
+      flush();
   }
   const infoBlock = (list) => {
     const info = (list || []).filter(([, v]) => v);
