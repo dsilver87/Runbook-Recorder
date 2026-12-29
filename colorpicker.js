@@ -180,6 +180,7 @@ function build() {
     if (root.hidden) return;
     if (dirty) emit(true);
     root.hidden = true;
+    if (anchor) anchor.classList.remove('pkopen');
     cb = null;
     anchor = null;
   };
@@ -223,6 +224,7 @@ function build() {
       if (!root.hidden) close();
       cb = callbacks;
       anchor = anchorEl;
+      anchor.classList.add('pkopen');
       dirty = false;
       const hex = parseColor(startHex) || '#ff3d00';
       setRgb(parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16));

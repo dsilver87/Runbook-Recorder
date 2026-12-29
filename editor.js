@@ -857,7 +857,7 @@ function buildImageUi(card, step) {
   let selBox = null;
   let handles = [];
   let raf = 0;
-  let sizeSel, textIn, fillCb, delBtn, colorBtn, colorDot, undoBtn, redoBtn, labelBtn, resetCropBtn, textWrap, fillLab;
+  let sizeSel, textIn, fillCb, delBtn, colorBtn, undoBtn, redoBtn, labelBtn, resetCropBtn, textWrap, fillLab;
 
   const getSel = () => step.annotations.find((a) => a.id === ui.sel) || null;
   const newAnn = (type, props) => ({ id: newId(), type, color: ui.color, size: ui.size, ...props });
@@ -1275,6 +1275,7 @@ function buildImageUi(card, step) {
       colorBtns.push(b);
       swWrap.append(b);
     });
+    swWrap.append(colorBtn);
     syncProps();
   };
   const onPalette = () => {
@@ -1322,14 +1323,13 @@ function buildImageUi(card, step) {
     },
   });
   delBtn = h('button', { class: 'danger', disabled: true, title: 'Delete the selected annotation (Delete key)', onclick: () => deleteSelected() }, 'Delete annotation');
-  colorDot = h('span', { class: 'dot' });
   colorBtn = h('button', {
-    class: 'colorbtn', title: 'Pick any colour: colour square, HEX, RGB and HSL boxes',
+    class: 'colorbtn', title: 'More colours…', 'aria-label': 'More colours',
     onclick: () => openPicker(colorBtn, (getSel() || ui).color, {
       change: (hex, final) => setColor(hex, final),
       add: (hex) => { addCustomColor(hex); setColor(hex, true); },
     }),
-  }, colorDot, 'More colours…');
+  });
 
   const LABELS = { text: ['Square label', 'A rectangle with your words in it'], badge: ['Round label', 'A circle that numbers itself 1, 2, 3 (grows into a pill for longer words)'] };
   const lblMenu = h('div', { class: 'ddmenu lblmenu', hidden: true });
@@ -1370,7 +1370,7 @@ function buildImageUi(card, step) {
   textWrap.hidden = true;
   const bar2 = h('div', { class: 'toolbar annbar' },
     h('span', { class: 'tsep', 'aria-hidden': 'true' }),
-    swWrap, colorBtn,
+    swWrap,
     h('label', { class: 'fld-inline' }, 'Size', sizeSel),
     (fillLab = h('label', { class: 'fld-inline', title: 'Solid background behind square labels' }, fillCb, ' Fill')),
     textWrap,
