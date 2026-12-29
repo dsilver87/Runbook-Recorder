@@ -1061,3 +1061,6 @@ textarea.mdhide { opacity: 0; }  /* still focusable, so code that focuses it kee
 .hgroup + .tsep { width: 1px; height: 24px; background: var(--border2); margin: 0 4px; flex: none; align-self: center; }
 body.no-guide .hgroup + .tsep { display: none; }
 #insp .urlrow input[type=text] { flex: none; height: var(--btn-h); }
+.exp-theme .dd > button { height: 28px; padding: 0 10px; font-size: var(--fs-ui); white-space: nowrap; }
+.exp-theme .ddmenu { z-index: 60; }
+.exp-theme.na .dd > button { pointer-events: none; }

@@ -2203,13 +2203,13 @@ chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.ti
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
 }
 
-{
-  const btn = $('#styleBtn'), menu = $('#styleMenu');
+for (const [bid, mid, wid] of [['#styleBtn', '#styleMenu', '#hdrStyleWrap'], ['#expStyleBtn', '#expStyleMenu', '#expStyleDd']]) {
+  const btn = $(bid), menu = $(mid);
   const setOpen = (open) => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
   btn.addEventListener('click', (e) => { e.stopPropagation(); setOpen(menu.hidden); });
   menu.addEventListener('click', (e) => { if (e.target.closest('button')) setTimeout(() => setOpen(false), 0); });
-  document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('#hdrStyleWrap')) setOpen(false); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
+  document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest(wid)) setOpen(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); e.stopPropagation(); setOpen(false); btn.focus(); } }, true);
 }
 
 // Opening one dropdown closes any other that is open. Capture phase, because the menu buttons stop the click from bubbling.
@@ -2472,8 +2472,11 @@ function fillThemeSelects() {
   if (hs) {
     hs.replaceChildren(...opts(curTheme().id), h('option', { value: '__edit' }, 'Edit styles…'));
     const cur = curTheme().id;
-    $('#styleName').textContent = curTheme().name;
-    $('#styleMenu').replaceChildren(...[...hs.options].map((o) => h('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(o.value === cur), class: o.value === '__edit' ? 'sep-top' : '', onclick: () => { hs.value = o.value; hs.dispatchEvent(new Event('change')); } }, (o.value === cur ? '\u2713 ' : '\u2003') + o.textContent)));
+    // The header and the export preview share one style menu design; each drives its own (hidden) select
+    for (const [nameId, menuId, sel2] of [['#styleName', '#styleMenu', hs], ['#expStyleName', '#expStyleMenu', sel]]) {
+      $(nameId).textContent = curTheme().name;
+      $(menuId).replaceChildren(...[...hs.options].map((o) => h('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(o.value === cur), class: o.value === '__edit' ? 'sep-top' : '', onclick: () => { sel2.value = o.value; sel2.dispatchEvent(new Event('change')); } }, (o.value === cur ? '\u2713 ' : '\u2003') + o.textContent)));
+    }
   }
   def.replaceChildren(...allThemes().map((t) => h('option', { value: t.id, selected: t.id === gthemes.def }, t.name)));
 }
@@ -3513,8 +3516,8 @@ function setExpTab(t) {
   for (const b of $('#expTabs').querySelectorAll('button')) { const on = b.dataset.t === t || (b.dataset.t === 'text' && (t === 'snow' || t === 'cop')); b.classList.toggle('a', on); b.setAttribute('aria-selected', String(on)); }
   for (const [k, ids] of Object.entries(EXP_TABS)) for (const id of ids) $('#' + id).hidden = k !== t;
   wmFill(); $('#expWmRow').hidden = t !== 'doc';
-  $('#gtSel').disabled = t === 'cop'; $('#expTheme').classList.toggle('na', t === 'cop');
-  $('#gtSel').title = { doc: 'Applies to the web page, PDF and Word', vid: 'Title card colour and logo only', snow: 'Heading colour only', cop: 'Not used for Copilot text' }[t];
+  $('#gtSel').disabled = t === 'cop'; $('#expStyleBtn').disabled = t === 'cop'; $('#expTheme').classList.toggle('na', t === 'cop');
+  $('#expStyleBtn').title = $('#gtSel').title = { doc: 'Applies to the web page, PDF and Word', vid: 'Title card colour and logo only', snow: 'Heading colour only', cop: 'Not used for Copilot text' }[t];
   $('#expThemeNote').textContent = { doc: 'Applies to the web page, PDF and Word', vid: 'Title card colour and logo only', snow: 'Heading colour only', cop: 'Not used for Copilot text' }[t];
   stopPlay();
   expToken++;
