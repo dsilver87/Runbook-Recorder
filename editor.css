@@ -1026,3 +1026,4 @@ header .tpl-offer{flex:1 1 calc(100% - 32px);margin:0 16px 10px}
 .hstyle select { max-width: 150px; height: var(--btn-h); text-overflow: ellipsis; }
 body.no-guide .hstyle { display: none; }
 @media (max-width: 1100px) { .hstyle { font-size: 0; gap: 0; } .hstyle select { font-size: var(--fs-ui); max-width: 120px; } }
+.toastbtn { margin-left: 8px; height: 24px; padding: 0 10px; font-size: 12px; font-weight: 600; }

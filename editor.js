@@ -1887,8 +1887,16 @@ const isImageFile = (f) => (f.type && f.type.startsWith('image/')) || IMG_EXT.te
 const byFileName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
 const imageFiles = (list) => [...list].filter(isImageFile).sort(byFileName);
 
+// Several dropped files go in the order they were taken (modified time, oldest first); equal times keep file-name order
+function chrono(files) {
+  if (files.length < 2) return { list: files, byTime: false };
+  const times = new Set(files.map((f) => f.lastModified || 0));
+  if (times.size < 2) return { list: files, byTime: false };
+  return { list: [...files].sort((a, b) => (a.lastModified || 0) - (b.lastModified || 0) || byFileName(a, b)), byTime: true };
+}
 async function addImageSteps(files, anchor, before, label) {
   if (!session || !files.length) return;
+  const sorted = chrono(files); files = sorted.list;
   const made = [];
   let skipped = 0, prev = null;
   for (const f of files) {
@@ -1902,15 +1910,18 @@ async function addImageSteps(files, anchor, before, label) {
     made.push(s);
     prev = s;
   }
+  let mark = null;
   if (made.length) {
     renderAll();
     commit(label || (made.length === 1 ? 'Add screenshot' : `Add ${made.length} screenshots`));
+    mark = gh.i;
     const card = document.querySelector(`.card[data-id="${made[0].id}"]`);
     if (card) { card.scrollIntoView({ block: 'nearest' }); const t = card.querySelector('textarea.text'); if (t) t.focus({ preventScroll: true }); }
   }
   setStatus(made.length
-    ? `Added ${made.length} screenshot${made.length === 1 ? '' : 's'} as step${made.length === 1 ? '' : 's'}${skipped ? `; ${skipped} could not be read` : ''}.`
-    : 'None of those files could be read as images.');
+    ? `Added ${made.length} screenshot${made.length === 1 ? '' : 's'} as step${made.length === 1 ? '' : 's'}${sorted.byTime ? ', oldest first' : ''}${skipped ? `; ${skipped} could not be read` : ''}.`
+    : 'None of those files could be read as images.',
+  made.length ? { label: 'Undo', fn: () => { if (gh.i === mark) undo(); else setStatus('Other changes were made since, so use Undo in the toolbar.'); } } : null);
 }
 
 // ----- replacing a step's screenshot -----
@@ -1931,6 +1942,7 @@ async function putImage(step, file) {
 }
 async function putImages(step, files) {
   if (!files.length) return;
+  files = chrono(files).list;
   const had = !!step.image;
   if (!(await putImage(step, files[0]))) return;
   const label = had ? 'Replace screenshot' : 'Add screenshot';
@@ -2136,6 +2148,7 @@ function exportIssues() {
     const n = i + 1;
     if (!oneLineSimple(s.title) && !String(s.text || '').trim()) out.push({ step: s, msg: `Step ${n} has no title or text.` });
     if (!s.image) out.push({ step: s, msg: `Step ${n} has no screenshot.` });
+    if (/\*\*label\*\*/.test(String(s.text || ''))) out.push({ step: s, msg: `Step ${n} still has the placeholder "label" in its text.` });
     if (s.section !== null && s.section !== undefined && !oneLineSimple(s.section)) out.push({ step: s, msg: `The section heading above step ${n} is empty.` });
     if (s.calloutType && !String(s.calloutText || '').trim()) out.push({ step: s, msg: `Step ${n} has an empty ${CALLOUTS[calloutKey(s.calloutType)] ? CALLOUTS[calloutKey(s.calloutType)].label.toLowerCase() : 'callout'} box.` });
     if ((s.annotations || []).some((a) => a.type === 'text' && String(a.text || '').trim() === 'Text')) out.push({ step: s, msg: `Step ${n} has a label that still says "Text".` });
@@ -2242,8 +2255,10 @@ document.addEventListener('keydown', (e) => {
 // ---------- export ----------
 let dirHandle = null;
 let statusTimer;
-function setStatus(msg) {
-  $('#status').textContent = msg;
+function setStatus(msg, action) {
+  const box = $('#status');
+  box.textContent = msg;
+  if (msg && action) box.append(' ', h('button', { type: 'button', class: 'toastbtn', onclick: () => { box.textContent = ''; action.fn(); } }, action.label));
   clearTimeout(statusTimer);
   if (msg) statusTimer = setTimeout(() => { $('#status').textContent = ''; }, 12000);
 }
@@ -3326,7 +3341,7 @@ async function openExport(tab) {
   expCache.clear();
   $('#eoBadges').checked = !!session.numBadges;
   $('#expViewRow').hidden = !pdfViewOk;
-  $('#expPdfView').checked = false; $('#expViewHint').hidden = true;
+  { const pref = await db.getMeta('pdfview'); $('#expPdfView').checked = pdfViewOk && pref !== false; $('#expViewHint').hidden = !$('#expPdfView').checked; } // Print layout is the default; the last choice is remembered
   syncSegs();
   fillMaxSel();
   sizeReset();
@@ -3440,7 +3455,7 @@ async function buildPdfPreview() {
     if (my === expToken && $('#expDocBusy').textContent.startsWith('Building')) $('#expDocBusy').hidden = true;
   }
 }
-$('#expPdfView').addEventListener('change', () => { $('#expViewHint').hidden = !$('#expPdfView').checked; showDocView(); docPreviewSoon(); });
+$('#expPdfView').addEventListener('change', () => { $('#expViewHint').hidden = !$('#expPdfView').checked; db.setMeta('pdfview', $('#expPdfView').checked); showDocView(); docPreviewSoon(); });
 
 function fillMaxSel() {
   const sel = $('#eoMax');
@@ -5274,6 +5289,7 @@ function openTour() {
     ['Mark up the screenshot', 'Use the tools above the steps: draw boxes and arrows, highlight or zoom in, and black out anything private.'],
     ['Describe the guide', 'Guide details holds the owner, tags, prerequisites and review date that appear at the top of every export. Apply a template there, or save your details as one, so you only fill them in once.'],
     ['Check before you share', 'Nothing is hidden for you. Look at every screenshot and black out anything private (names, emails, IDs, tokens). Black box is the safest tool. A reminder appears before each export.'],
+    ['Bring in screenshots', 'Drop screenshots onto the page, or press Ctrl/Cmd+V to paste one from your clipboard (CleanShot X works). Each becomes a step. Use Mark click to box the control, and drop one onto an existing screenshot to replace it.'],
     ['Share it', 'Export opens a preview where you pick a web page, PDF, Word, video or text, with a style if you want one. You can reopen this tour from Settings, then Quick tour.'],
   ];
   let i = 0;

@@ -23,6 +23,7 @@ RECORD
 
 EDIT
 • Reorder steps by drag and drop, group them into sections, merge guides
+• Bring in screenshots from outside the browser: drop files, paste (Ctrl/Cmd+V) or replace a step's image. Imports are ordered by time taken, with Undo
 • Annotate with boxes, ellipses, arrows, lines, text and a highlighter
 • Redact with black boxes, blur or crop. Redaction is always manual, so you stay in control of what is hidden
 • Crop to the area around a click, manually or automatically for new recordings
