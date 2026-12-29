@@ -359,7 +359,7 @@ const oneLineSimple = (t) => String(t || '').replace(/\s+/g, ' ').trim();
 
 // ---------- markdown ----------
 // Export options (global): image link style, image folder, file-name prefix, YAML front matter.
-let exp = { linkStyle: 'md', imageDir: 'images', prefix: false, frontmatter: false, flow: false, maxWidth: 0, border: false, shadow: false, pdf: false, callouts: 'plain', noUrls: false, remind: true, trashDays: 0, shot: 'png', dateFmt: 'long', author: '' };
+let exp = { linkStyle: 'md', imageDir: 'images', prefix: false, frontmatter: false, flow: false, maxWidth: 0, border: false, shadow: false, pdf: false, callouts: 'plain', noUrls: false, remind: true, trashDays: 0, shot: 'png', dateFmt: 'iso', author: '' };
 const safeDir = (v) => String(v || '').trim().replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '');
 const imgFile = (i) => `${exp.prefix ? (slug(session.name) || 'guide') + '-' : ''}step-${pad(i + 1)}.png`;
 const imgPath = (i) => { const d = safeDir(exp.imageDir); return (d ? d + '/' : '') + imgFile(i); };
@@ -370,9 +370,11 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 function fmtDate(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '').trim());
   if (!m) return s;
-  const f = exp.dateFmt || 'long';
+  const f = exp.dateFmt || 'iso';
   if (f === 'iso') return `${m[1]}-${m[2]}-${m[3]}`;
   if (f === 'dmy') return `${m[3]}/${m[2]}/${m[1]}`;
+  if (f === 'mdy') return `${m[2]}/${m[3]}/${m[1]}`;
+  if (f === 'usl') return `${MON[Number(m[2]) - 1] || m[2]} ${Number(m[3])}, ${m[1]}`;
   return `${Number(m[3])} ${MON[Number(m[2]) - 1] || m[2]} ${m[1]}`;
 }
 const todayIso = () => new Date().toLocaleDateString('en-CA');
@@ -4572,7 +4574,7 @@ async function fillAppSettings() {
   $('#expPdfSave').checked = !!exp.pdf;
   $('#expNoUrls').checked = !!exp.noUrls;
   $('#expRemind').checked = exp.remind !== false;
-  $('#trashDays').value = String(exp.trashDays || 0); $('#shotQ').value = exp.shot || 'png'; $('#dateFmt').value = exp.dateFmt || 'long'; $('#defOwner').value = exp.author || '';
+  $('#trashDays').value = String(exp.trashDays || 0); $('#shotQ').value = exp.shot || 'png'; $('#dateFmt').value = exp.dateFmt || 'iso'; $('#defOwner').value = exp.author || '';
   $('#clickCrop').checked = !!(await db.getMeta('clickCrop'));
   $('#navSteps').checked = !!(await db.getMeta('navSteps'));
   const { narr } = await chrome.storage.local.get('narr');
