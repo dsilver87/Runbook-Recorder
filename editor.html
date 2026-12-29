@@ -73,7 +73,7 @@
       <button id="exportBtn" class="primary" type="button" aria-haspopup="true" aria-expanded="false">Export ▾</button>
       <div class="ddmenu" id="exportMenu" hidden>
         <button id="expBtn" type="button" title="See what the guide will look like, choose options, then download it as a web page, PDF, Word file or video"><b>Preview &amp; export…</b><small>Check the guide, then download or copy it.</small></button>
-        <button id="saveBtn" type="button" title="Save the guide as Markdown with its images. The folder is remembered; change it in Settings, Save &amp; export."><b>Save to folder</b><small>Markdown and images, to your save folder.</small></button>
+        <button id="saveBtn" type="button" title="Save the guide as Markdown with its images. The folder is remembered; change it in Settings, Save &amp; export (Export folder)."><b>Save to folder</b><small>Markdown and images, to your save folder.</small></button>
         <button id="recFileBtn" type="button" title="Save this recording as one file that someone else can open and keep editing (use Import in the sidebar). You choose where it goes."><b>Save as .runbook…</b><small>An editable copy to share with a colleague.</small></button>
       </div>
     </div>
@@ -421,7 +421,7 @@
           <button type="button" id="expCopyRich"><b>Formatted, with screenshots</b><small>For Word, Outlook, Confluence or Loop.</small></button>
         </div>
       </div>
-      <button type="button" id="expSave" title="Save as Markdown with images to your save folder (change it in Settings)">Save to folder</button>
+      <button type="button" id="expSave" title="Save as Markdown with images to your export folder (change it in Settings)">Save to folder</button>
       <div class="dd" id="expDlDd">
         <button type="button" id="expDlBtn" class="primary" aria-haspopup="true" aria-expanded="false">Download ▾</button>
         <div class="ddmenu up right" hidden>
@@ -542,14 +542,6 @@
       </section>
         </div>
         <div class="set-pane" data-pane="export" hidden role="tabpanel">
-      <section class="grp">
-      <h4>Save folder</h4>
-        <div class="row2">
-          <button type="button" id="chooseFolder">Choose folder</button>
-          <span id="folderName" class="hint" title="Save folder"></span>
-        </div>
-        <div class="srow2"><div class="st"><b>Also write a PDF next to the Markdown</b></div><div class="segmented" data-for="expPdfSave" role="group" aria-label="Also write a PDF next to the Markdown"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expPdfSave" hidden></div>
-</section>
       <section class="grp" id="lsGrp">
       <h4>Synced library folder</h4>
         <p class="hint">Keeps a copy of every guide in a folder you choose, one <b>.runbook</b> file each, with your library folders as sub-folders. Pick a folder inside OneDrive (or a network share) to back up your guides and open them on another computer. Nothing is sent anywhere by this extension.</p>
@@ -565,6 +557,15 @@
         </div>
         <p class="hint" id="lsStatus" aria-live="polite"></p>
       </section>
+      <section class="grp">
+      <h4>Export folder (Markdown)</h4>
+        <p class="hint">Where <b>Save to folder</b> puts the Markdown, step images and an optional PDF of a finished guide, for example your Obsidian vault.</p>
+        <div class="row2">
+          <button type="button" id="chooseFolder">Choose folder</button>
+          <span id="folderName" class="hint" title="Export folder"></span>
+        </div>
+        <div class="srow2"><div class="st"><b>Also write a PDF next to the Markdown</b></div><div class="segmented" data-for="expPdfSave" role="group" aria-label="Also write a PDF next to the Markdown"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expPdfSave" hidden></div>
+</section>
       <section class="grp">
       <h4>Guide templates</h4>
         <div class="srow2"><div class="st"><b>Templates</b><span class="hint">Apply and save templates from Guide details. Here you can edit, delete, import and export them.</span></div><button type="button" id="tplManage">Manage&hellip;</button></div>
