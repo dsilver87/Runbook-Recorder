@@ -475,7 +475,6 @@ const norm = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.
 
 let dragId = null;
 let activeUi = null;
-let autoSaveOn = true;
 let customColors = [];
 let lastUsed = { color: '#ff3d00', size: 2, fill: true, label: 'text' };
 let annClip = null;               // copied annotation (shared between steps)
@@ -4085,7 +4084,6 @@ $('#numBadges').addEventListener('change', async (e) => {
   await db.putSession(session);
   document.querySelectorAll('.card').forEach((c) => { if (c.__redraw) c.__redraw(); });
 });
-$('#autoSave').addEventListener('change', (e) => { autoSaveOn = e.target.checked; db.setMeta('autosave', autoSaveOn); });
 $('#toggleMd').addEventListener('click', () => { $('#mdPane').hidden = !$('#mdPane').hidden; updateMd(); syncMenuChecks(); });
 $('#saveBtn').addEventListener('click', () => saveToFolder());
 $('#recFileBtn').addEventListener('click', () => {
@@ -4548,7 +4546,6 @@ async function fillAppSettings() {
   $('#accPanel').open = !!secPick || (!!accentPick && !window.RRTheme.PRESETS.some((x) => sameHex(x[1], accentPick)));
   { let t = 'system'; try { t = localStorage.getItem('rrTheme') || 'system'; } catch (e) {} $('#theme').value = t; }
   $('#annTools').value = annIcons ? 'icons' : 'text';
-  $('#autoSave').checked = autoSaveOn;
   $('#folderName').textContent = dirHandle ? `Folder: ${dirHandle.name}` : 'No folder chosen';
   $('#expStyle').value = exp.linkStyle;
   $('#expCallout').value = exp.callouts || 'plain';
@@ -5471,7 +5468,6 @@ const folderApi = typeof window.showDirectoryPicker === 'function';
   dirHandle = (await db.getMeta('dir')) || null;
   libsync.init({ buildBackup, flush: () => Promise.all([...dirty.values()].map(save)), onStatus: (t) => { const el = $('#lsStatus'); if (el) el.textContent = t; } });
   await libsync.load(); lsPaint();
-  autoSaveOn = (await db.getMeta('autosave')) !== false;
   customColors = (await db.getMeta('colors')) || [];
   await loadThemes(); await loadTpls(); fillThemeSelects();
   exp = { ...exp, ...((await db.getMeta('exp')) || {}) };
@@ -5479,7 +5475,6 @@ const folderApi = typeof window.showDirectoryPicker === 'function';
   vid = { ...vid, ...((await db.getMeta('vid')) || {}) };
   lastUsed = { ...lastUsed, ...((await db.getMeta('ann')) || {}) };
   annIcons = (await db.getMeta('annIcons')) !== false;
-  $('#autoSave').checked = autoSaveOn;
   $('#folderName').textContent = dirHandle ? `Folder: ${dirHandle.name}` : 'No folder chosen';
   sessions = await db.listSessions();
   const hash0 = location.hash; // loadSession rewrites the hash, so keep the original for #settings
@@ -5489,11 +5484,6 @@ const folderApi = typeof window.showDirectoryPicker === 'function';
   const first = recLive().find((x) => x.id === wanted) || recLive()[0];
   await loadSession(first ? first.id : null);
   if (auto && session) offerTemplate();
-  if (auto && session && autoSaveOn && folderApi) {
-    if (!dirHandle) setStatus('Tip: Choose a save folder in Settings (the cog) to turn on auto-save when you stop recording.');
-    else if ((await dirHandle.queryPermission({ mode: 'readwrite' })) === 'granted') await saveToFolder();
-    else setStatus('Auto-save skipped: click "Save to folder" once to re-allow access to the folder.');
-  }
   // The popup's "Change in Settings" link opens the editor with #settings
   { const m = hash0.match(/(^|[#&])settings(?:=(\w+))?/); if (m) { history.replaceState(null, '', location.pathname); openAppSettings(m[2]); } }
 })();
