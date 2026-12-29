@@ -940,7 +940,7 @@ function buildImageUi(card, step) {
   };
   card.__syncProps = () => updateAnnBtns();
 
-  const api = { pick: (t) => setTool(ui.tool === t && t !== 'select' ? 'select' : t), deleteSelected, deselect: () => { if (ui.sel) { ui.sel = null; buildSel(); syncProps(); } }, undo, redo, copySelected, pasteClip, hasSel: () => !!getSel(), alive: () => card.isConnected };
+  const api = { pick: (t) => setTool(ui.tool === t && t !== 'select' ? 'select' : t), deleteSelected, deselect: () => { if (cancelDrag) { cancelDrag(); return; } if (dragging) return; if (ui.tool !== 'select') { setTool('select'); return; } if (ui.sel) { ui.sel = null; buildSel(); syncProps(); } }, undo, redo, copySelected, pasteClip, hasSel: () => !!getSel(), alive: () => card.isConnected };
   card.addEventListener('pointerdown', () => {
     activeUi = api;
     updateAnnBtns();
@@ -952,15 +952,20 @@ function buildImageUi(card, step) {
   });
 
   // ----- pointer interactions -----
-  const drag = (e, onMove, onEnd) => {
+  let dragging = false; // any drag in progress
+  let cancelDrag = null; // set while a cancellable drag (crop, hide) is in progress; Escape calls it
+  const drag = (e, onMove, onEnd, onCancel) => {
     overlay.setPointerCapture(e.pointerId);
     const mv = (ev) => onMove(pointer(ev), ev);
-    const up = (ev) => {
+    const stop = () => {
       overlay.removeEventListener('pointermove', mv);
       overlay.removeEventListener('pointerup', up);
       overlay.removeEventListener('pointercancel', up);
-      if (onEnd) onEnd(pointer(ev));
+      cancelDrag = null; dragging = false;
     };
+    dragging = true;
+    const up = (ev) => { stop(); if (onEnd) onEnd(pointer(ev)); };
+    if (onCancel) cancelDrag = () => { stop(); try { overlay.releasePointerCapture(e.pointerId); } catch (_) { /* already released */ } onCancel(); };
     overlay.addEventListener('pointermove', mv);
     overlay.addEventListener('pointerup', up);
     overlay.addEventListener('pointercancel', up);
@@ -1111,7 +1116,7 @@ function buildImageUi(card, step) {
         persistData();
         commit();
       }
-    });
+    }, () => ghost.remove()); // Escape mid-drag: nothing is applied
   };
 
   // Mark click: click a control to highlight it the way a recorded click is, or drag to draw the box yourself.
@@ -1148,7 +1153,7 @@ function buildImageUi(card, step) {
       ghost.remove();
       if (rect && rect.w > 0.008 && rect.h > 0.008) setMark({ x: rect.x * step.vw, y: rect.y * step.vh, w: rect.w * step.vw, h: rect.h * step.vh });
       else markAt(start);
-    });
+    }, () => ghost.remove());
   };
 
   overlay.addEventListener('pointerdown', (e) => {
