@@ -1184,10 +1184,13 @@ function buildImageUi(card, step) {
   const drawSwatches = () => {
     swWrap.replaceChildren();
     colorBtns.length = 0;
-    [...COLORS, ...customColors].forEach((c, k) => {
-      const custom = k >= COLORS.length;
+    const styleCols = styleColors();
+    const all = [...COLORS.map((c) => ({ c })), ...styleCols.map(({ c, label }) => ({ c, label })), ...customColors.map((c) => ({ c, custom: true }))];
+    all.forEach(({ c, label, custom }, k) => {
+      if (label && !all[k - 1].label) swWrap.append(h('span', { class: 'swsep', 'aria-hidden': 'true' }));
+      if (custom && k && all[k - 1].label) swWrap.append(h('span', { class: 'swsep', 'aria-hidden': 'true' }));
       const b = h('button', {
-        class: 'sw', title: custom ? `${c} (right-click to remove)` : c, 'data-c': c, style: `background:${c}`,
+        class: `sw${label ? ' style' : ''}`, title: custom ? `${c} (right-click to remove)` : label ? `${c} (${label})` : c, 'data-c': c, style: `background:${c}`,
         onclick: () => setColor(c),
         oncontextmenu: (e) => { if (custom) { e.preventDefault(); removeCustomColor(c); } },
       });
@@ -2258,6 +2261,17 @@ async function finalCanvas(list, i) {
 let gthemes = { list: [], def: 'default' };
 const allThemes = () => [DEFAULT_THEME, ...gthemes.list];
 const themeById = (id) => allThemes().find((t) => t.id === id) || null;
+// The colours of the style on the open guide (heading, accent, secondary), offered as swatches in the annotation colour bar
+const styleColors = () => {
+  const t = (typeof curTheme === 'function' && curTheme()) || {};
+  const seen = new Set(COLORS.map((c) => c.toLowerCase()));
+  const out = [];
+  for (const [k, label] of [['headingColor', 'style heading colour'], ['accent', 'style accent'], ['accent2', 'style secondary colour']]) {
+    const c = String(t[k] || '').toLowerCase();
+    if (/^#[0-9a-f]{6}$/.test(c) && !seen.has(c)) { seen.add(c); out.push({ c, label }); }
+  }
+  return out;
+};
 let themeOverride = null; // the theme being edited, while the live preview builds
 const curTheme = () => {
   if (themeOverride) return themeOverride;
@@ -2272,7 +2286,7 @@ async function loadThemes() {
   gthemes = { list: (Array.isArray(g.list) ? g.list : []).map((t) => ({ ...cleanTheme(t), id: String(t.id || newThemeId()), builtin: false })), def: g.def || 'default' };
   if (!themeById(gthemes.def)) gthemes.def = 'default';
 }
-const saveThemes = () => db.setMeta('gthemes', { list: gthemes.list, def: gthemes.def });
+const saveThemes = async () => { await db.setMeta('gthemes', { list: gthemes.list, def: gthemes.def }); document.dispatchEvent(new Event('palettechange')); };
 // First sentence of the guide description, plain text, for the cover subtitle
 function shortDesc(s) {
   const t = oneLine(String(s || '').replace(/[*_`~]|\[([^\]]*)\]\([^)]*\)/g, '$1'));
@@ -2337,7 +2351,7 @@ function fillThemeSelects() {
 $('#gtSel').addEventListener('change', async (e) => {
   if (e.target.value === '__edit') { fillThemeSelects(); openThemeMgr(undefined, true); return; }
   if (!session) return;
-  session.themeId = e.target.value;
+  session.themeId = e.target.value; document.dispatchEvent(new Event('palettechange'));
   await db.putSession(session);
   expCache.clear(); sizeReset();
   if (expTab === 'doc') docPreviewSoon(); else if (expTab === 'snow') snowPreviewSoon(); else if (expTab === 'vid') buildVidPreview();
@@ -2547,7 +2561,7 @@ $('#gtSave').addEventListener('click', async () => {
   const i = gthemes.list.findIndex((x) => x.id === clean.id);
   if (i < 0) gthemes.list.push(clean); else gthemes.list[i] = clean;
   await saveThemes();
-  if (session && $('#expDlg').open) { session.themeId = clean.id; await db.putSession(session); }
+  if (session && $('#expDlg').open) { session.themeId = clean.id; await db.putSession(session); document.dispatchEvent(new Event('palettechange')); }
   fillThemeSelects(); $('#gtDlg').close(); themeChanged();
 });
 // ---- live preview in the theme editor ----

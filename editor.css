@@ -1019,3 +1019,4 @@ header .tpl-offer{flex:1 1 calc(100% - 32px);margin:0 16px 10px}
 .guidepop[hidden] { display: none; }
 .guidepop #recList { max-height: 40vh; }
 #side.collapsed .curwrap { display: none; }
+.swsep { flex: none; width: 1px; height: 22px; align-self: center; background: var(--border2); margin: 0 4px; }
