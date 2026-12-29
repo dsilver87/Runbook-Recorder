@@ -227,7 +227,7 @@ async function addStep(rec, fields, blob) {
   const rect = fields.rect ? { x: num(fields.rect.x), y: num(fields.rect.y), w: num(fields.rect.w), h: num(fields.rect.h) } : null;
   // Several steps on one page would all get the same title, so only the first one keeps it
   let title = String(fields.title || '').slice(0, 300);
-  if (title) { const prev = (await db.listSteps(rec.sessionId)).slice(-1)[0]; if (prev && prev.title === title) title = ''; }
+  if (title) { const prev = await db.lastStep(rec.sessionId); if (prev && prev.title === title) title = ''; }
   const cropOn = kind !== 'manual' && kind !== 'fullpage' && !!(await db.getMeta('clickCrop'));
   await db.addStep({
     sessionId: rec.sessionId,
@@ -276,7 +276,7 @@ async function handleStep(msg, sender) {
   let blob = null;
   try { blob = await p; } catch (e) { flashError(); }
 
-  await addStep(rec, { ...s, vw: msg.vw, vh: msg.vh, url: msg.url, title: msg.title }, blob);
+  try { await addStep(rec, { ...s, vw: msg.vw, vh: msg.vh, url: msg.url, title: msg.title }, blob); } catch (e) { flashError(); }
 }
 
 // A page loaded while recording (Settings > Recording > "Add a step when a page loads"). Never claims a tab for a
@@ -288,8 +288,7 @@ async function handleNav(msg, sender) {
   if (rec.scope === 'tab' && !trackedTab(rec, sender.tab.id)) return;
   const url = String(msg.url || '');
   if (!/^https?:/i.test(url)) return;
-  const list = await db.listSteps(rec.sessionId);
-  const prev = list.filter((x) => !rec.insert || (x.order > rec.insert.cursor && (rec.insert.limit == null || x.order < rec.insert.limit))).pop();
+  const prev = rec.insert ? (await db.listSteps(rec.sessionId)).filter((x) => x.order > rec.insert.cursor && (rec.insert.limit == null || x.order < rec.insert.limit)).pop() : await db.lastStep(rec.sessionId);
   if (prev && prev.kind === 'nav' && prev.url === url) return;
   const tab = sender.tab;
   let blob = null;
@@ -297,7 +296,7 @@ async function handleNav(msg, sender) {
   let host = '';
   try { host = new URL(url).hostname; } catch (e) { /* ignore */ }
   const name = String(msg.title || '').replace(/[*_`\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 70) || host;
-  await addStep(rec, { kind: 'nav', text: `Open **${name}**`, vw: msg.vw, vh: msg.vh, url, title: msg.title }, blob);
+  try { await addStep(rec, { kind: 'nav', text: `Open **${name}**`, vw: msg.vw, vh: msg.vh, url, title: msg.title }, blob); } catch (e) { flashError(); }
 }
 
 // Counts down on the toolbar badge so menus and tooltips can be opened before the capture fires.
@@ -341,7 +340,7 @@ async function manualCapture(delay) {
   if (!recap && !(await allowTab(rec, tab))) return;
   let blob = null;
   try { blob = await capture(tab.windowId); } catch (e) { flashError(); return; }
-  await addStep(rec, { text: '', kind: 'manual', url: tab.url, title: tab.title }, blob);
+  try { await addStep(rec, { text: '', kind: 'manual', url: tab.url, title: tab.title }, blob); } catch (e) { flashError(); }
 }
 
 
@@ -413,7 +412,7 @@ async function fullPageCapture(delay) {
   await chrome.action.setBadgeBackgroundColor({ color: '#2a5bd7' });
   await chrome.action.setBadgeText({ text: '...' });
   const run = (func, args = []) => chrome.scripting.executeScript({ target: { tabId: tab.id }, func, args }).then((r) => r[0].result);
-  let prepared = false;
+  let prepared = false, frame0 = null;
   try {
     const info = await run(pagePrepare);
     if (!info || !info.ok) { // nothing scrolls: take a normal screenshot
@@ -423,7 +422,7 @@ async function fullPageCapture(delay) {
     }
     prepared = true;
     const { srcY, vis, vh } = info;
-    let frame0 = null, canvas = null, g = null, scale = 1, W = 0;
+    let canvas = null, g = null, scale = 1, W = 0;
     let total = info.scrollHeight;
     let top = 0, prevTop = -1;
     for (let i = 0; i < 60; i++) {
@@ -454,10 +453,11 @@ async function fullPageCapture(delay) {
     }
     const blob = await canvas.convertToBlob({ type: 'image/png' });
     await addStep(rec, { text: '', kind: 'fullpage', url: tab.url, title: tab.title, vw: canvas.width, vh: canvas.height }, blob);
-    frame0.close();
+    frame0.close(); frame0 = null;
   } catch (e) {
     flashError();
   } finally {
+    if (frame0) { try { frame0.close(); } catch (x) { /* already closed */ } }
     if (prepared) { try { await run(pageRestore); } catch (e) { /* tab closed or navigated */ } }
     busyFullPage = false;
     await updateBadge(await getRec());

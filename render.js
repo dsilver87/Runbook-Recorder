@@ -366,3 +366,49 @@ export function finishImage(src, { maxWidth = 0, border = false, shadow = false 
   }
   return c;
 }
+
+// For sharing an editable copy: burns the black boxes, blur and crop into the picture so they cannot be undone by whoever opens it.
+// Marks (annotations, the click marker) stay editable: their positions are re-mapped onto the cropped picture.
+export async function flattenStep(step, blob) {
+  const redactions = step.redactions || [], crop = step.crop;
+  if (!blob || (!redactions.length && !crop)) return null;
+  const bmp = await createImageBitmap(blob);
+  const W = bmp.width, H = bmp.height;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.drawImage(bmp, 0, 0);
+  bmp.close();
+  for (const q of redactions) {
+    const x = Math.round(q.x * W), y = Math.round(q.y * H), w = Math.max(1, Math.round(q.w * W)), h = Math.max(1, Math.round(q.h * H));
+    if (q.mode === 'blur') pixelate(g, x, y, w, h, W); else { g.fillStyle = '#000'; g.fillRect(x, y, w, h); }
+  }
+  let out = c;
+  const patch = { redactions: [] };
+  if (crop && crop.w > 0 && crop.h > 0) {
+    const cx = Math.round(crop.x * W), cy = Math.round(crop.y * H), cw = Math.max(1, Math.round(crop.w * W)), ch = Math.max(1, Math.round(crop.h * H));
+    out = document.createElement('canvas');
+    out.width = cw; out.height = ch;
+    out.getContext('2d').drawImage(c, cx, cy, cw, ch, 0, 0, cw, ch);
+    const fx = cx / W, fy = cy / H, fw = cw / W, fh = ch / H; // the kept area as fractions of the original
+    const mx = (v) => (v - fx) / fw, my = (v) => (v - fy) / fh;
+    patch.crop = null;
+    patch.annotations = (step.annotations || []).map((a) => {
+      const n = { ...a };
+      for (const k of ['x', 'ix']) if (typeof n[k] === 'number') n[k] = mx(n[k]);
+      for (const k of ['y', 'iy']) if (typeof n[k] === 'number') n[k] = my(n[k]);
+      if (typeof n.x2 === 'number') n.x2 = mx(a.x2);
+      if (typeof n.y2 === 'number') n.y2 = my(a.y2);
+      if (typeof n.w === 'number') n.w = a.w / fw;
+      if (typeof n.h === 'number') n.h = a.h / fh;
+      if (Array.isArray(n.pts)) n.pts = n.pts.map((p) => [mx(p[0]), my(p[1])]);
+      return n;
+    });
+    const vw = step.vw || W, vh = step.vh || H;
+    if (step.point) patch.point = { x: step.point.x - fx * vw, y: step.point.y - fy * vh };
+    if (step.rect) patch.rect = { x: step.rect.x - fx * vw, y: step.rect.y - fy * vh, w: step.rect.w, h: step.rect.h };
+    patch.vw = fw * vw; patch.vh = fh * vh;
+  }
+  patch.image = await new Promise((res) => out.toBlob(res, 'image/png'));
+  return patch;
+}

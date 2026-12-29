@@ -1,6 +1,6 @@
 import { BUILD_DATE } from './buildinfo.js';
 import * as db from './db.js';
-import { loadBitmap, renderStep, annBounds, placeZoom, zoomInset, finishImage } from './render.js';
+import { loadBitmap, renderStep, annBounds, placeZoom, zoomInset, finishImage, flattenStep } from './render.js';
 import { makeZip, readZip } from './zip.js';
 import { clickCrop } from './zoom.js';
 import { snapBox, defaultBox } from './snap.js';
@@ -407,6 +407,8 @@ function updateAnnBtns() {
   const ok = !!(activeUi && activeUi.alive && activeUi.alive());
   $('#annCopy').disabled = !(ok && activeUi.hasSel());
   $('#annPaste').disabled = !(ok && annClip);
+  $('#annCopy').hidden = $('#annCopy').disabled; // only shown when there is something to copy or paste
+  $('#annPaste').hidden = $('#annPaste').disabled;
 }
 $('#annCopy').addEventListener('click', () => { if (activeUi && activeUi.copySelected()) updateAnnBtns(); });
 $('#annPaste').addEventListener('click', () => { if (activeUi && activeUi.alive() && annClip) activeUi.pasteClip(); updateAnnBtns(); });
@@ -463,7 +465,23 @@ function distSeg(px, py, x1, y1, x2, y2) {
   return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
 }
 
+// A labelled On/Off switch for the step panel. Returns { row, sync } where sync() re-reads the value.
+function onOffRow(label, title, get, set) {
+  const bOn = h('button', { type: 'button', 'data-v': '1' }, 'On'), bOff = h('button', { type: 'button', 'data-v': '0' }, 'Off');
+  const seg = h('div', { class: 'segmented onoff', role: 'group', 'aria-label': label }, bOn, bOff);
+  const sync = () => { const v = !!get(); bOn.classList.toggle('on', v); bOff.classList.toggle('on', !v); bOn.setAttribute('aria-pressed', String(v)); bOff.setAttribute('aria-pressed', String(!v)); };
+  seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; set(b.dataset.v === '1'); sync(); });
+  sync();
+  return { row: h('div', { class: 'swrow', title }, h('span', {}, label), seg), sync };
+}
 function buildCard(step) {
+  try { return buildCardInner(step); } catch (err) {
+    console.error('Could not draw step', step && step.id, err);
+    const del = h('button', { type: 'button', class: 'danger', onclick: () => removeStep(step) }, 'Delete this step');
+    return h('div', { class: 'card broken', 'data-id': String(step.id) }, h('p', {}, `${stepLabel(step)} could not be shown because its details are damaged.`), del);
+  }
+}
+function buildCardInner(step) {
   const i = steps.indexOf(step);
   const card = h('section', { class: `card compact${selected.has(step.id) ? ' picked' : ''}`, 'data-id': step.id });
 
@@ -618,7 +636,7 @@ function buildCard(step) {
   };
   fillDecSel();
   decSel.addEventListener('focus', fillDecSel);
-  const extraRow = h('div', { class: 'extra-row' }, h('span', { class: 'dec-lab' }, 'Estimated time'), minIn, h('span', {}, 'minutes'), h('span', { class: 'dec-lab' }, 'Branch (optional)'), decTxt, decSel);
+  const extraRow = h('div', { class: 'extra-row' }, h('span', { class: 'dec-lab' }, 'Estimated time'), minIn, h('span', {}, 'minutes'), h('span', { class: 'dec-lab' }, 'Decision (optional): if this is true…'), decTxt, h('span', { class: 'dec-lab' }, '…then'), decSel);
   const secIn = h('input', { type: 'text', class: 'secin', placeholder: 'Section heading, e.g. Create the account', value: step.section || '',
     oninput: () => { step.section = secIn.value; saveSoon(step); updateMd(); } });
   const secRow = h('div', { class: 'secrow' }, h('span', { class: 'seclabel' }, 'Section'), secIn,
@@ -654,20 +672,16 @@ function buildCard(step) {
   }
 
   const urlInput = h('input', { type: 'text', value: step.url || '', placeholder: 'URL', oninput: () => { step.url = urlInput.value; saveSoon(step); updateMd(); } });
-  const urlRow = h('div', { class: 'urlrow' },
-    h('label', {},
-      h('input', { type: 'checkbox', checked: step.includeUrl, oninput: (e) => { step.includeUrl = e.target.checked; saveSoon(step); updateMd(); } }),
-      ' Show the page address under the screenshot'),
-    urlInput);
-  const hideRow = h('div', { class: 'urlrow' },
-    h('label', { class: 'hidechk', title: 'Keep this step in the editor but leave it out of every export. The other steps are renumbered.' },
-      h('input', { type: 'checkbox', checked: !!step.hidden, oninput: (e) => { step.hidden = e.target.checked; card.classList.toggle('is-hidden', step.hidden); saveSoon(step); renumber(); commit(step.hidden ? 'Hide step' : 'Show step'); } }),
-      ' Skip this step in exports'));
+  const urlSw = onOffRow('Show the page address under the screenshot', '', () => step.includeUrl, (v) => { step.includeUrl = v; saveSoon(step); updateMd(); refreshChips(); });
+  const urlRow = h('div', { class: 'urlrow' }, urlSw.row, urlInput);
+  const hideSw = onOffRow('Skip this step in exports', 'Keep this step in the editor but leave it out of every export. The other steps are renumbered.', () => !!step.hidden, (v) => { step.hidden = v; card.classList.toggle('is-hidden', v); saveSoon(step); renumber(); commit(v ? 'Hide step' : 'Show step'); updateMd(); refreshChips(); });
+  const hideRow = h('div', { class: 'urlrow' }, hideSw.row);
   // callout, time, decision, page address and visibility live in the step inspector (right panel); on narrow windows they stay here
   const nodes = [h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Note box (callout)'), coRow),
-    h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Time and branching'), extraRow),
+    h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Time and decisions'), extraRow),
     h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Page address'), urlRow),
     h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Visibility'), hideRow)];
+  if (card.__markGrp) nodes.unshift(card.__markGrp);
   const home = h('div', { class: 'insp-home' }, ...nodes);
   const refreshChips = () => {
     const bits = [];
@@ -708,6 +722,7 @@ function inspectCard(card) {
   $('#inspTitle').textContent = st && st.title ? String(st.title).slice(0, 60) : '';
   $('#inspEmpty').hidden = true;
   body.replaceChildren(...card.__insp.nodes);
+  body.querySelectorAll('textarea').forEach(autosize); // the panel is narrower than the card, so wrapped text needs more rows
 }
 function inspClear() {
   const body = $('#inspBody');
@@ -769,6 +784,9 @@ function ensureActiveCard(wantId) {
   if (pick) { activateCard(pick); activeUi = pick.__ann.api; updateAnnBtns(); }
 }
 
+const farObserver = new IntersectionObserver((entries) => {
+  for (const e of entries) { const lz = e.target.__lazy; if (!lz) continue; if (e.isIntersecting) lz.near(); else lz.far(); }
+}, { rootMargin: '2500px 0px' });
 function buildImageUi(card, step) {
   const holder = h('div', { class: 'canvasholder' });
   const dataLayer = h('div', { class: 'layer' });
@@ -796,14 +814,16 @@ function buildImageUi(card, step) {
   let syncMark = () => {};
   // ----- canvas -----
   const redraw = async () => {
+    if (ui.unloaded) return; // far off screen: it is drawn again when it comes near
     const t = ++ui.token;
     const bmp = await getPreview(step);
-    if (t !== ui.token) return;
+    if (t !== ui.token || ui.unloaded) return;
     ui.dims = { W: bmp.width, H: bmp.height };
     const badge = session && session.numBadges ? visNo(step) : 0;
     const c = renderStep(step, bmp, { marker: step.showMarker !== false, badge });
     c.className = 'shot';
     holder.replaceChildren(c);
+    holder.style.aspectRatio = '';
     positionSel();
   };
   const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
@@ -891,6 +911,7 @@ function buildImageUi(card, step) {
     fillCb.checked = a && a.type === 'text' ? a.fill !== false : ui.fill;
     if (fillLab) fillLab.hidden = !(a ? a.type === 'text' : ui.tool === 'text');
     delBtn.disabled = !a;
+    delBtn.hidden = !a;
     updateAnnBtns();
   };
 
@@ -1303,11 +1324,13 @@ function buildImageUi(card, step) {
   );
   // The draw controls live in one bar at the top of the page: they move to whichever step is active (see activateCard).
   const home = h('div', { class: 'annhome', hidden: true }, bar1, bar2);
-  const markCb = h('input', { type: 'checkbox', checked: step.showMarker !== false, oninput: (e) => { step.showMarker = e.target.checked; persist(); } });
-  const foot = h('div', { class: 'imgfoot' }, h('label', { class: 'fld-inline', title: 'Draw a box around the control that was clicked. Use the Mark click tool to move or redraw it.' }, markCb, ' Mark where I clicked'));
+  const markSw = onOffRow('Mark where I clicked', 'Draw a box around the control that was clicked. Use the Mark click tool to move or redraw it.', () => step.showMarker !== false, (v) => { step.showMarker = v; persist(); });
+  const foot = h('div', { class: 'imgfoot', hidden: true });  // tracks whether the step has a click mark; the switch itself lives in the step panel
+  card.__markGrp = h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Click marker'), markSw.row);
   syncMark = () => {
     foot.hidden = !(step.point || step.rect);
-    markCb.checked = step.showMarker !== false;
+    card.__markGrp.hidden = foot.hidden;
+    markSw.sync();
     cropClickBtn.hidden = !(step.point && step.vw && step.vh);
     schedule();
   };
@@ -1328,12 +1351,28 @@ function buildImageUi(card, step) {
   drawData();
   syncProps();
   updateHistBtns();
-  redraw();
+  // Long guides: a screenshot is drawn only when it is near the screen, and let go again when it is far away,
+  // so memory stays flat however many steps there are. The empty space keeps the card the same height meanwhile.
+  ui.unloaded = true;
+  if (step.vw > 0 && step.vh > 0) holder.style.aspectRatio = `${step.vw} / ${step.vh}`;
+  card.__lazy = {
+    near() { if (!ui.unloaded) return; ui.unloaded = false; schedule(); },
+    far() {
+      if (ui.unloaded) return;
+      ui.unloaded = true; ui.token++;
+      if (ui.dims && ui.dims.W > 1) holder.style.aspectRatio = `${ui.dims.W} / ${ui.dims.H}`;
+      holder.replaceChildren();
+      const p = previews.get(step.id);
+      if (p) { try { p.close(); } catch (e) { /* already closed */ } previews.delete(step.id); }
+    },
+  };
+  farObserver.observe(card);
   setTool('select'); // annotations are always clickable; pick another tool to draw
 }
 
 function renderAll() {
   const root = $('#steps');
+  root.querySelectorAll('.card').forEach((c) => farObserver.unobserve(c));
   const keepId = activeCard && activeCard.dataset.id;
   const keepInsp = inspCard && inspCard.dataset.id;
   activeCard = null;
@@ -1343,18 +1382,19 @@ function renderAll() {
     ensureActiveCard();
     document.body.classList.add('no-guide');
     const imp = h('button', { type: 'button', onclick: () => $('#recImport').click() }, 'Import a recording');
-    const demo = h('button', { type: 'button', id: 'demoBtn', title: 'Opens a small sample guide so you can try the editor and exports', onclick: async () => {
+    const demo = h('button', { type: 'button', id: 'demoBtn', class: 'primary', title: 'Opens a small sample guide so you can try the editor and exports', onclick: async () => {
       try { const r = await fetch(chrome.runtime.getURL('demo/northwind-mfa.runbook')); const b = await r.blob(); openImportPreview(new File([b], 'northwind-mfa.runbook')); } catch (e) { setStatus('Could not open the sample guide.'); }
     } }, 'Try a sample guide');
     root.append(h('div', { class: 'empty hero' },
       h('img', { class: 'herologo', src: 'icons/icon128.png', alt: '' }),
       h('h2', {}, 'Record your first guide'),
-      h('p', { class: 'hint pin' }, 'Tip: pin the extension so it is always one click away. Click the puzzle-piece icon in your browser toolbar, then the pin next to Runbook Recorder.'),
+      h('p', { class: 'hint pin' }, 'Tip: Pin the extension so it is always one click away. Click the puzzle-piece icon in your browser toolbar, then the pin next to Runbook Recorder.'),
       h('ol', {},
         h('li', {}, 'Open the page where the process starts, click the Runbook Recorder icon and press Start recording.'),
         h('li', {}, 'Click through the process. Each click becomes a step with a screenshot.'),
         h('li', {}, 'Press Stop & edit to tidy it up, then export or share it.')),
-      h('div', { class: 'row2' }, imp, demo)));
+      h('p', { class: 'hint' }, 'New here? Try the sample guide first to see the editor and exports.'),
+      h('div', { class: 'row2' }, demo, imp)));
     if (window.RRTheme) import('./lib/logo.js').then((m) => m.paintImages(window.RRTheme.stored())).catch(() => {});
     updateMd();
     return;
@@ -1372,7 +1412,7 @@ function renderAll() {
     h('button', { title: 'Record more steps onto the end of this guide', onclick: () => recordAfter(steps[steps.length - 1] || null) }, 'Record more steps'),
     h('button', { title: 'Add screenshots from files: one new step per image, in file-name order. You can also drop image files onto the page.', onclick: pickImages }, 'Add images\u2026'),
     h('button', { title: RRKeys.t('Add a screenshot you have copied (Ctrl/Cmd+V) as a new step at the end'), onclick: () => armClipboard('insert', steps[steps.length - 1] || null, false, true) }, 'Add from clipboard\u2026'),
-    h('p', { class: 'hint' }, RRKeys.t('Tip: paste (Ctrl/Cmd+V) or drop screenshots to add them as steps. Drop one onto a screenshot to replace it.'))));
+    h('p', { class: 'hint' }, RRKeys.t('Tip: Paste (Ctrl/Cmd+V) or drop screenshots to add them as steps. Drop one onto a screenshot to replace it.'))));
   updateMd();
 }
 
@@ -1490,7 +1530,7 @@ async function removeStep(step) {
   if (card && !hadSection && steps.length) {
     // Quick path: take just this card out and renumber, instead of rebuilding every card.
     const wasActive = card === activeCard;
-    card.remove();
+    farObserver.unobserve(card); card.remove();
     if (wasActive) activeCard = null;
     renumber();
     ensureActiveCard();
@@ -2047,7 +2087,7 @@ async function syncFromDb() {
       if (ids.has(s.id)) continue;
       steps.splice(steps.indexOf(s), 1);
       const c = stepsRoot().querySelector(`.card[data-id="${s.id}"]`);
-      if (c) c.remove();
+      if (c) { farObserver.unobserve(c); c.remove(); }
       const bmp = previews.get(s.id);
       if (bmp) bmp.close();
       previews.delete(s.id);
@@ -3964,7 +4004,18 @@ $('#numBadges').addEventListener('change', async (e) => {
 $('#autoSave').addEventListener('change', (e) => { autoSaveOn = e.target.checked; db.setMeta('autosave', autoSaveOn); });
 $('#toggleMd').addEventListener('click', () => { $('#mdPane').hidden = !$('#mdPane').hidden; updateMd(); syncMenuChecks(); });
 $('#saveBtn').addEventListener('click', () => saveToFolder());
-$('#recFileBtn').addEventListener('click', async () => {
+$('#recFileBtn').addEventListener('click', () => {
+  if (!session) return;
+  const risky = steps.some((x) => (x.redactions && x.redactions.length) || x.crop);
+  $('#rbFlat').checked = risky;
+  $('#rbFlat').disabled = !risky;
+  $('#rbFlatHint').textContent = risky ? 'Recommended when you share the file. Your own guide is not changed.' : 'This guide has no black boxes, blur or crops.';
+  $('#rbDlg').showModal();
+});
+$('#rbCancel').addEventListener('click', () => $('#rbDlg').close());
+$('#rbGo').addEventListener('click', async () => {
+  const flatten = $('#rbFlat').checked && !$('#rbFlat').disabled;
+  $('#rbDlg').close();
   if (!session) return;
   try {
     // Ask where to save first, while the click still counts, then build the file. Browsers without the picker download it.
@@ -3974,7 +4025,7 @@ $('#recFileBtn').addEventListener('click', async () => {
         handle = await window.showSaveFilePicker({ id: 'runbook-file', suggestedName: `${slug(session.name) || 'guide'}.runbook`, types: [{ description: 'Runbook Recorder recording', accept: { 'application/zip': ['.runbook'] } }] });
       } catch (e) { if (e.name === 'AbortError') return; handle = null; }
     }
-    await exportBackup(session.id, handle);
+    await exportBackup(session.id, handle, flatten);
     setStatus(handle ? `Saved ${handle.name}. To open it, use Import in the sidebar or drop the file into the window.` : 'Saved the recording file. To open it, use Import in the sidebar or drop the file into the window.');
   } catch (e) { setStatus(`Could not save the recording file: ${e.message}`); }
 });
@@ -4011,14 +4062,15 @@ async function removeCustomColor(c) {
 const META_KEYS = ['tpl', 'exp', 'colors', 'ann', 'dict', 'vid', 'cop', 'snow', 'clickCrop', 'navSteps', 'accents', 'gthemes', 'gtpl', 'folders', 'libViews'];
 
 // With a session id, writes just that recording (no settings) as a file someone else can restore.
-async function exportBackup(onlyId, handle) {
+async function exportBackup(onlyId, handle, flatten = false) {
   await Promise.all([...dirty.values()].map(save));
   const list = (await db.listSessions()).filter((s) => onlyId == null || s.id === onlyId);
   const files = [];
   const out = { app: 'runbook-recorder', version: 1, created: Date.now(), sessions: [], meta: {} };
   for (const sess of list) {
     const rows = [];
-    for (const st of await db.listSteps(sess.id)) {
+    for (let st of await db.listSteps(sess.id)) {
+      if (flatten && st.image) { const fl = await flattenStep(st, st.image); if (fl) st = { ...st, ...fl }; }
       const rec = { ...st };
       delete rec.image;
       delete rec.audio;
@@ -4054,6 +4106,39 @@ async function exportBackup(onlyId, handle) {
   return list.length;
 }
 
+
+// ---------- imported steps are checked before they are stored ----------
+// A .runbook can come from anyone. Numbers are made finite, lists and text are capped, and unknown mark types are dropped,
+// so a damaged or hand-edited file can't stop a guide from opening.
+const ANN_TYPES = new Set(['rect', 'frect', 'ellipse', 'line', 'arrow', 'text', 'badge', 'marker', 'highlight', 'zoom', 'spotlight']);
+const fin = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+const str = (v, n) => String(v == null ? '' : v).slice(0, n);
+function cleanAnn(a) {
+  if (!a || typeof a !== 'object' || !ANN_TYPES.has(a.type)) return null;
+  const o = { id: str(a.id, 40) || newId(), type: a.type, color: /^#[0-9a-f]{6}$/i.test(a.color || '') ? a.color : '#ff3d00', size: Math.min(3, Math.max(1, Math.round(fin(a.size, 2)))) };
+  for (const k of ['x', 'y', 'w', 'h', 'x2', 'y2', 'ix', 'iy', 'k']) if (k in a) o[k] = fin(a[k]);
+  if (a.type === 'text' || a.type === 'badge') o.text = str(a.text, 500);
+  if ('fill' in a) o.fill = a.fill !== false;
+  if (a.type === 'marker') o.pts = (Array.isArray(a.pts) ? a.pts : []).slice(0, 5000).map((p) => [fin(p && p[0]), fin(p && p[1])]);
+  return o;
+}
+const box = (b, mode) => (b && typeof b === 'object' ? { x: fin(b.x), y: fin(b.y), w: fin(b.w), h: fin(b.h), ...(mode ? { mode: b.mode === 'blur' ? 'blur' : 'black' } : {}) } : null);
+function cleanImported(st) {
+  const o = { ...st };
+  delete o.__proto__;
+  o.order = fin(st.order, Date.now());
+  o.text = str(st.text, 20000); o.title = str(st.title, 300); o.kind = str(st.kind || 'click', 20); o.url = str(st.url, 2000);
+  o.vw = fin(st.vw); o.vh = fin(st.vh);
+  o.point = st.point && typeof st.point === 'object' ? { x: fin(st.point.x), y: fin(st.point.y) } : null;
+  o.rect = box(st.rect);
+  o.redactions = (Array.isArray(st.redactions) ? st.redactions : []).slice(0, 500).map((r) => box(r, true)).filter(Boolean);
+  o.crop = box(st.crop);
+  o.annotations = (Array.isArray(st.annotations) ? st.annotations : []).slice(0, 1000).map(cleanAnn).filter(Boolean);
+  for (const k of ['calloutText', 'narration']) if (k in st) o[k] = str(st[k], 20000);
+  if ('section' in st && st.section != null) o.section = str(st.section, 300);
+  return o;
+}
+
 async function parseBackup(file) {
   const entries = readZip(new Uint8Array(await file.arrayBuffer()));
   const raw = entries.get('backup.json');
@@ -4069,11 +4154,11 @@ async function importBackup(file, parsed) {
   let added = 0, skipped = 0, firstId = null;
   for (const { session: sess, steps: rows } of data.sessions) {
     if (have.some((x) => x.name === sess.name && x.created === sess.created)) { skipped++; continue; }
-    const rec = { ...sess };
+    const rec = { ...sess, name: str(sess.name, 300) || 'Imported guide', created: fin(sess.created, Date.now()) };
     delete rec.id;
     const newId = await db.addSessionRecord(rec);
     for (const row of rows) {
-      const st = { ...row, sessionId: newId };
+      const st = { ...cleanImported(row), sessionId: newId };
       delete st.id;
       const bytes = row.imageFile ? entries.get(row.imageFile) : null;
       st.image = bytes ? new Blob([bytes], { type: row.imageType || 'image/png' }) : null;
@@ -4960,6 +5045,8 @@ const setSide = (collapsed, keep) => {
   setSide(saved === null ? window.innerWidth < 1300 : saved === '1', true);
 }
 $('#sideToggle').addEventListener('click', () => setSide(!sideEl.classList.contains('collapsed')));
+// a window made narrow after opening folds the sidebar away too, unless you have chosen how you want it
+window.addEventListener('resize', () => { let saved = null; try { saved = localStorage.getItem('rrSide'); } catch (e) { /* storage unavailable */ } if (saved === null && window.innerWidth < 900 && !sideEl.classList.contains('collapsed')) setSide(true, true); });
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
     e.preventDefault();
@@ -5026,9 +5113,11 @@ function markOutline() {
   }
 }
 const cardOf = (s) => [...stepsRoot().querySelectorAll('.card')].find((c) => c.dataset.id === String(s.id));
+let navUntil = 0;
 function goStep(s) {
   const card = cardOf(s);
   if (!card) return;
+  navUntil = Date.now() + 1200; // scroll tracking waits while the page scrolls to this step
   card.scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (card.__ann) activateCard(card);
   inspectCard(card);
@@ -5065,15 +5154,25 @@ $('#outline').addEventListener('click', (e) => {
   let raf = 0;
   const sync = () => {
     raf = 0;
+    if (Date.now() < navUntil) return; // a click on the outline is scrolling the page: the step you picked stays current until it lands
     const cards = [...stepsRoot().querySelectorAll('.card')];
     if (!cards.length) return;
-    const line = $('#annHost').getBoundingClientRect().bottom + 16;
-    let cur = cards[0];
-    for (const c of cards) { if (c.getBoundingClientRect().top <= line) cur = c; else break; }
+    // the current step is the one with the most of itself showing below the toolbar
+    const top = $('#annHost').getBoundingClientRect().bottom, bottom = window.innerHeight;
+    const shown = (c) => { const r = c.getBoundingClientRect(); return Math.max(0, Math.min(r.bottom, bottom) - Math.max(r.top, top)); };
+    let cur = null, best = -1;
+    for (const c of cards) { const v = shown(c); if (v > best) { best = v; cur = c; } if (c.getBoundingClientRect().top > bottom) break; }
+    // a step that is mostly showing stays current until another clearly shows more (no flicker between two half-visible steps)
+    const have = inspCard && inspCard.isConnected ? inspCard : null;
+    if (have && cur !== have && shown(have) >= Math.min(120, best) && shown(have) >= best - 80) cur = have;
     // while you are working in a card or the inspector, that step stays current; scrolling only takes over otherwise
-    { const a = document.activeElement; if (!$('#insp').contains(a) && !(a && a.closest && a.closest('#steps .card'))) { if (viewId !== cur.dataset.id) { viewId = cur.dataset.id; markOutline(); } inspectCard(cur); } }
+    const a = document.activeElement;
+    if ($('#insp').contains(a) || (a && a.closest && a.closest('#steps .card'))) return;
+    if (viewId !== cur.dataset.id) { viewId = cur.dataset.id; markOutline(); }
+    inspectCard(cur);
+    if (sharedTool === 'select' && cur.__ann) activateCard(cur); // the toolbar follows too, unless a draw tool is armed
   };
-  window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
+  window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(sync); if (navUntil > Date.now()) navUntil = Math.max(navUntil, Date.now() + 250); }, { passive: true }); // keeps waiting while the smooth scroll is still moving
 }
 
 // Reordering from the outline. A section heading belongs to the first step under it, so a heading
@@ -5235,7 +5334,7 @@ const folderApi = typeof window.showDirectoryPicker === 'function';
   await loadSession(first ? first.id : null);
   if (auto && session) offerTemplate();
   if (auto && session && autoSaveOn && folderApi) {
-    if (!dirHandle) setStatus('Tip: choose a save folder in Settings (the cog) to turn on auto-save when you stop recording.');
+    if (!dirHandle) setStatus('Tip: Choose a save folder in Settings (the cog) to turn on auto-save when you stop recording.');
     else if ((await dirHandle.queryPermission({ mode: 'readwrite' })) === 'granted') await saveToFolder();
     else setStatus('Auto-save skipped: click "Save to folder" once to re-allow access to the folder.');
   }
@@ -5315,3 +5414,20 @@ function openTour() {
   name(document);
   new MutationObserver((muts) => { for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches && n.matches('select[title],input[title],textarea[title]') && !n.hasAttribute('aria-label') && !n.labels.length) n.setAttribute('aria-label', n.title); name(n); } }).observe(document.body, { childList: true, subtree: true });
 }
+
+// Anything unexpected is shown as a message instead of failing silently. Work is saved as you go, so nothing is lost.
+{
+  let lastOops = 0;
+  const oops = (e) => {
+    console.error(e);
+    if (/ResizeObserver|AbortError|The user aborted/i.test(String((e && e.message) || e))) return;
+    if (Date.now() - lastOops < 10000) return;
+    lastOops = Date.now();
+    try { setStatus('Something went wrong. Your work is saved as you go. If this keeps happening, reload this page.'); } catch (x) { /* ignore */ }
+  };
+  window.addEventListener('unhandledrejection', (ev) => oops(ev.reason));
+  window.addEventListener('error', (ev) => oops(ev.error || ev.message));
+}
+
+// Plain On/Off switches get a neutral Off (see .onoff in editor.css)
+document.querySelectorAll('.segmented').forEach((g) => { const t = [...g.querySelectorAll('button')].map((b) => b.textContent.trim()); if (t.length === 2 && t[0] === 'On' && t[1] === 'Off') g.classList.add('onoff'); });

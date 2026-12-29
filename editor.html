@@ -187,6 +187,12 @@
     <p id="delBody">"<b id="delName"></b>" and all its steps will be deleted. This can't be undone.</p>
     <div class="dlgbtns"><button type="button" id="delCancel">Cancel</button><button type="button" id="delGo" class="danger">Delete for good</button></div>
   </dialog>
+  <dialog id="rbDlg">
+    <h3>Save an editable copy</h3>
+    <p>This file holds the full original screenshots. Whoever opens it can remove black boxes and blur, and can see anything you cropped out.</p>
+    <label class="chk" id="rbFlatRow"><input type="checkbox" id="rbFlat"> <span><b>Burn in black boxes, blur and crops</b><br><small id="rbFlatHint">Recommended when you share the file. Your own guide is not changed.</small></span></label>
+    <div class="dlgbtns"><button type="button" id="rbCancel">Cancel</button><button type="button" id="rbGo" class="primary">Save…</button></div>
+  </dialog>
   <dialog id="gtDlg" class="gtdlg">
     <div class="gt-left">
     <h3>Document styles</h3>
@@ -511,7 +517,7 @@
           <input type="file" id="backupFile" accept=".zip,.runbook" hidden>
         </div>
         <p id="backupMsg" class="hint" aria-live="polite"></p>
-        <p class="hint">A backup holds every recording (steps, screenshots, edits) plus your templates and export options. Importing adds recordings next to your existing ones and skips any already here. Recordings live only in this browser profile.</p>
+        <p class="hint">A backup holds every recording (steps, screenshots, edits) plus your templates and export options. Importing adds recordings next to your existing ones and skips any already here. Recordings live only in this browser profile. A backup keeps the original, unredacted screenshots, so keep it private.</p>
       </section>
         </div>
         <div class="set-pane" data-pane="recording" hidden role="tabpanel">

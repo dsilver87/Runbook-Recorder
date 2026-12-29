@@ -48,3 +48,8 @@ kbd { display: inline-block; min-width: 82px; margin-right: 6px; padding: 0 5px;
 .segmented button { height: 30px; min-width: 0; }
 #idle #narrState { min-height: 2.7em; } #idle #scopeNote { min-height: 4.1em; }
 button[hidden] { display: none; }
+.warnmsg { color: #b45309; background: #fff7e6; border: 1px solid #f5d28a; border-radius: 6px; padding: 6px 8px; }
+:root[data-theme=dark] .warnmsg { color: #f5c26b; background: #3a2e12; border-color: #6b5420; }
+
+/* A switch that is Off should not look switched on: only On gets the accent colour */
+.segmented.onoff button.on[data-v="0"], #appDlg .segmented.onoff button.on[data-v="0"], #expDlg .segmented.onoff button.on[data-v="0"] { background: var(--border2); color: var(--text); border-color: transparent; }

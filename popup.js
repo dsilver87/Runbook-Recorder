@@ -56,7 +56,28 @@ const scopeNote = () => {
 };
 chrome.storage.local.get('scope').then(({ scope }) => { $('#scope').value = scope === 'all' ? 'all' : 'tab'; scopeNote(); });
 $('#scope').onchange = () => { chrome.storage.local.set({ scope: $('#scope').value }); scopeNote(); };
-$('#start').onclick = async () => { await ask({ type: 'start', name: $('#name').value, scope: $('#scope').value }); window.close(); };
+// Pages where a browser does not let extensions run: nothing would be recorded there, so say so before starting.
+async function startProblem() {
+  if ($('#scope').value === 'all') return '';
+  const [t] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  const url = (t && t.url) || '';
+  if (!url || url.startsWith(chrome.runtime.getURL(''))) return ''; // our own pages: the first page you click in becomes the tab
+  const web = /^https?:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore|microsoftedge\.microsoft\.com\/addons|addons\.mozilla\.org)\b/i.test(url);
+  if (web || !/^(https?|file):/i.test(url)) return 'This page is one the browser does not let extensions record (for example a new tab, a settings page or a web store page). Open the page where your process starts, then press Start recording.';
+  if (/^file:/i.test(url) && chrome.extension && chrome.extension.isAllowedFileSchemeAccess) {
+    const ok = await new Promise((res) => chrome.extension.isAllowedFileSchemeAccess(res));
+    if (!ok) return 'To record a page opened from a file, turn on "Allow access to file URLs" for this extension in the browser\'s extension settings.';
+  }
+  return '';
+}
+let startWarned = '';
+$('#start').onclick = async () => {
+  const problem = await startProblem();
+  if (problem && problem !== startWarned) { startWarned = problem; $('#startMsg').textContent = problem; $('#startMsg').hidden = false; $('#start').lastChild.textContent = ' Start anyway'; return; }
+  await ask({ type: 'start', name: $('#name').value, scope: $('#scope').value });
+  window.close();
+};
+$('#scope').addEventListener('change', () => { startWarned = ''; $('#startMsg').hidden = true; $('#start').lastChild.textContent = ' Start recording'; });
 $('#stop').onclick = async () => { await ask({ type: 'stop' }); window.close(); };
 $('#pause').onclick = async () => {
   const st = await ask({ type: 'status' });
@@ -95,3 +116,5 @@ $('#shortcuts').onclick = () => {
   chrome.tabs.create({ url: `${scheme}://extensions/shortcuts` });
   window.close();
 };
+
+document.querySelectorAll('.segmented').forEach((g) => { const t = [...g.querySelectorAll('button')].map((b) => b.textContent.trim()); if (t.length === 2 && t[0] === 'On' && t[1] === 'Off') g.classList.add('onoff'); });

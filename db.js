@@ -115,6 +115,16 @@ export async function listSteps(sessionId) {
   return all.sort((a, b) => a.order - b.order);
 }
 
+// The step recorded most recently in a session (highest id), without loading the others.
+export async function lastStep(sessionId) {
+  const { s } = await store('steps');
+  return new Promise((res, rej) => {
+    const r = s.index('session').openCursor(IDBKeyRange.only(sessionId), 'prev');
+    r.onsuccess = () => res(r.result ? r.result.value : null);
+    r.onerror = () => rej(r.error);
+  });
+}
+
 export async function countSteps(sessionId) {
   const { s } = await store('steps');
   return req(s.index('session').count(IDBKeyRange.only(sessionId)));

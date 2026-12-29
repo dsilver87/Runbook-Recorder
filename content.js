@@ -73,7 +73,9 @@
     } else {
       const img = t.querySelector('img[alt]');
       const al = t.querySelector('[aria-label]');
-      label = label || clean(t.innerText || t.textContent) || clean(t.getAttribute('title')) ||
+      // a big container is not a label: skip reading its text (cheaper, and avoids pulling in a whole page of words)
+      const own = (t.textContent || '').length > 2000 ? '' : clean(t.innerText || t.textContent);
+      label = label || own || clean(t.getAttribute('title')) ||
         clean(img && img.getAttribute('alt')) || clean(al && al.getAttribute('aria-label'));
     }
     label = clip(label);
@@ -186,8 +188,11 @@
   window.addEventListener('message', (ev) => {
     const d = ev.data;
     if (!recording || !d || d[KEY] !== true || !d.step || ev.source === window) return;
-    const s = d.step;
-    if (!s.point || !s.rect || typeof s.text !== 'string') return;
+    if (!d.step.point || !d.step.rect || typeof d.step.text !== 'string') return;
+    // keep only the expected fields, as plain numbers and capped text (a frame is page content and can send anything)
+    const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+    const s = { text: d.step.text.slice(0, 400), kind: String(d.step.kind || 'click').slice(0, 20), same: !!d.step.same,
+      point: { x: n(d.step.point.x), y: n(d.step.point.y) }, rect: { x: n(d.step.rect.x), y: n(d.step.rect.y), w: n(d.step.rect.w), h: n(d.step.rect.h) } };
     let ox = 0, oy = 0;
     for (const f of document.querySelectorAll('iframe,frame')) {
       if (f.contentWindow === ev.source) {

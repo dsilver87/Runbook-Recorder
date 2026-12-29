@@ -17,6 +17,8 @@ export function crc32(buf) {
 
 // files: [{ name: 'dir/file.ext', data: Uint8Array }]
 export function makeZip(files) {
+  // The format used here stores sizes in 32 bits, so one file can't hold more than about 4 GB or 65,000 items.
+  if (files.length > 65000 || files.reduce((a, f) => a + f.data.length + f.name.length + 80, 0) > 4000000000) throw new Error('That is too much for one file. Try fewer guides, or a smaller image size.');
   const enc = new TextEncoder();
   const parts = [];
   const central = [];
