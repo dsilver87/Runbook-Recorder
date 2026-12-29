@@ -4234,10 +4234,32 @@ async function importBackup(file, parsed) {
   const { entries, data } = parsed || (await parseBackup(file));
   const have = await db.listSessions();
   let added = 0, skipped = 0, firstId = null;
+  for (const k of META_KEYS) if (data.meta && data.meta[k] !== undefined && (await db.getMeta(k)) === undefined) await db.setMeta(k, data.meta[k]);
+  // styles that came with the file: add the ones missing here. Same id and same content = same style. Same id but
+  // different content (edited on one side) comes in as a renamed copy, so nothing is overwritten and the guide keeps its look.
+  const themeMap = new Map();
+  {
+    const inc = [...(Array.isArray(data.themes) ? data.themes : []), ...((data.meta && data.meta.gthemes && data.meta.gthemes.list) || [])];
+    await loadThemes(); await loadTpls();
+    const used = new Set(data.sessions.filter(({ session: x }) => !have.some((y) => y.name === x.name && y.created === x.created)).map(({ session: x }) => x.themeId));
+    const sig = (t) => JSON.stringify({ ...cleanTheme(t), id: '', name: '', builtin: false });
+    let any = false;
+    for (const t of inc) {
+      if (!t || !t.id) continue;
+      const mine = themeById(String(t.id));
+      if (!mine) { gthemes.list.push({ ...cleanTheme(t), id: String(t.id), builtin: false }); any = true; continue; }
+      if (mine.builtin || !used.has(String(t.id)) || themeMap.has(String(t.id)) || sig(mine) === sig(t)) continue;
+      const copy = { ...cleanTheme(t), id: newThemeId(), builtin: false };
+      copy.name = uniqueName(copy.name, allThemes().map((x) => x.name));
+      gthemes.list.push(copy); themeMap.set(String(t.id), copy.id); any = true;
+    }
+    if (any) { await saveThemes(); fillThemeSelects(); }
+  }
   for (const { session: sess, steps: rows } of data.sessions) {
     if (have.some((x) => x.name === sess.name && x.created === sess.created)) { skipped++; continue; }
     const rec = { ...sess, name: str(sess.name, 300) || 'Imported guide', created: fin(sess.created, Date.now()) };
     delete rec.id;
+    if (rec.themeId && themeMap.has(rec.themeId)) rec.themeId = themeMap.get(rec.themeId);
     const newId = await db.addSessionRecord(rec);
     for (const row of rows) {
       const st = { ...cleanImported(row), sessionId: newId };
@@ -4253,15 +4275,6 @@ async function importBackup(file, parsed) {
     }
     if (firstId === null) firstId = newId;
     added++;
-  }
-  for (const k of META_KEYS) if (data.meta && data.meta[k] !== undefined && (await db.getMeta(k)) === undefined) await db.setMeta(k, data.meta[k]);
-  // themes that came with the file: add the ones missing here (same id means the same theme, so the local copy wins)
-  {
-    const inc = [...(Array.isArray(data.themes) ? data.themes : []), ...((data.meta && data.meta.gthemes && data.meta.gthemes.list) || [])];
-    await loadThemes(); await loadTpls();
-    let any = false;
-    for (const t of inc) if (t && t.id && !themeById(t.id)) { gthemes.list.push({ ...cleanTheme(t), id: String(t.id), builtin: false }); any = true; }
-    if (any) { await saveThemes(); fillThemeSelects(); }
   }
   customColors = (await db.getMeta('colors')) || customColors;
   exp = { ...exp, ...((await db.getMeta('exp')) || {}) };
