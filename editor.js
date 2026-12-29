@@ -2346,8 +2346,17 @@ function fillThemeSelects() {
   const sel = $('#gtSel'), def = $('#gtDef');
   const opts = (cur) => allThemes().map((t) => h('option', { value: t.id, selected: t.id === cur }, t.name + (t.id === gthemes.def && t.id !== 'default' ? ' (default)' : '')));
   sel.replaceChildren(...opts(curTheme().id), h('option', { value: '__edit' }, 'Edit styles…'));
+  const hs = $('#hdrStyle');
+  if (hs) hs.replaceChildren(...opts(curTheme().id), h('option', { value: '__edit' }, 'Edit styles…'));
   def.replaceChildren(...allThemes().map((t) => h('option', { value: t.id, selected: t.id === gthemes.def }, t.name)));
 }
+$('#hdrStyle').addEventListener('change', (e) => {
+  const v = e.target.value;
+  if (v === '__edit') { fillThemeSelects(); openThemeMgr(undefined, true); return; }
+  $('#gtSel').value = v;
+  $('#gtSel').dispatchEvent(new Event('change'));
+});
+document.addEventListener('palettechange', () => fillThemeSelects());
 $('#gtSel').addEventListener('change', async (e) => {
   if (e.target.value === '__edit') { fillThemeSelects(); openThemeMgr(undefined, true); return; }
   if (!session) return;
@@ -4855,6 +4864,7 @@ function updateGuideHeader() {
   const nm = $('#guideName'), st = $('#guideStar'), tr = $('#guideTrash');
   if (!nm) return;
   nm.textContent = session ? session.name : 'No guide open';
+  fillThemeSelects();
   $('#guideSwitch').title = session ? `${session.name}. Switch guide (${isMac ? '\u2318K' : 'Ctrl K'})` : 'Switch guide';
   st.hidden = tr.hidden = !session;
   if (!session) return;
