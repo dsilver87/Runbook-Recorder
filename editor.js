@@ -5453,6 +5453,7 @@ function lsPaint() {
   $('#lsSetAuto').checked = setsync.isOn(); $('#lsSetAuto').disabled = !on;
   $('#lsSetSave').disabled = !on || setsync.isOn(); $('#lsSetLoad').disabled = !on || setsync.isOn();
   $('#tsNote').hidden = !(on && setsync.isOn());
+  syncSegs();
   $('#lsStatus').textContent = libsync.statusText();
   syncSegs();
 }

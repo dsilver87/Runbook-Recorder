@@ -526,8 +526,8 @@
       <section class="grp">
       <h4>Recording</h4>
         <div class="srow2"><div class="st"><b>Crop each click step around the click</b><span class="hint">New recordings only. Reset crop on a step shows the whole screenshot.</span></div><div class="segmented" data-for="clickCrop" role="group" aria-label="Crop each click step around the click"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="clickCrop" hidden></div>
-        <div class="srow2"><div class="st"><b>Screenshot file size</b><span class="hint">For new recordings. Smaller files keep your library and Sync folder lighter, with a little softness in fine text.</span></div><select id="shotQ" aria-label="Screenshot file size"><option value="png">Sharpest (PNG)</option><option value="j90">Balanced (JPEG)</option><option value="j75">Smallest (JPEG)</option></select></div>
         <div class="srow2"><div class="st"><b>Add a step when a page loads</b><span class="hint">Logs each new page you open while recording, such as after a sign-in or a redirect. Off by default.</span></div><div class="segmented" data-for="navSteps" role="group" aria-label="Add a step when a page loads"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="navSteps" hidden></div>
+        <div class="srow2"><div class="st"><b>Screenshot file size</b><span class="hint">For new recordings. Smaller files keep your library and Sync folder lighter, with a little softness in fine text.</span></div><select id="shotQ" aria-label="Screenshot file size"><option value="png">Sharpest (PNG)</option><option value="j90">Balanced (JPEG)</option><option value="j75">Smallest (JPEG)</option></select></div>
 
       </section>
       <section class="grp">
@@ -537,10 +537,6 @@
         <div class="srow2"><div class="st"><b>Seconds of lead-in per step</b><span class="hint">Narration spoken this long before a click (for example "now click Users") stays with that click. New recordings only.</span></div><input id="narrLead" aria-label="Seconds of lead-in per step" type="number" min="0" max="10" step="0.5"></div>
       </section>
       <section class="grp">
-      <h4>Annotation tools</h4>
-        <div class="srow2"><div class="st"><b>Show tools as</b><span class="hint">How the draw tools look in the toolbar.</span></div><select id="annTools" aria-label="Show draw tools as"><option value="icons">Icons</option><option value="text">Text</option></select></div>
-      </section>
-      <section class="grp">
       <h4>Dictation</h4>
         <div class="srow2"><div class="st"><b>Microphone button on titles, text and guide details</b><span class="hint">Off by default. Audio goes to your browser's speech service (Google in Chrome, Microsoft in Edge), so don't dictate anything sensitive. Say "new line" or "new paragraph" to break lines.</span></div><div class="segmented" data-for="dictOn" role="group" aria-label="Show a microphone button on step titles, step text and guide details"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="dictOn" hidden></div>
 
@@ -548,6 +544,11 @@
           <select id="dictLang" aria-label="Dictation language"><option value="en-AU">English (Australia)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-NZ">English (New Zealand)</option></select></div>
         <p id="dictNote" class="hint"></p>
       </section>
+      <section class="grp">
+      <h4>Annotation tools</h4>
+        <div class="srow2"><div class="st"><b>Show tools as</b><span class="hint">How the draw tools look in the toolbar.</span></div><select id="annTools" aria-label="Show draw tools as"><option value="icons">Icons</option><option value="text">Text</option></select></div>
+      </section>
+      
         </div>
         <div class="set-pane" data-pane="export" hidden role="tabpanel">
       <section class="grp" id="lsGrp">
@@ -586,17 +587,6 @@
         <div class="srow2"><div class="st"><b>Empty the Trash automatically</b><span class="hint">Guides in the Trash are deleted for good after this long. Never keeps them until you empty it.</span></div><select id="trashDays" aria-label="Empty the Trash automatically"><option value="0">Never</option><option value="30">After 30 days</option><option value="90">After 90 days</option><option value="365">After a year</option></select></div>
       </section>
       <section class="grp">
-      <h4>Export folder (Markdown)</h4>
-        <p class="hint">Where <b>Save to folder</b> puts the Markdown, step images and an optional PDF of a finished guide, for example your Obsidian vault. This folder is separate from the Sync folder.</p>
-        <div class="row2">
-          <button type="button" id="chooseFolder">Choose folder</button>
-          <span id="folderName" class="hint" title="Export folder"></span>
-        </div>
-        <div class="srow2"><div class="st"><b>Also write a PDF next to the Markdown</b></div><div class="segmented" data-for="expPdfSave" role="group" aria-label="Also write a PDF next to the Markdown"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expPdfSave" hidden></div>
-</section>
-      
-      
-      <section class="grp">
       <h4>Markdown</h4>
         <div class="srow2"><div class="st"><b>Markdown for</b><span class="hint">Sets image links, callouts and front matter together. Change any of those below and this shows Custom.</span></div><select id="expFor" aria-label="Markdown for"><option value="any">Standard Markdown</option><option value="obsidian">Obsidian</option><option value="docs">Docs site</option><option value="custom">Custom</option></select></div>
         <details id="mdMore" class="more"><summary>Customise&hellip;</summary>
@@ -611,12 +601,23 @@
 
       </section>
       <section class="grp">
+      <h4>Export folder (Markdown)</h4>
+        <p class="hint">Where <b>Save to folder</b> puts the Markdown, step images and an optional PDF of a finished guide, for example your Obsidian vault. This folder is separate from the Sync folder.</p>
+        <div class="row2">
+          <button type="button" id="chooseFolder">Choose folder</button>
+          <span id="folderName" class="hint" title="Export folder"></span>
+        </div>
+        <div class="srow2"><div class="st"><b>Also write a PDF next to the Markdown</b></div><div class="segmented" data-for="expPdfSave" role="group" aria-label="Also write a PDF next to the Markdown"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expPdfSave" hidden></div>
+</section>
+      <section class="grp">
       <h4>All exports</h4>
-        <div class="srow2"><div class="st"><b>Date format</b><span class="hint">How dates appear in PDF, Word, web page and other exports: cover and header dates, review dates and revision tables. The default is 2026-12-30. Markdown front matter always uses that form.</span></div><select id="dateFmt" aria-label="Date format"><option value="iso">2026-12-30</option><option value="long">30 Dec 2026</option><option value="dmy">30/12/2026 (day first)</option><option value="mdy">12/30/2026 (US)</option><option value="usl">Dec 30, 2026 (US)</option></select></div>        <div class="srow2"><div class="st"><b>Leave page addresses out of every export</b><span class="hint">Overrides the per-step setting, so no web address can reach a guide you share. Backups and editable recording files keep them.</span></div><div class="segmented" data-for="expNoUrls" role="group" aria-label="Leave page addresses out of every export"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expNoUrls" hidden></div>
+        <div class="srow2"><div class="st"><b>Leave page addresses out of every export</b><span class="hint">Overrides the per-step setting, so no web address can reach a guide you share. Backups and editable recording files keep them.</span></div><div class="segmented" data-for="expNoUrls" role="group" aria-label="Leave page addresses out of every export"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expNoUrls" hidden></div>
         <div class="srow2"><div class="st"><b>Remind me to check for personal details</b><span class="hint">Shows a short reminder before a download, copy or save. Redaction is manual, so check screenshots for names, email addresses, tokens and other personal data. You can also turn it off for one guide from the reminder.</span></div><div class="segmented" data-for="expRemind" role="group" aria-label="Remind me to check for personal details"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expRemind" hidden></div>
+        <div class="srow2"><div class="st"><b>Date format</b><span class="hint">How dates appear in PDF, Word, web page and other exports: cover and header dates, review dates and revision tables. The default is 2026-12-30. Markdown front matter always uses that form.</span></div><select id="dateFmt" aria-label="Date format"><option value="iso">2026-12-30</option><option value="long">30 Dec 2026</option><option value="dmy">30/12/2026 (day first)</option><option value="mdy">12/30/2026 (US)</option><option value="usl">Dec 30, 2026 (US)</option></select></div>
+        <div class="subhead" role="presentation">Screenshots</div>
         <div class="srow2"><div class="st"><b>Maximum width (pixels)</b><span class="hint">Leave blank to keep the original size.</span></div><input id="expMax" type="number" min="0" step="50" placeholder="Original" aria-label="Maximum width in pixels"></div>
         <div class="srow2"><div class="st"><b>Thin border around each screenshot</b></div><div class="segmented" data-for="expBorder" role="group" aria-label="Thin border around each screenshot"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expBorder" hidden></div>
-<div class="srow2"><div class="st"><b>Soft drop shadow</b><span class="hint">Adds transparent padding around the screenshot.</span></div><div class="segmented" data-for="expShadow" role="group" aria-label="Soft drop shadow"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expShadow" hidden></div>
+        <div class="srow2"><div class="st"><b>Soft drop shadow</b><span class="hint">Adds transparent padding around the screenshot.</span></div><div class="segmented" data-for="expShadow" role="group" aria-label="Soft drop shadow"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="expShadow" hidden></div>
       </section>
       
       

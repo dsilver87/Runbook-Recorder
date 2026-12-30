@@ -1082,3 +1082,6 @@ body.no-guide .hgroup + .tsep { display: none; }
 #lsSetDlg .lsrows { display: grid; gap: 8px; margin: 10px 0; }
 #lsSetDlg .chk { display: flex; gap: 8px; align-items: flex-start; }
 #lsSetDlg small { color: var(--muted); }
+
+#appDlg .subhead { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--border); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+#appDlg .segmented button:disabled.on { background: var(--surface2); color: var(--muted); border-color: transparent; }
