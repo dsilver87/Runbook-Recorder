@@ -1002,7 +1002,7 @@ function buildImageUi(card, step) {
     delBtn.disabled = !a;
     delBtn.hidden = !a;
     const op = a ? (a.opacity || 1) : ui.opacity;
-    opIn.value = String(Math.round(op * 100)); opVal.textContent = Math.round(op * 100) + '%';
+    opIn.value = String(Math.round(op * 100)); if (document.activeElement !== opVal) opVal.value = String(Math.round(op * 100));
     opWrap.hidden = !!a && (a.type === 'zoom' || a.type === 'spotlight');
     drawLayers();
     updateAnnBtns();
@@ -1409,16 +1409,19 @@ function buildImageUi(card, step) {
       step.crop = c; persistData(); commit(); cropW.value = String(pw);
     } });
   cropWrap = h('label', { class: 'fld-inline cropfld', hidden: !step.crop }, 'Crop width', cropW, h('span', { class: 'hint' }, 'px'));
-  opIn = h('input', { type: 'range', min: '20', max: '100', step: '10', class: 'opin', 'aria-label': 'Opacity', title: 'How see-through the selected mark is, or the next one you draw. 100% is solid.',
-    oninput: () => {
-      ui.opacity = Number(opIn.value) / 100; opVal.textContent = opIn.value + '%';
-      const a = getSel();
-      if (a && a.type !== 'zoom' && a.type !== 'spotlight') { if (ui.opacity < 1) a.opacity = ui.opacity; else delete a.opacity; persist(); }
-      remember();
-    },
-    onchange: () => { if (getSel()) commit(); } });
-  opVal = h('span', { class: 'hint opval' }, '100%');
-  opWrap = h('label', { class: 'fld-inline' }, 'Opacity', opIn, opVal);
+  const applyOpacity = (pct, final) => {
+    pct = Math.min(100, Math.max(10, Math.round(Number(pct)) || 100));
+    ui.opacity = pct / 100; opIn.value = String(pct); opVal.value = String(pct);
+    const a = getSel();
+    if (a && a.type !== 'zoom' && a.type !== 'spotlight') { if (ui.opacity < 1) a.opacity = ui.opacity; else delete a.opacity; persist(); }
+    remember();
+    if (final && a) commit();
+  };
+  opIn = h('input', { type: 'range', min: '10', max: '100', step: '5', class: 'opin', 'aria-label': 'Opacity', title: 'How see-through the selected mark is, or the next one you draw. 100% is solid. You can also type a percentage.',
+    oninput: () => applyOpacity(opIn.value, false), onchange: () => applyOpacity(opIn.value, true) });
+  opVal = h('input', { type: 'number', min: '10', max: '100', step: '5', class: 'opval', 'aria-label': 'Opacity percentage', title: 'Type an opacity from 10 to 100',
+    onchange: () => applyOpacity(opVal.value, true) });
+  opWrap = h('label', { class: 'fld-inline' }, 'Opacity', opIn, opVal, h('span', { class: 'hint' }, '%'));
   const ZSTEPS = [1, 1.5, 2, 3, 4];
   const setZoom = (z, cx, cy) => {
     z = Math.min(4, Math.max(1, z));
@@ -1467,7 +1470,7 @@ function buildImageUi(card, step) {
 
   // Layers: every mark and every black box or blur on this step. The eye hides one in this view only; exports always include everything.
   const layersPanel = h('div', { class: 'layerspanel', hidden: false });
-  let layersSig = '';
+  let layersSig = ''; let lyDrag = null;
   const layerName = (a) => (a.type === 'text' ? `Square label${a.text ? ': ' + a.text : ''}` : a.type === 'badge' ? `Round label${a.text ? ': ' + a.text : ''}` : (T[a.type] || a.type));
   function drawLayers() {
     if (!card.classList.contains('ann-active') || !document.body.classList.contains('layers-on')) { layersSig = ''; return; }
@@ -1487,16 +1490,20 @@ function buildImageUi(card, step) {
     const icon = (t) => { const s = h('span', { class: 'lyi' }); if (ICONS[t]) setSvg(s, ICONS[t]); return s; };
     for (let i = anns.length - 1; i >= 0; i--) {
       const a = anns[i];
-      const up = h('button', { type: 'button', class: 'mv', 'aria-label': 'Bring forward', title: 'Bring forward', disabled: i === anns.length - 1, onclick: (ev) => { ev.stopPropagation(); [anns[i], anns[i + 1]] = [anns[i + 1], anns[i]]; persist(); commit(); drawLayers(); } }, '▲');
-      const dn = h('button', { type: 'button', class: 'mv', 'aria-label': 'Send back', title: 'Send back', disabled: i === 0, onclick: (ev) => { ev.stopPropagation(); [anns[i], anns[i - 1]] = [anns[i - 1], anns[i]]; persist(); commit(); drawLayers(); } }, '▼');
-      rows.push(h('div', { class: 'lyrow' + (ui.sel === a.id ? ' sel' : ''), role: 'button', tabindex: '0', title: 'Select this mark',
+      const up = h('button', { type: 'button', class: 'mv ico', 'aria-label': 'Bring forward', title: 'Bring forward (move up the list)', disabled: i === anns.length - 1, onclick: (ev) => { ev.stopPropagation(); [anns[i], anns[i + 1]] = [anns[i + 1], anns[i]]; persist(); commit(); drawLayers(); } }, '↑');
+      const dn = h('button', { type: 'button', class: 'mv ico', 'aria-label': 'Send back', title: 'Send back (move down the list)', disabled: i === 0, onclick: (ev) => { ev.stopPropagation(); [anns[i], anns[i - 1]] = [anns[i - 1], anns[i]]; persist(); commit(); drawLayers(); } }, '↓');
+      rows.push(h('div', { class: 'lyrow' + (ui.sel === a.id ? ' sel' : ''), role: 'button', tabindex: '0', title: 'Select this mark. Drag to reorder.', draggable: 'true', 'data-lid': a.id,
+        ondragstart: (ev) => { lyDrag = a.id; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', layerName(a)); ev.currentTarget.classList.add('dragging'); },
+        ondragend: () => { lyDrag = null; layersPanel.querySelectorAll('.dragging,.dropb,.dropa').forEach((x) => x.classList.remove('dragging', 'dropb', 'dropa')); },
+        ondragover: (ev) => { if (!lyDrag || lyDrag === a.id) return; ev.preventDefault(); const r = ev.currentTarget.getBoundingClientRect(); const above = ev.clientY < r.top + r.height / 2; layersPanel.querySelectorAll('.dropb,.dropa').forEach((x) => x.classList.remove('dropb', 'dropa')); ev.currentTarget.classList.add(above ? 'dropb' : 'dropa'); },
+        ondrop: (ev) => { if (!lyDrag || lyDrag === a.id) return; ev.preventDefault(); const r = ev.currentTarget.getBoundingClientRect(); const above = ev.clientY < r.top + r.height / 2; const from = anns.findIndex((x) => x.id === lyDrag); if (from < 0) return; const [m] = anns.splice(from, 1); let to = anns.findIndex((x) => x.id === a.id); to = above ? to + 1 : to; anns.splice(to, 0, m); lyDrag = null; persist(); commit(); layersSig = ''; schedule(); drawLayers(); },
         onclick: () => { ui.sel = a.id; setTool('select'); buildSel(); syncProps(); },
         onkeydown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.currentTarget.click(); } } },
-        eye(a), icon(a.type), h('span', { class: 'lyn' }, layerName(a)), up, dn));
+        h('span', { class: 'grip', 'aria-hidden': 'true' }, '⠿'), eye(a), icon(a.type), h('span', { class: 'lyn' }, layerName(a)), up, dn));
     }
     for (let i = reds.length - 1; i >= 0; i--) {
       const r = reds[i];
-      rows.push(h('div', { class: 'lyrow red' }, eye(r), icon(r.mode === 'blur' ? 'blur' : 'black'), h('span', { class: 'lyn' }, r.mode === 'blur' ? 'Blur' : 'Black box'), h('span', { class: 'hint' }, 'always on top')));
+      rows.push(h('div', { class: 'lyrow red' }, h('span', { class: 'grip off', 'aria-hidden': 'true' }, '⠿'), eye(r), icon(r.mode === 'blur' ? 'blur' : 'black'), h('span', { class: 'lyn' }, r.mode === 'blur' ? 'Blur' : 'Black box'), h('span', { class: 'hint' }, 'always on top')));
     }
     layersPanel.replaceChildren(
       h('div', { class: 'lyhead' }, h('b', {}, 'Layers'), h('span', { class: 'hint' }, 'Top of the list is drawn on top. The eye only changes this view; every export includes all layers.')),
