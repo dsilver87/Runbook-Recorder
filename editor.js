@@ -512,6 +512,7 @@ const ANN_TOOLS = [['select', 'Select'], ['rect', 'Rectangle'], ['frect', 'Fille
 
 // Annotation tool icons (24 x 24 line drawings, drawn in the button's text colour)
 let annIcons = true;
+let blurPref = 'std'; // strength for new blurs: light | std | strong (shared across steps)
 const ICON = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 // Put one of our fixed SVG icon strings into an element (parsed, not assigned as innerHTML)
 function setSvg(el, markup) {
@@ -520,6 +521,8 @@ function setSvg(el, markup) {
 }
 
 const ICONS = {
+  lock: ICON('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  unlock: ICON('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>'),
   eye: ICON('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   select: ICON('<path d="M5 3l14 7-6 2-2 7z"/>'),
   rect: ICON('<rect x="4" y="6" width="16" height="12" rx="2"/>'),
@@ -869,7 +872,7 @@ function buildImageUi(card, step) {
   const hidNote = h('div', { class: 'hidnote', hidden: true, role: 'status' }, hidNoteTxt, h('button', { type: 'button', onclick: () => { ui.hidden.clear(); layersSig = ''; schedule(); } }, 'Show all'));
   const stage = h('div', { class: 'stage' }, holder, overlay);
   const wrap = h('div', { class: 'imgwrap' }, stage, hidNote);
-  const ui = { tool: null, color: lastUsed.color, size: lastUsed.size, fill: lastUsed.fill, opacity: lastUsed.opacity || 1, zoom: 1, hidden: new Set(), sel: null, dims: { W: 1, H: 1 }, token: 0 };
+  const ui = { tool: null, color: lastUsed.color, size: lastUsed.size, fill: lastUsed.fill, opacity: lastUsed.opacity || 1, zoom: 1, hidden: new Set(), multi: new Set(), sel: null, dims: { W: 1, H: 1 }, token: 0 };
   const hist = histOf(step);
   const toolBtns = [];
   const colorBtns = [];
@@ -879,6 +882,7 @@ function buildImageUi(card, step) {
   let raf = 0;
   let sizeSel, textIn, fillCb, delBtn, colorBtn, undoBtn, redoBtn, labelBtn, resetCropBtn, textWrap, fillLab, cropWrap, cropW, opIn, opWrap, opVal, layersBtn, zoomLab;
 
+  let blurWrap = null, blurSel = null;
   const getSel = () => step.annotations.find((a) => a.id === ui.sel) || null;
   const newAnn = (type, props) => ({ id: newId(), type, color: ui.color, size: ui.size, ...(ui.opacity < 1 && type !== 'zoom' && type !== 'spotlight' ? { opacity: ui.opacity } : {}), ...props });
   const pointer = (e) => {
@@ -983,7 +987,7 @@ function buildImageUi(card, step) {
     if (!a || ui.tool !== 'select') return;
     selBox = h('div', { class: 'selbox' });
     selLayer.append(selBox);
-    const keys = RECTLIKE.includes(a.type) ? ['nw', 'ne', 'se', 'sw'] : LINELIKE.includes(a.type) ? ['p1', 'p2'] : [];
+    const keys = a.locked ? [] : RECTLIKE.includes(a.type) ? ['nw', 'ne', 'se', 'sw'] : LINELIKE.includes(a.type) ? ['p1', 'p2'] : [];
     keys.forEach((k) => { const hd = h('div', { class: 'handle', 'data-h': k }); handles.push(hd); selLayer.append(hd); });
     positionSel();
   };
@@ -999,8 +1003,9 @@ function buildImageUi(card, step) {
     textIn.value = hasText ? a.text : '';
     fillCb.checked = a && a.type === 'text' ? a.fill !== false : ui.fill;
     if (fillLab) fillLab.hidden = !(a ? a.type === 'text' : ui.tool === 'text');
-    delBtn.disabled = !a;
+    delBtn.disabled = !a || !!a.locked;
     delBtn.hidden = !a;
+    if (blurWrap) { blurWrap.hidden = ui.tool !== 'blur'; blurSel.value = blurPref; }
     const op = a ? (a.opacity || 1) : ui.opacity;
     opIn.value = String(Math.round(op * 100)); if (document.activeElement !== opVal) opVal.value = String(Math.round(op * 100));
     opWrap.hidden = !!a && (a.type === 'zoom' || a.type === 'spotlight');
@@ -1019,9 +1024,65 @@ function buildImageUi(card, step) {
     syncProps();
   };
 
-  const deleteSelected = () => {
+  const shiftAnn = (a, dx, dy) => {
+    a.x += dx; a.y += dy;
+    if (a.type === 'zoom') { a.x = Math.min(Math.max(0, a.x), 1 - a.w); a.y = Math.min(Math.max(0, a.y), 1 - a.h); return; }
+    if (a.x2 !== undefined) { a.x2 += dx; a.y2 += dy; }
+    if (a.ix !== undefined) { a.ix += dx; a.iy += dy; }
+    if (a.pts) a.pts = a.pts.map((q) => [q[0] + dx, q[1] + dy]);
+  };
+  let nudgeT = null;
+  const nudge = (dxPx, dyPx) => {
+    const a = getSel();
+    if (!a || a.locked || ui.tool !== 'select') return false;
+    const { W, H } = ui.dims;
+    shiftAnn(a, dxPx / W, dyPx / H);
+    positionSel(); persist();
+    clearTimeout(nudgeT); nudgeT = setTimeout(commit, 400);
+    return true;
+  };
+  const duplicate = () => {
     const a = getSel();
     if (!a) return false;
+    const c = JSON.parse(JSON.stringify(a));
+    c.id = newId(); delete c.locked;
+    shiftAnn(c, 0.02, 0.02);
+    step.annotations.push(c);
+    ui.sel = c.id; ui.multi.clear();
+    if (ui.tool !== 'select') setTool('select'); else buildSel();
+    syncProps(); persist(); commit();
+    return true;
+  };
+  const boundsOf = (a) => { const { W, H } = ui.dims; return a.type === 'zoom' ? { x: a.x * W, y: a.y * H, w: a.w * W, h: a.h * H } : annBounds(a, W, H); };
+  // Align / distribute the layers picked in the Layers list (locked marks stay put and are left out)
+  const arrange = (how) => {
+    const { W, H } = ui.dims;
+    const items = step.annotations.filter((a) => ui.multi.has(a.id) && !a.locked).map((a) => ({ a, b: boundsOf(a) }));
+    if (items.length < 2) return;
+    const L = Math.min(...items.map((i) => i.b.x)), R = Math.max(...items.map((i) => i.b.x + i.b.w));
+    const T = Math.min(...items.map((i) => i.b.y)), B = Math.max(...items.map((i) => i.b.y + i.b.h));
+    const mv = (i, dx, dy) => shiftAnn(i.a, dx / W, dy / H);
+    if (how === 'left') items.forEach((i) => mv(i, L - i.b.x, 0));
+    else if (how === 'right') items.forEach((i) => mv(i, R - (i.b.x + i.b.w), 0));
+    else if (how === 'centre') items.forEach((i) => mv(i, (L + R) / 2 - (i.b.x + i.b.w / 2), 0));
+    else if (how === 'top') items.forEach((i) => mv(i, 0, T - i.b.y));
+    else if (how === 'bottom') items.forEach((i) => mv(i, 0, B - (i.b.y + i.b.h)));
+    else if (how === 'middle') items.forEach((i) => mv(i, 0, (T + B) / 2 - (i.b.y + i.b.h / 2)));
+    else if ((how === 'across' || how === 'down') && items.length >= 3) {
+      const horiz = how === 'across';
+      const key = horiz ? 'x' : 'y', len = horiz ? 'w' : 'h';
+      items.sort((p, q) => p.b[key] - q.b[key]);
+      const start = items[0].b[key], end = Math.max(...items.map((i) => i.b[key] + i.b[len]));
+      const gap = (end - start - items.reduce((s, i) => s + i.b[len], 0)) / (items.length - 1);
+      let pos = start;
+      items.forEach((i) => { const d = pos - i.b[key]; mv(i, horiz ? d : 0, horiz ? 0 : d); pos += i.b[len] + gap; });
+    } else return;
+    persist(); commit(); positionSel(); layersSig = ''; schedule(); drawLayers();
+  };
+
+  const deleteSelected = () => {
+    const a = getSel();
+    if (!a || a.locked) return false;
     step.annotations = step.annotations.filter((x) => x !== a);
     ui.sel = null;
     buildSel();
@@ -1060,7 +1121,7 @@ function buildImageUi(card, step) {
   };
   card.__syncProps = () => updateAnnBtns();
 
-  const api = { pick: (t) => setTool(ui.tool === t && t !== 'select' ? 'select' : t), deleteSelected, deselect: () => { if (cancelDrag) { cancelDrag(); return; } if (dragging) return; if (ui.tool !== 'select') { setTool('select'); return; } if (ui.sel) { ui.sel = null; buildSel(); syncProps(); } }, undo, redo, copySelected, pasteClip, hasSel: () => !!getSel(), alive: () => card.isConnected };
+  const api = { pick: (t) => setTool(ui.tool === t && t !== 'select' ? 'select' : t), deleteSelected, deselect: () => { if (cancelDrag) { cancelDrag(); return; } if (dragging) return; if (ui.multi.size) { ui.multi.clear(); layersSig = ''; drawLayers(); return; } if (ui.tool !== 'select') { setTool('select'); return; } if (ui.sel) { ui.sel = null; buildSel(); syncProps(); } }, undo, redo, copySelected, pasteClip, nudge, duplicate, hasSel: () => !!getSel(), alive: () => card.isConnected };
   card.addEventListener('pointerdown', () => {
     activeUi = api;
     updateAnnBtns();
@@ -1098,6 +1159,7 @@ function buildImageUi(card, step) {
     const tol = Math.max(6, W * 0.006);
     for (let k = step.annotations.length - 1; k >= 0; k--) {
       const a = step.annotations[k];
+      if (a.locked) continue;
       if (LINELIKE.includes(a.type)) {
         if (distSeg(px, py, a.x * W, a.y * H, a.x2 * W, a.y2 * H) <= tol + 4) return a;
       } else if (a.type === 'marker') {
@@ -1161,7 +1223,7 @@ function buildImageUi(card, step) {
     if (hd && cur) { startResize(e, cur, hd.dataset.h); return; }
     const hit = hitTest(pointer(e));
     if (hit) {
-      ui.sel = hit.id; buildSel(); syncProps();
+      ui.sel = hit.id; ui.multi.clear(); buildSel(); syncProps();
       const p = pointer(e);
       if (hit.type === 'zoom' && hit.ix !== undefined) {
         const r = zoomInset(hit);
@@ -1235,7 +1297,7 @@ function buildImageUi(card, step) {
       ghost.remove();
       if (rect && rect.w > 0.01 && rect.h > 0.01) {
         if (tool === 'crop') step.crop = rect;
-        else step.redactions.push({ ...rect, mode: tool });
+        else step.redactions.push({ ...rect, mode: tool, ...(tool === 'blur' && blurPref !== 'std' ? { strength: blurPref } : {}) });
         persistData();
         commit();
       }
@@ -1476,7 +1538,7 @@ function buildImageUi(card, step) {
     if (!card.classList.contains('ann-active') || !document.body.classList.contains('layers-on')) { layersSig = ''; return; }
     const anns = step.annotations, reds = step.redactions;
     if (layersBtn) layersBtn.firstChild.textContent = `Layers (${anns.length + reds.length})`;
-    const sig = JSON.stringify([anns.map((a) => [a.id, a.type, a.text || '', ui.hidden.has(a)]), reds.map((r) => [r.mode, ui.hidden.has(r)]), ui.sel]);
+    const sig = JSON.stringify([anns.map((a) => [a.id, a.type, a.text || '', ui.hidden.has(a), !!a.locked, ui.multi.has(a.id)]), reds.map((r) => [r.mode, r.strength || '', ui.hidden.has(r)]), ui.sel]);
     if (sig === layersSig) return;
     layersSig = sig;
     const rows = [];
@@ -1492,21 +1554,43 @@ function buildImageUi(card, step) {
       const a = anns[i];
       const up = h('button', { type: 'button', class: 'mv ico', 'aria-label': 'Bring forward', title: 'Bring forward (move up the list)', disabled: i === anns.length - 1, onclick: (ev) => { ev.stopPropagation(); [anns[i], anns[i + 1]] = [anns[i + 1], anns[i]]; persist(); commit(); drawLayers(); } }, '↑');
       const dn = h('button', { type: 'button', class: 'mv ico', 'aria-label': 'Send back', title: 'Send back (move down the list)', disabled: i === 0, onclick: (ev) => { ev.stopPropagation(); [anns[i], anns[i - 1]] = [anns[i - 1], anns[i]]; persist(); commit(); drawLayers(); } }, '↓');
-      rows.push(h('div', { class: 'lyrow' + (ui.sel === a.id ? ' sel' : ''), role: 'button', tabindex: '0', title: 'Select this mark. Drag to reorder.', draggable: 'true', 'data-lid': a.id,
+      const lk = h('button', { type: 'button', class: 'lock' + (a.locked ? ' isl' : ''), 'aria-pressed': String(!!a.locked), 'aria-label': a.locked ? 'Unlock this mark' : 'Lock this mark',
+        title: a.locked ? 'Locked: it can\u2019t be moved, resized or deleted, and clicks pass through it. Click to unlock.' : 'Lock it so it can\u2019t be moved by accident',
+        onclick: (ev) => { ev.stopPropagation(); if (a.locked) delete a.locked; else { a.locked = true; ui.multi.delete(a.id); } persist(); commit(); buildSel(); syncProps(); layersSig = ''; drawLayers(); } });
+      setSvg(lk, a.locked ? ICONS.lock : ICONS.unlock);
+      rows.push(h('div', { class: 'lyrow' + (ui.sel === a.id ? ' sel' : '') + (ui.multi.has(a.id) ? ' multi' : '') + (a.locked ? ' locked' : ''), role: 'button', tabindex: '0', title: 'Select this mark. Drag to reorder. Shift or Ctrl/Cmd+click adds it to a group for aligning.', draggable: 'true', 'data-lid': a.id,
         ondragstart: (ev) => { lyDrag = a.id; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', layerName(a)); ev.currentTarget.classList.add('dragging'); },
         ondragend: () => { lyDrag = null; layersPanel.querySelectorAll('.dragging,.dropb,.dropa').forEach((x) => x.classList.remove('dragging', 'dropb', 'dropa')); },
         ondragover: (ev) => { if (!lyDrag || lyDrag === a.id) return; ev.preventDefault(); const r = ev.currentTarget.getBoundingClientRect(); const above = ev.clientY < r.top + r.height / 2; layersPanel.querySelectorAll('.dropb,.dropa').forEach((x) => x.classList.remove('dropb', 'dropa')); ev.currentTarget.classList.add(above ? 'dropb' : 'dropa'); },
         ondrop: (ev) => { if (!lyDrag || lyDrag === a.id) return; ev.preventDefault(); const r = ev.currentTarget.getBoundingClientRect(); const above = ev.clientY < r.top + r.height / 2; const from = anns.findIndex((x) => x.id === lyDrag); if (from < 0) return; const [m] = anns.splice(from, 1); let to = anns.findIndex((x) => x.id === a.id); to = above ? to + 1 : to; anns.splice(to, 0, m); lyDrag = null; persist(); commit(); layersSig = ''; schedule(); drawLayers(); },
-        onclick: () => { ui.sel = a.id; setTool('select'); buildSel(); syncProps(); },
+        onclick: (ev) => {
+          if ((ev.shiftKey || ev.ctrlKey || ev.metaKey) && !a.locked) {
+            if (ui.sel && ui.sel !== a.id) { const cur = getSel(); if (cur && !cur.locked) ui.multi.add(cur.id); }
+            if (ui.multi.has(a.id)) ui.multi.delete(a.id); else ui.multi.add(a.id);
+            ui.sel = a.id; setTool('select'); buildSel(); syncProps(); layersSig = ''; drawLayers(); return;
+          }
+          ui.multi.clear(); ui.sel = a.id; setTool('select'); buildSel(); syncProps(); layersSig = ''; drawLayers();
+        },
         onkeydown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.currentTarget.click(); } } },
-        h('span', { class: 'grip', 'aria-hidden': 'true' }, '⠿'), eye(a), icon(a.type), h('span', { class: 'lyn' }, layerName(a)), up, dn));
+        h('span', { class: 'grip', 'aria-hidden': 'true' }, '⠿'), eye(a), icon(a.type), h('span', { class: 'lyn' }, layerName(a)), lk, up, dn));
     }
     for (let i = reds.length - 1; i >= 0; i--) {
       const r = reds[i];
-      rows.push(h('div', { class: 'lyrow red' }, h('span', { class: 'grip off', 'aria-hidden': 'true' }, '⠿'), eye(r), icon(r.mode === 'blur' ? 'blur' : 'black'), h('span', { class: 'lyn' }, r.mode === 'blur' ? 'Blur' : 'Black box'), h('span', { class: 'hint' }, 'always on top')));
+      rows.push(h('div', { class: 'lyrow red' }, h('span', { class: 'grip off', 'aria-hidden': 'true' }, '⠿'), eye(r), icon(r.mode === 'blur' ? 'blur' : 'black'), h('span', { class: 'lyn' }, r.mode === 'blur' ? 'Blur' : 'Black box'),
+        r.mode === 'blur' ? h('select', { class: 'lystr', 'aria-label': 'Blur strength', title: 'Blur strength', onclick: (ev) => ev.stopPropagation(), onchange: (ev) => { const v = ev.target.value; if (v === 'std') delete r.strength; else r.strength = v; persistData(); commit(); } },
+          ...[['light', 'Light'], ['std', 'Standard'], ['strong', 'Strong']].map(([v, t]) => h('option', { value: v, ...((r.strength || 'std') === v ? { selected: 'selected' } : {}) }, t))) : null,
+        h('span', { class: 'hint' }, 'always on top')));
     }
+    const nMulti = anns.filter((a) => ui.multi.has(a.id) && !a.locked).length;
+    const alignBar = nMulti >= 2 ? h('div', { class: 'lyalign', role: 'group', 'aria-label': 'Align the picked layers' },
+      h('span', { class: 'hint' }, `${nMulti} picked:`),
+      ...[['left', 'Left', 'Align left edges'], ['centre', 'Centre', 'Align centres left to right'], ['right', 'Right', 'Align right edges'], ['top', 'Top', 'Align top edges'], ['middle', 'Middle', 'Align centres top to bottom'], ['bottom', 'Bottom', 'Align bottom edges']]
+        .map(([k, t, tt]) => h('button', { type: 'button', title: tt, onclick: () => arrange(k) }, t)),
+      ...(nMulti >= 3 ? [['across', 'Space across', 'Equal gaps from left to right'], ['down', 'Space down', 'Equal gaps from top to bottom']].map(([k, t, tt]) => h('button', { type: 'button', title: tt, onclick: () => arrange(k) }, t)) : []),
+      h('button', { type: 'button', class: 'lydone', onclick: () => { ui.multi.clear(); layersSig = ''; drawLayers(); } }, 'Clear')) : null;
     layersPanel.replaceChildren(
       h('div', { class: 'lyhead' }, h('b', {}, 'Layers'), h('span', { class: 'hint' }, 'Top of the list is drawn on top. The eye only changes this view; every export includes all layers.')),
+      alignBar,
       ...(rows.length ? rows : [h('div', { class: 'hint lyempty' }, 'No marks on this step yet.')]),
     );
   }
@@ -1525,11 +1609,15 @@ function buildImageUi(card, step) {
   );
   textWrap = h('label', { class: 'fld-inline' }, 'Label text', textIn);
   textWrap.hidden = true;
+  blurWrap = h('label', { class: 'fld-inline', hidden: true, title: 'How coarse new blurs are. Light can leave small text readable.' }, 'Blur',
+    (() => { const s = h('select', { 'aria-label': 'Blur strength for new blurs', onchange: () => { blurPref = s.value; } },
+      ...[['light', 'Light'], ['std', 'Standard'], ['strong', 'Strong']].map(([v, t]) => h('option', { value: v }, t))); s.value = blurPref; blurSel = s; return s; })());
   const bar2 = h('div', { class: 'toolbar annbar' },
     h('span', { class: 'tsep', 'aria-hidden': 'true' }),
     swWrap,
     h('label', { class: 'fld-inline' }, 'Size', sizeSel),
     opWrap,
+    blurWrap,
     (fillLab = h('label', { class: 'fld-inline', title: 'Solid background behind square labels' }, fillCb, ' Fill')),
     textWrap,
     h('span', { class: 'tsep', 'aria-hidden': 'true' }),
@@ -2278,6 +2366,12 @@ document.addEventListener('keydown', (e) => {
   else if (mod && k === 'y') { e.preventDefault(); activeUi.redo(); }
   else if (e.key === 'Delete' || e.key === 'Backspace') { if (activeUi.deleteSelected()) e.preventDefault(); }
   else if (e.key === 'Escape') activeUi.deselect();
+  else if (!mod && !e.altKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) && activeUi.nudge && !document.querySelector('dialog[open]')) {
+    const s = e.shiftKey ? 10 : 1;
+    const d = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] }[e.key];
+    if (activeUi.nudge(d[0], d[1])) e.preventDefault();
+  }
+  else if (mod && !e.shiftKey && !e.altKey && k === 'd' && activeUi.duplicate) { if (activeUi.duplicate()) e.preventDefault(); }
   else if (!mod && !e.altKey && !e.shiftKey && KEY_TOOL[k] && activeUi.alive && activeUi.alive() && !document.querySelector('dialog[open]')) { e.preventDefault(); activeUi.pick(KEY_TOOL[k]); }
 });
 
@@ -4369,11 +4463,12 @@ function cleanAnn(a) {
   for (const k of ['x', 'y', 'w', 'h', 'x2', 'y2', 'ix', 'iy', 'k']) if (k in a) o[k] = fin(a[k]);
   if (a.type === 'text' || a.type === 'badge') o.text = str(a.text, 500);
   if ('fill' in a) o.fill = a.fill !== false;
+  if (a.locked) o.locked = true;
   if (fin(a.opacity, 1) < 1) o.opacity = Math.min(1, Math.max(0.1, fin(a.opacity, 1)));
   if (a.type === 'marker') o.pts = (Array.isArray(a.pts) ? a.pts : []).slice(0, 5000).map((p) => [fin(p && p[0]), fin(p && p[1])]);
   return o;
 }
-const box = (b, mode) => (b && typeof b === 'object' ? { x: fin(b.x), y: fin(b.y), w: fin(b.w), h: fin(b.h), ...(mode ? { mode: b.mode === 'blur' ? 'blur' : 'black' } : {}) } : null);
+const box = (b, mode) => (b && typeof b === 'object' ? { x: fin(b.x), y: fin(b.y), w: fin(b.w), h: fin(b.h), ...(mode ? { mode: b.mode === 'blur' ? 'blur' : 'black', ...(b.mode === 'blur' && (b.strength === 'light' || b.strength === 'strong') ? { strength: b.strength } : {}) } : {}) } : null);
 function cleanImported(st) {
   const o = { ...st };
   delete o.__proto__;

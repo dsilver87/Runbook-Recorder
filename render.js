@@ -11,8 +11,8 @@ export async function loadBitmap(blob, maxWidth) {
   return small;
 }
 
-function pixelate(g, x, y, w, h, W) {
-  const block = Math.max(14, Math.round(W / 70));
+function pixelate(g, x, y, w, h, W, strength) {
+  const block = Math.max(14, Math.round(W / 70)) * (strength === 'light' ? 0.5 : strength === 'strong' ? 2 : 1);
   const tw = Math.max(1, Math.ceil(w / block));
   const th = Math.max(1, Math.ceil(h / block));
   const t = document.createElement('canvas');
@@ -304,7 +304,7 @@ export function renderStep(step, bmp, { marker = true, applyCrop = false, badge 
     const y = Math.round(r.y * H);
     const w = Math.max(1, Math.round(r.w * W));
     const h = Math.max(1, Math.round(r.h * H));
-    if (r.mode === 'blur') pixelate(g, x, y, w, h, W);
+    if (r.mode === 'blur') pixelate(g, x, y, w, h, W, r.strength);
     else { g.fillStyle = '#000'; g.fillRect(x, y, w, h); }
   }
 
@@ -384,7 +384,7 @@ export async function flattenStep(step, blob) {
   bmp.close();
   for (const q of redactions) {
     const x = Math.round(q.x * W), y = Math.round(q.y * H), w = Math.max(1, Math.round(q.w * W)), h = Math.max(1, Math.round(q.h * H));
-    if (q.mode === 'blur') pixelate(g, x, y, w, h, W); else { g.fillStyle = '#000'; g.fillRect(x, y, w, h); }
+    if (q.mode === 'blur') pixelate(g, x, y, w, h, W, q.strength); else { g.fillStyle = '#000'; g.fillRect(x, y, w, h); }
   }
   let out = c;
   const patch = { redactions: [] };
