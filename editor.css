@@ -1203,3 +1203,13 @@ dialog.v2dlg h3 { margin: 0 0 8px; }
 .replist { max-height: 40vh; overflow: auto; display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
 .menurow { display: flex; gap: 6px; }
 .repbtn { white-space: nowrap; }
+
+.v2dlg .fld, .v2dlg label.fld { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.v2dlg .fld input { width: 100%; box-sizing: border-box; }
+.v2dlg .chk { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
+.runbody progress { accent-color: var(--accent); }
+
+.runbody progress { appearance: none; -webkit-appearance: none; border: 0; border-radius: 4px; background: var(--border2); overflow: hidden; }
+.runbody progress::-webkit-progress-bar { background: var(--border2); }
+.runbody progress::-webkit-progress-value { background: var(--accent); }
+.runbody progress::-moz-progress-bar { background: var(--accent); }

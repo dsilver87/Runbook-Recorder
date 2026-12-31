@@ -264,13 +264,14 @@ export async function openRun() {
   const vInputs = names.map((k) => [k, C.h('input', { type: 'text', value: (sess.vars || {})[k] || '', 'aria-label': `Value for ${k}`, placeholder: 'Value for this run' })]);
   const shots = C.h('input', { type: 'checkbox', checked: true });
   const body = C.h('div', { class: 'runbody' });
+  const setBody = (...k) => body.replaceChildren(...k.flat().filter(Boolean));
   const d = openDlg('rundlg', [body]);
   let run = null, idx = 0, list = [], objUrl = null;
   const stats = () => { const c = { done: 0, skipped: 0, failed: 0 }; run.results.forEach((r) => { if (r) c[r.status]++; }); return c; };
   const closeBtn = btn('Close', () => d.close());
 
   function setup() {
-    body.replaceChildren(
+    setBody(
       C.h('h3', {}, 'Run this guide'),
       C.h('p', { class: 'hint' }, 'Work through the steps one at a time and mark each Done, Skipped or Failed. The finished run is kept here, and you can download it as a record. The guide itself is not changed.'),
       C.h('label', { class: 'fld' }, 'Operator', operator),
@@ -295,13 +296,13 @@ export async function openRun() {
     note.value = res ? res.note : '';
     const mark = (status) => () => { run.results[idx] = { stepId: s.id, n: idx + 1, title: s.title || '', status, ts: Date.now(), note: note.value.trim() }; if (idx < n - 1) { idx++; step(); } else { const left = run.results.filter((r) => !r).length; if (left) { idx = run.results.findIndex((r) => !r); step(); } else finish(); } };
     const media = C.h('div', { class: 'runimg' });
-    body.replaceChildren(
+    setBody(
       C.h('div', { class: 'runhead' }, C.h('h3', {}, `Step ${idx + 1} of ${n}`), C.h('span', { class: 'hint', role: 'status' }, `${c.done} done${c.skipped ? ', ' + c.skipped + ' skipped' : ''}${c.failed ? ', ' + c.failed + ' failed' : ''}`)),
       C.h('progress', { max: n, value: run.results.filter(Boolean).length, 'aria-label': 'Run progress' }),
       s.section ? C.h('div', { class: 'runsec' }, s.section) : null,
       s.title ? C.h('h4', {}, s.title) : null,
       media,
-      s.text ? C.h('div', { class: 'runtext', innerHTML: mdHtml(s.text) }) : null,
+      s.text ? (() => { const d = C.h('div', { class: 'runtext' }); d.innerHTML = mdHtml(s.text); return d; })() : null,
       s.calloutText ? C.h('div', { class: 'runcall' }, (s.calloutType ? s.calloutType.toUpperCase() + ': ' : '') + s.calloutText) : null,
       s.minutes ? C.h('p', { class: 'hint' }, `About ${s.minutes} min`) : null,
       res ? C.h('p', { class: 'hint' }, `Marked ${res.status} at ${new Date(res.ts).toLocaleTimeString()}. Choose again to change it.`) : null,
@@ -319,7 +320,7 @@ export async function openRun() {
     const key = await C.db.putOne('runs', { ...rec, shots: undefined, hasShots: !!rec.shots });
     run.id = key; prev.push(run);
     const c = stats();
-    body.replaceChildren(C.h('h3', {}, 'Run finished'),
+    setBody(C.h('h3', {}, 'Run finished'),
       C.h('p', {}, `${c.done} done, ${c.skipped} skipped, ${c.failed} failed, taking ${dur(run.finished - run.started)}.`),
       C.h('p', { class: 'hint' }, 'The run is saved on this computer. Download the record to keep or share it.'),
       C.h('menu', { class: 'dlgbtns' }, closeBtn, btn('Download record', () => saveFile(`${safeName(run.guide)} run ${new Date(run.started).toISOString().slice(0, 10)}.html`, new Blob([recordHtml(run, rec.shots)], { type: 'text/html' })), 'primary')));
@@ -331,7 +332,7 @@ export async function openRun() {
       return C.h('div', { class: 'shrow' }, C.h('div', { class: 'shtxt' }, C.h('b', {}, when(r.started)), C.h('span', { class: 'hint' }, `${r.operator || 'No name'} \u00b7 ${c.done} done, ${c.skipped} skipped, ${c.failed} failed`)),
         C.h('div', { class: 'shbtn' }, btn('Download', () => saveFile(`${safeName(r.guide)} run ${new Date(r.started).toISOString().slice(0, 10)}.html`, new Blob([recordHtml(r, null)], { type: 'text/html' }))), del));
     });
-    body.replaceChildren(C.h('h3', {}, 'Previous runs'), C.h('p', { class: 'hint' }, 'Records downloaded from here have no screenshots; tick the option when you start a run to include them in that run\u2019s download.'), C.h('div', { class: 'shlist' }, ...(rows.length ? rows : [C.h('p', { class: 'hint' }, 'None yet.')])), C.h('menu', { class: 'dlgbtns' }, btn('Back', setup), closeBtn));
+    setBody(C.h('h3', {}, 'Previous runs'), C.h('p', { class: 'hint' }, 'Records downloaded from here have no screenshots; tick the option when you start a run to include them in that run\u2019s download.'), C.h('div', { class: 'shlist' }, ...(rows.length ? rows : [C.h('p', { class: 'hint' }, 'None yet.')])), C.h('menu', { class: 'dlgbtns' }, btn('Back', setup), closeBtn));
   }
   d.addEventListener('close', () => { if (objUrl) URL.revokeObjectURL(objUrl); });
   setup();
@@ -387,9 +388,10 @@ export async function renderVersions(pane) {
   await draw();
 }
 
-const tok = (t) => String(t || '').split(/(\s+)/).filter((x) => x !== '');
+const plain = (t) => String(t || '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+const tok = (t) => plain(t).split(/(\s+)/).filter((x) => x !== '');
 function wordDiff(a, b) {
-  const A = tok(a), B = tok(b);
+  const A = tok(a), B = tok(b); a = plain(a); b = plain(b);
   if (A.length * B.length > 250000) return [['del', a], ['ins', b]];
   const L = Array.from({ length: A.length + 1 }, () => new Uint16Array(B.length + 1));
   for (let i = A.length - 1; i >= 0; i--) for (let j = B.length - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
@@ -437,7 +439,7 @@ async function compareDlg(rec) {
   const guideChanges = [];
   if (rec.name !== sess.name) guideChanges.push('Guide name');
   for (const k of new Set([...Object.keys(rec.doc || {}), ...Object.keys(sess.doc || {})])) if (J((rec.doc || {})[k]) !== J((sess.doc || {})[k])) guideChanges.push(k);
-  if (J(rec.vars) !== J(sess.vars)) guideChanges.push('Placeholder values');
+  if (J(rec.vars || {}) !== J(sess.vars || {})) guideChanges.push('Placeholder values');
   const same = rows.filter((r) => r.kind === 'same').length;
   const showSame = C.h('input', { type: 'checkbox' });
   const box = C.h('div', { class: 'cmprows' });
@@ -456,7 +458,7 @@ async function compareDlg(rec) {
         const visual = r.imageChanged || r.changes.some((c) => ['Marks', 'Black boxes and blurs', 'Crop', 'Click point', 'Click box', 'Click marker'].includes(c));
         if (visual) { const [x, y] = await Promise.all([imgOf(r.a, r.n), imgOf(r.b, r.n)]); el.append(C.h('div', { class: 'cmpimgs' }, C.h('figure', {}, x || C.h('span', { class: 'hint' }, 'No picture'), C.h('figcaption', {}, 'Saved version')), C.h('figure', {}, y || C.h('span', { class: 'hint' }, 'No picture'), C.h('figcaption', {}, 'Now')))); }
       } else if (r.kind === 'added' || r.kind === 'removed') {
-        if (s.text) el.append(C.h('div', { class: 'cmpf' }, C.h('small', {}, 'Text'), C.h('div', {}, s.text)));
+        if (s.text) el.append(C.h('div', { class: 'cmpf' }, C.h('small', {}, 'Text'), C.h('div', {}, plain(s.text))));
         const im = await imgOf(s, r.n); if (im) el.append(C.h('div', { class: 'cmpimgs' }, C.h('figure', {}, im)));
       }
       box.append(el);
