@@ -14,6 +14,7 @@ import * as setsync from './setsync.js';
 import { LOGO_SIZES, DEFAULT_THEME, cleanTheme, newThemeId, uniqueName, themeToFile, themeFromFile, MAX_LOGO_CHARS, SECTIONS, INFO_KEYS, INFO_REV, expandTokens, THEME_KEYS, themeInfoValues, isPlain } from './gtheme.js';
 import { exportVideo, exportGif, pickVideoMime, introFrame, stepFrame, noteFrame, noteLineCount, needsNoteSlide, noteDur, STRIP_LINES, OWN_SLIDE_LINES } from './video.js';
 import { openPicker } from './colorpicker.js';
+import * as V2 from './v2.js';
 import { micButton, setDictation, getDictation, dictationSupported } from './dictate.js';
 
 const $ = (s) => document.querySelector(s);
@@ -359,7 +360,36 @@ const oneLineSimple = (t) => String(t || '').replace(/\s+/g, ' ').trim();
 
 // ---------- markdown ----------
 // Export options (global): image link style, image folder, file-name prefix, YAML front matter.
-let exp = { linkStyle: 'md', imageDir: 'images', prefix: false, frontmatter: false, flow: false, maxWidth: 0, border: false, shadow: false, pdf: false, callouts: 'plain', noUrls: false, remind: true, trashDays: 0, shot: 'png', dateFmt: 'iso', author: '' };
+V2.initV2({
+  h, $, db, getSession: () => session, getSteps: () => steps, getExp: () => exp, setStatus: (m, a) => setStatus(m, a),
+  addImageSteps: (...a) => addImageSteps(...a), putImages: (...a) => putImages(...a),
+  refreshCaptureUi: () => refreshCaptureUi(),
+  normalise: (s) => normalise(s), saveSoon: (s) => saveSoon(s), renderAll: () => renderAll(), commit: (l) => commit(l),
+  orderAfter: (c) => orderAfter(c), orderBefore: (c) => orderBefore(c), newStep: (o) => newStep(o), insertLocal: (s) => insertLocal(s),
+  snapSteps: () => snapSteps(), exportSteps: () => exportSteps(), scanVars: () => scanVars(), exName: (s) => exName(s),
+  finalCanvas: (l, i) => finalCanvas(l, i), stepCanvas: (s, n) => stepCanvas(s, n),
+  restoreSnapshot: (snaps, label) => restoreSnapshot(snaps, label),
+  afterGuideChange: () => { fillSessionSelect(); fillGuideSettings(); gdBadges(); updateMd(); },
+});
+async function stepCanvas(s, n) {
+  const bmp = await loadBitmap(s.image);
+  const c = renderStep(s, bmp, { marker: s.showMarker !== false, applyCrop: true, badge: session.numBadges ? n : 0 });
+  bmp.close();
+  return finishImage(c, { maxWidth: 900, border: false, shadow: false });
+}
+// Puts a saved list of steps in place of the current ones as one undoable history entry
+async function restoreSnapshot(snaps, label) {
+  commit('edit');
+  gh.list.splice(gh.i + 1);
+  gh.list.push({ steps: snaps.map((s) => ({ ...cloneStep(s), sessionId: session.id })), sig: '', label: label || 'Restore' });
+  if (gh.list.length > MAX_HIST) gh.list.shift();
+  await gotoHist(gh.list.length - 1);
+}
+function refreshCaptureUi() {
+  const ok = V2.capture.available();
+  document.querySelectorAll('.capbtn').forEach((b) => { b.disabled = !ok; b.title = ok ? (b.dataset.tip || '') : V2.capture.why(); });
+}
+let exp = { linkStyle: 'md', imageDir: 'images', prefix: false, frontmatter: false, flow: false, maxWidth: 0, border: false, shadow: false, pdf: false, callouts: 'plain', noUrls: false, remind: true, trashDays: 0, shot: 'png', dateFmt: 'iso', author: '', capDelay: 3 };
 const safeDir = (v) => String(v || '').trim().replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '');
 const imgFile = (i) => `${exp.prefix ? (slug(session.name) || 'guide') + '-' : ''}step-${pad(i + 1)}.png`;
 const imgPath = (i) => { const d = safeDir(exp.imageDir); return (d ? d + '/' : '') + imgFile(i); };
@@ -602,6 +632,12 @@ function buildCardInner(step) {
   const closeMore = () => { moreMenu.hidden = true; document.removeEventListener('pointerdown', outMore, true); };
   const outMore = (e) => { if (!moreMenu.contains(e.target) && e.target !== moreBtn) closeMore(); };
   const mItem = (t, fn, title) => h('button', { type: 'button', title: title || '', onclick: () => { closeMore(); fn(); } }, t);
+  const capItem = (t, mode, st) => {
+    const b = mItem(t, () => V2.captureInto(mode, st), 'Share a window or screen with the browser and add a picture of it. Nothing is saved except the captured picture.');
+    b.classList.add('capbtn'); b.dataset.tip = b.title;
+    b.disabled = !V2.capture.available(); if (b.disabled) b.title = V2.capture.why();
+    return b;
+  };
   moreMenu.append(
     h('div', { class: 'ddh' }, 'Add'),
     mItem('Section heading here', () => { step.section = step.section == null ? '' : step.section; secRow.hidden = false; secIn.focus(); saveSoon(step); }, 'Start a new section here: adds a heading above this step in the exports'),
@@ -616,6 +652,13 @@ function buildCardInner(step) {
     mItem('Re-capture from the page', () => recapture(step), 'Take a fresh screenshot for this step (keeps its title and text)'),
     step.image ? mItem('Replace from file\u2026', () => pickImage(step), 'Swap this step\'s screenshot for an image file. You can also drop an image onto the screenshot.') : null,
     step.image ? mItem('Replace from clipboard\u2026', () => armClipboard('replace', step), RRKeys.t('Swap this step\'s screenshot for one you have copied: then press Ctrl/Cmd+V')) : null,
+    h('div', { class: 'ddh' }, 'Shared steps'),
+    mItem(step.shared ? 'Update the shared step from this one' : 'Save as shared step\u2026', () => V2.shareStep(step), 'Keep this step so you can insert it into this or other guides. Changes can be pushed to every copy.'),
+    mItem('Insert shared step above\u2026', () => V2.insertShared(step, true)),
+    mItem('Insert shared step below\u2026', () => V2.insertShared(step, false)),
+    h('div', { class: 'ddh' }, 'Window capture'),
+    capItem('Capture a window below\u2026', 'below', step),
+    step.image ? capItem('Replace with a window capture\u2026', 'replace', step) : null,
   );
   const moreBtn = h('button', { class: 'ico more', type: 'button', title: 'More: add a section or step, record into the guide, re-capture or replace the screenshot', 'aria-label': 'More actions for this step', 'aria-haspopup': 'true',
     onclick: () => { if (moreMenu.hidden) { moreMenu.hidden = false; document.addEventListener('pointerdown', outMore, true); } else closeMore(); } });
@@ -737,7 +780,7 @@ function buildCardInner(step) {
   card.addEventListener('marked', () => { setStatus('Marked. Type the name of the control.'); if (ta.value.includes('**label**')) selectLabel(); });
   const showStarters = () => { starters.hidden = !(step.image && step.kind === 'manual' && !ta.value.trim()); };
   ta.addEventListener('input', showStarters); showStarters();
-  card.append(head, secRow, titleRow, taRow, starters, chips, narrBox);
+  card.append(head, secRow, V2.sharedChip(step), titleRow, taRow, starters, chips, narrBox);
   autosizeSoon(ta);
 
   if (step.image) buildImageUi(card, step);
@@ -884,7 +927,7 @@ function buildImageUi(card, step) {
   let raf = 0;
   let sizeSel, textIn, fillCb, delBtn, colorBtn, undoBtn, redoBtn, labelBtn, resetCropBtn, textWrap, fillLab, cropWrap, cropW, opIn, opWrap, opVal, layersBtn, zoomLab;
 
-  let blurWrap = null, blurSel = null, selR = null, opLab = null;
+  let repBtn = null, blurWrap = null, blurSel = null, selR = null, opLab = null;
   const getRed = () => (!ui.sel && selR && step.redactions.includes(selR) ? selR : null);
   const isRed = (o) => !!o && !('type' in o);
   const curObj = () => getSel() || getRed();
@@ -1015,6 +1058,7 @@ function buildImageUi(card, step) {
     delBtn.title = co && co.locked ? 'Locked. Unlock it in the Layers list to delete it.' : 'Delete the selected mark (Delete key)';
     const rsel = getRed();
     if (blurWrap) { blurWrap.hidden = !(ui.tool === 'blur' || (rsel && rsel.mode === 'blur')); blurSel.value = rsel && rsel.mode === 'blur' ? (rsel.strength || 'std') : blurPref; }
+    if (repBtn) repBtn.hidden = !rsel;
     if (opLab) opLab.textContent = a ? 'Opacity' : 'Opacity (next mark)';
     const op = a ? (a.opacity || 1) : ui.opacity;
     opIn.value = String(Math.round(op * 100)); if (document.activeElement !== opVal) opVal.value = String(Math.round(op * 100));
@@ -1696,6 +1740,7 @@ function buildImageUi(card, step) {
   );
   textWrap = h('label', { class: 'fld-inline' }, 'Label text', textIn);
   textWrap.hidden = true;
+  repBtn = h('button', { type: 'button', class: 'repbtn', hidden: true, title: 'Add a copy of this black box or blur, in the same place, to other steps', onclick: () => { const rd = getRed(); if (rd) V2.repeatRedaction(rd, step); } }, 'Repeat on other steps\u2026');
   blurWrap = h('label', { class: 'fld-inline', hidden: true, title: 'How coarse the blur is. Light can leave small text readable. For passwords, keys and tokens use Strong or a black box.' }, 'Blur',
     (() => { const s = h('select', { 'aria-label': 'Blur strength for new blurs', onchange: () => { const rd = getRed(); if (rd && rd.mode === 'blur') { if (s.value === 'std') delete rd.strength; else rd.strength = s.value; persistData(); commit(); } else blurPref = s.value; } },
       ...[['light', 'Light'], ['std', 'Standard'], ['strong', 'Strong']].map(([v, t]) => h('option', { value: v }, t))); s.value = blurPref; blurSel = s; return s; })());
@@ -1705,6 +1750,7 @@ function buildImageUi(card, step) {
     h('label', { class: 'fld-inline' }, 'Size', sizeSel),
     opWrap,
     blurWrap,
+    repBtn,
     (fillLab = h('label', { class: 'fld-inline', title: 'Solid background behind square labels' }, fillCb, ' Fill')),
     textWrap,
     h('span', { class: 'tsep', 'aria-hidden': 'true' }),
@@ -1803,6 +1849,8 @@ function renderAll() {
   root.append(h('div', { class: 'addrow' }, h('button', { onclick: () => addBelow(steps[steps.length - 1]) }, 'Add step'),
     h('button', { title: 'Record more steps onto the end of this guide', onclick: () => recordAfter(steps[steps.length - 1] || null) }, 'Record more steps'),
     h('button', { title: 'Add screenshots from files: one new step per image, in file-name order. You can also drop image files onto the page.', onclick: pickImages }, 'Add images\u2026'),
+    h('button', { title: 'Insert a step you saved as a shared step', onclick: () => V2.insertShared(null, false) }, 'Insert shared step\u2026'),
+    (() => { const b = h('button', { class: 'capbtn', 'data-tip': 'Share a window or screen with the browser and add a picture of it as a new step at the end.', onclick: () => V2.captureInto('end', null) }, 'Capture a window\u2026'); b.title = b.dataset.tip; b.disabled = !V2.capture.available(); if (b.disabled) b.title = V2.capture.why(); return b; })(),
     h('button', { title: RRKeys.t('Add a screenshot you have copied (Ctrl/Cmd+V) as a new step at the end'), onclick: () => armClipboard('insert', steps[steps.length - 1] || null, false, true) }, 'Add from clipboard\u2026'),
     h('p', { class: 'hint' }, RRKeys.t('Tip: Paste (Ctrl/Cmd+V) or drop screenshots to add them as steps. Drop one onto a screenshot to replace it.'))));
   updateMd();
@@ -2130,7 +2178,7 @@ const blobIds = new WeakMap();
 let blobSeq = 0;
 const bid = (b) => { if (!b) return 0; if (!blobIds.has(b)) blobIds.set(b, ++blobSeq); return blobIds.get(b); };
 const stepSig = (s) => JSON.stringify([s.id, s.order, s.section, s.hidden, s.title, s.text, s.calloutType || '', s.calloutText || '', s.minutes || 0, JSON.stringify(s.decision || null), s.narration || '', s.audioMs || 0,
-  bid(s.image), bid(s.audio), s.includeUrl, s.url, s.showMarker, s.rev || 0, s.redactions, s.crop, s.annotations, s.point, s.rect]);
+  bid(s.image), bid(s.audio), JSON.stringify(s.shared || null), s.includeUrl, s.url, s.showMarker, s.rev || 0, s.redactions, s.crop, s.annotations, s.point, s.rect]);
 const sigOf = (list) => list.map(stepSig).join('|');
 // Snapshots share the image and audio blobs with the live steps (blobs are immutable), so they cost almost nothing to take.
 const cloneStep = (s) => {
@@ -2145,6 +2193,7 @@ function histInit() {
   clearTimeout(commitTimer);
   gh = { list: session ? [{ steps: snapSteps(), sig: sigOf(steps), label: 'start' }] : [], i: 0 };
   updateUndoBtns();
+  if (session) V2.sessionOpened();
 }
 function queueCommit() {
   if (applying) return;
@@ -4367,6 +4416,7 @@ $('#sessionName').addEventListener('change', async (e) => {
   fillSessionSelect();
   updateMd();
 });
+$('#runBtn').addEventListener('click', () => V2.openRun());
 $('#mergeBtn').addEventListener('click', async () => {
   if (!session) return;
   const others = sessions.filter((x) => !x.trashed && x.id !== session.id).sort((x, y) => x.created - y.created);
@@ -4905,7 +4955,7 @@ async function fillAppSettings() {
   $('#expPdfSave').checked = !!exp.pdf;
   $('#expNoUrls').checked = !!exp.noUrls;
   $('#expRemind').checked = exp.remind !== false;
-  $('#trashDays').value = String(exp.trashDays || 0); $('#shotQ').value = exp.shot || 'png'; $('#dateFmt').value = exp.dateFmt || 'iso'; $('#defOwner').value = exp.author || '';
+  $('#capDelay').value = String(exp.capDelay ?? 3); $('#trashDays').value = String(exp.trashDays || 0); $('#shotQ').value = exp.shot || 'png'; $('#dateFmt').value = exp.dateFmt || 'iso'; $('#defOwner').value = exp.author || '';
   $('#clickCrop').checked = !!(await db.getMeta('clickCrop'));
   $('#navSteps').checked = !!(await db.getMeta('navSteps'));
   const { narr } = await chrome.storage.local.get('narr');
@@ -4941,6 +4991,7 @@ function renderVars() {
 }
 function gdTab(t) {
   if (t === 'vars') renderVars();
+  if (t === 'versions') V2.renderVersions($('#gdForm [data-p=versions]'));
   for (const b of $('#gdTabs').querySelectorAll('button')) { const on = b.dataset.t === t; b.classList.toggle('a', on); b.setAttribute('aria-selected', String(on)); }
   for (const p of $('#gdForm').querySelectorAll('.gt-pane')) p.hidden = p.dataset.p !== t;
   $('#gdForm').scrollTop = 0;
@@ -5279,6 +5330,7 @@ $('#settingsGo').addEventListener('click', async (e) => {
 }
 // Cancel, Esc or any other way out puts the saved accent back
 $('#appDlg').addEventListener('close', () => { if (window.RRTheme && (!sameHex(accentPick, accentSaved) || !sameHex(secPick, secSaved))) { window.RRTheme.applyAccent(accentSaved, secSaved); accentPick = accentSaved; secPick = secSaved; } });
+$('#capTest').addEventListener('click', () => V2.testCapture($('#capOut')));
 $('#appGo').addEventListener('click', async (e) => {
   e.preventDefault();
   if (window.RRTheme) { window.RRTheme.setAccent(accentPick, secPick); accentSaved = accentPick; secSaved = secPick; }
@@ -5286,7 +5338,7 @@ $('#appGo').addEventListener('click', async (e) => {
   $('#appDlg').close();
   exp = { linkStyle: $('#expStyle').value, imageDir: $('#expDir').value.trim(), prefix: $('#expPrefix').checked, frontmatter: $('#expFront').checked, flow: $('#expFlowOn').checked,
     maxWidth: Math.max(0, Math.round(Number($('#expMax').value) || 0)), border: $('#expBorder').checked, shadow: $('#expShadow').checked, pdf: $('#expPdfSave').checked, callouts: $('#expCallout').value, noUrls: $('#expNoUrls').checked, remind: $('#expRemind').checked,
-    trashDays: Number($('#trashDays').value) || 0, shot: $('#shotQ').value, dateFmt: $('#dateFmt').value, author: $('#defOwner').value.trim().slice(0, 80) };
+    capDelay: Number($('#capDelay').value) || 0, trashDays: Number($('#trashDays').value) || 0, shot: $('#shotQ').value, dateFmt: $('#dateFmt').value, author: $('#defOwner').value.trim().slice(0, 80) };
   chrome.storage.local.set({ shot: exp.shot });
   purgeTrash();
   const { narr } = await chrome.storage.local.get('narr');

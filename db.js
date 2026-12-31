@@ -1,6 +1,6 @@
 // IndexedDB helpers shared by the service worker and the editor page.
 const DB_NAME = 'step-recorder';
-const DB_VER = 2;
+const DB_VER = 3;
 let dbp;
 
 function open() {
@@ -15,6 +15,10 @@ function open() {
         s.createIndex('session', 'sessionId');
       }
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+      // 2.0: shared steps, saved versions of a guide, and run records
+      if (!db.objectStoreNames.contains('shared')) db.createObjectStore('shared', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('versions')) db.createObjectStore('versions', { keyPath: 'id', autoIncrement: true }).createIndex('session', 'sessionId');
+      if (!db.objectStoreNames.contains('runs')) db.createObjectStore('runs', { keyPath: 'id', autoIncrement: true }).createIndex('session', 'sessionId');
     };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
@@ -54,8 +58,13 @@ export async function renameSession(id, name) {
 
 export async function deleteSession(id) {
   const db = await open();
-  const tx = db.transaction(['sessions', 'steps'], 'readwrite');
+  const tx = db.transaction(['sessions', 'steps', 'versions', 'runs'], 'readwrite');
   tx.objectStore('sessions').delete(id);
+  for (const n of ['versions', 'runs']) {
+    const os = tx.objectStore(n);
+    const ks = await req(os.index('session').getAllKeys(IDBKeyRange.only(id)));
+    ks.forEach((k) => os.delete(k));
+  }
   const steps = tx.objectStore('steps');
   const keys = await req(steps.index('session').getAllKeys(IDBKeyRange.only(id)));
   keys.forEach((k) => steps.delete(k));
@@ -201,3 +210,15 @@ export async function addSessionRecord(rec) {
   await done(tx);
   return id;
 }
+
+// ---- 2.0 stores: generic helpers ----
+export async function allOf(name) { const { s } = await store(name); return req(s.getAll()); }
+export async function getOne(name, key) { const { s } = await store(name); return req(s.get(key)); }
+export async function putOne(name, rec) {
+  const { tx, s } = await store(name, 'readwrite');
+  const key = await req(s.put(rec));
+  await done(tx);
+  return key;
+}
+export async function deleteOne(name, key) { const { tx, s } = await store(name, 'readwrite'); s.delete(key); await done(tx); }
+export async function bySession(name, sessionId) { const { s } = await store(name); return req(s.index('session').getAll(IDBKeyRange.only(sessionId))); }

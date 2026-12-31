@@ -1161,3 +1161,45 @@ body.layers-on #inspLayers .layerspanel.act { display: flex; flex-direction: col
 #inspLayers .lyrows { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
 #annHost .layersbtn[aria-pressed=true], #annHost .layersbtn[aria-pressed=true]:hover, #annHost .layersbtn[aria-pressed=true]:focus, #annHost .layersbtn[aria-pressed=true]:active { background: var(--accent); color: var(--on-accent, #fff); border-color: transparent; }
 #annHost .layersbtn[aria-pressed=true]:hover { filter: brightness(1.08); }
+
+.capbar { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: var(--surface); color: var(--text); border: 1px solid var(--accent); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.35); }
+.capbar[hidden] { display: none; }
+
+/* ---- 2.0: shared steps, run mode, versions, repeat redaction ---- */
+dialog.v2dlg { max-width: 640px; width: 92%; max-height: 88vh; overflow: auto; }
+dialog.rundlg, dialog.cmpdlg { max-width: 980px; }
+dialog.v2dlg h3 { margin: 0 0 8px; }
+.shlist { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.shrow { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--border2); border-radius: 8px; }
+.shtxt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.shtxt .hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shbtn { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.shthumb { width: 96px; height: 56px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border2); flex: none; }
+.shthumb.none { display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--muted); }
+.sharedchip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; padding: 5px 10px; border: 1px solid var(--border2); border-left: 3px solid var(--accent); border-radius: 6px; font-size: 12px; }
+.sharedchip.newer { border-left-color: #e0a100; }
+.sharedchip.missing { border-left-color: #c0392b; }
+.sharedchip .shname { flex: 1; min-width: 160px; }
+.chipbtn { font-size: 12px; padding: 2px 8px; }
+.runbody progress { width: 100%; height: 8px; margin: 4px 0 10px; }
+.runhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.runimg { margin: 8px 0; text-align: center; }
+.runcv { max-width: 100%; max-height: 52vh; width: auto; height: auto; border: 1px solid var(--border2); border-radius: 6px; }
+.runtext { margin: 8px 0; line-height: 1.5; }
+.runcall { margin: 8px 0; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--surface2, rgba(127,127,127,.1)); border-radius: 4px; }
+.runsec { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.runbody textarea { width: 100%; box-sizing: border-box; }
+.runvars { margin: 10px 0; display: flex; flex-direction: column; gap: 6px; }
+.runbtns { flex-wrap: wrap; }
+.cmprows { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.cmprow { border: 1px solid var(--border2); border-radius: 8px; padding: 8px 10px; }
+.cmphd { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.cmpbadge { font-size: 11px; padding: 1px 8px; border-radius: 10px; background: rgba(127,127,127,.2); }
+.cmpbadge.added { background: rgba(46,160,67,.3); } .cmpbadge.removed { background: rgba(218,54,51,.3); } .cmpbadge.changed { background: rgba(224,161,0,.3); }
+.cmpf { margin: 6px 0; } .cmpf small { display: block; color: var(--muted); }
+.wdiff ins { background: rgba(46,160,67,.3); text-decoration: none; } .wdiff del { background: rgba(218,54,51,.3); }
+.cmpimgs { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; } .cmpimgs figure { margin: 0; flex: 1; min-width: 240px; text-align: center; }
+.cmpcv { max-width: 100%; height: auto; border: 1px solid var(--border2); border-radius: 4px; } .cmpimgs figcaption { font-size: 11px; color: var(--muted); }
+.replist { max-height: 40vh; overflow: auto; display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.menurow { display: flex; gap: 6px; }
+.repbtn { white-space: nowrap; }

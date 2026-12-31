@@ -80,6 +80,7 @@
       <div class="dd" id="moreDd">
         <button id="moreBtn" type="button" class="iconbtn" title="More: merge recordings, Markdown preview, step badges" aria-label="More" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></g></svg></button>
         <div class="ddmenu" id="moreMenu" hidden>
+          <button id="runBtn" type="button" title="Work through this guide one step at a time, mark each step, and keep a record of the run">Run this guide&hellip;</button>
           <button id="mergeBtn" type="button" title="Append other recordings to this guide">Merge recordings&hellip;</button>
         <button id="clearAllFmt" type="button" title="Remove bold, italic, strikethrough and code (not links) from every step and callout in this guide. Undo reverses it.">Clear formatting from all steps</button>
           <button id="toggleMd" type="button" role="menuitemcheckbox" aria-checked="false">Markdown preview</button>
@@ -532,6 +533,11 @@
 
       </section>
       <section class="grp">
+      <h4>Screen capture</h4>
+        <div class="srow2"><div class="st"><b>Delay before capturing</b><span class="hint">After you pick a window, this gives you time to switch to it. Captured pictures stay on this computer.</span></div><select id="capDelay" aria-label="Delay before capturing"><option value="0">None</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div>
+        <div class="srow2"><div class="st"><b>Test screen capture</b><span class="hint">Checks whether this browser lets you capture a window. If your organisation blocks it, the capture options are greyed out until a test works.</span><span class="hint" id="capOut" role="status"></span></div><button type="button" id="capTest">Test</button></div>
+      </section>
+      <section class="grp">
       <h4>Narration</h4>
         <div class="srow2"><div class="st"><b>Transcribe narration</b><span class="hint">Off by default. Audio goes to your browser's speech service (Google in Chrome, Microsoft in Edge); everything else stays local.</span></div><div class="segmented" data-for="narrTranscribe" role="group" aria-label="Transcribe narration"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="narrTranscribe" hidden></div>
 
@@ -718,7 +724,7 @@
     <div class="gd-tpl" id="gdTpl"><label>Template <select id="gdTplSel" aria-label="Apply a template to this guide"></select></label><button type="button" id="gdTplSave" title="Save this guide's details as a reusable template">Save as template&hellip;</button><button type="button" id="gdTplManage" title="Rename, edit, delete, import and export templates">Manage&hellip;</button></div>
     <div class="row2" id="gdTplSaveRow" hidden><input id="gdTplName" type="text" maxlength="60" placeholder="Template name, e.g. Saviynt change" aria-label="Template name"><label class="chk"><input type="checkbox" id="gdTplRevs"> Include revision rows</label><button type="button" id="gdTplOk" class="primary">Save</button><button type="button" id="gdTplCancel">Cancel</button></div>
     <p class="hint" id="gdTplMsg" aria-live="polite"></p>
-    <div class="rtabs gt-tabs" id="gdTabs" role="tablist" aria-label="Guide details sections"><button type="button" role="tab" data-t="details" class="a" aria-selected="true">Details</button><button type="button" role="tab" data-t="content" aria-selected="false">Content</button><button type="button" role="tab" data-t="revisions" aria-selected="false">Revisions</button><button type="button" role="tab" data-t="vars" aria-selected="false">Placeholders</button></div>
+    <div class="rtabs gt-tabs" id="gdTabs" role="tablist" aria-label="Guide details sections"><button type="button" role="tab" data-t="details" class="a" aria-selected="true">Details</button><button type="button" role="tab" data-t="content" aria-selected="false">Content</button><button type="button" role="tab" data-t="revisions" aria-selected="false">Revisions</button><button type="button" role="tab" data-t="vars" aria-selected="false">Placeholders</button><button type="button" role="tab" data-t="versions" aria-selected="false">Versions</button></div>
     <div id="gdForm" class="gt-form" tabindex="0" role="region" aria-label="Guide details">
       <div class="gt-pane" data-p="details">
         <div class="gd-2">
@@ -748,6 +754,12 @@
         <div class="gd-revhead"><span>Version</span><span>Date</span><span>Author</span><span>Change</span><span></span></div>
         <div id="revRows" class="rev-rows"></div>
         <div class="row2"><button type="button" id="revAdd">Add revision</button></div>
+      </div>
+      <div class="gt-pane" data-p="versions" hidden>
+        <span class="hint">Save a version before a big change. You can compare it with the guide as it is now, or go back to it. The last 20 are kept on this computer, and are not part of a backup.</span>
+        <div class="row2"><input id="verLabel" type="text" maxlength="80" placeholder="Label, e.g. Before the Entra change" aria-label="Version label"><button type="button" id="verSave" class="primary">Save version</button></div>
+        <p id="verMsg" class="hint" role="status"></p>
+        <div id="verRows" class="shlist"></div>
       </div>
       <div class="gt-pane" data-p="vars" hidden>
         <span class="hint">Type <code>{{name}}</code> anywhere in your steps, title, description or notes, for example <code>{{username}}</code> or <code>{{ticket}}</code>. Fill the values in here and every export uses them. Empty values leave the <code>{{name}}</code> in place.</span>
