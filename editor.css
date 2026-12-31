@@ -1085,3 +1085,31 @@ body.no-guide .hgroup + .tsep { display: none; }
 
 #appDlg .subhead { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--border); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 #appDlg .segmented button:disabled.on { background: var(--surface2); color: var(--muted); border-color: transparent; }
+
+/* zoom, layers, opacity, crop width */
+.stage { position: relative; }
+.imgwrap.zoomed { overflow: auto; max-height: 78vh; }
+.imgwrap.panready, .imgwrap.panready .overlay { cursor: grab !important; }
+.cropfld input.cropw { width: 70px; }
+.fld-inline input.opin { width: 90px; vertical-align: middle; }
+.opval { min-width: 36px; display: inline-block; }
+.zoomgrp { display: inline-flex; align-items: center; gap: 2px; }
+.zoomgrp .zoomlab { min-width: 52px; }
+.layersbtn[aria-pressed=true] { background: var(--accent); color: var(--on-accent, #fff); border-color: transparent; }
+.layerspanel { display: none; margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; background: var(--surface); }
+body.layers-on .ann-active .layerspanel { display: block; }
+.lyhead { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; padding: 2px 2px 6px; }
+.lyrow { display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 6px; cursor: pointer; }
+.lyrow:hover { background: var(--hover); }
+.lyrow.sel { background: var(--accent-soft, var(--hover)); outline: 1px solid var(--accent); }
+.lyrow.red { cursor: default; }
+.lyrow .lyn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lyrow .lyi svg, .lyrow .eye svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+.lyrow button.eye, .lyrow button.mv { height: 24px; min-width: 24px; padding: 0 4px; line-height: 1; }
+.lyrow button.eye.off { opacity: .45; }
+.lyrow button.eye.off svg { stroke-dasharray: 2 2; }
+.lyrow button.mv { font-size: 10px; }
+.lyempty { padding: 4px 6px; }
+.hidnote { position: sticky; left: 0; bottom: 0; display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: -34px; position: relative; padding: 6px 10px; background: rgba(20,20,20,.86); color: #fff; font-size: 12px; line-height: 1.3; z-index: 3; }
+.hidnote[hidden] { display: none; }
+.hidnote button { height: 22px; padding: 0 8px; font-size: 12px; }

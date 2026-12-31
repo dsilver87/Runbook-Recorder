@@ -125,6 +125,7 @@ function drawAnn(g, a, W, H) {
   g.lineWidth = lw;
   g.lineJoin = 'round';
   g.lineCap = 'round';
+  if (a.opacity > 0 && a.opacity < 1 && a.type !== 'zoom' && a.type !== 'spotlight') g.globalAlpha = a.opacity;
   if (a.type === 'rect') {
     roundedRect(g, a.x * W, a.y * H, a.w * W, a.h * H, Math.min(6, lw * 1.5));
     g.stroke();
@@ -133,14 +134,14 @@ function drawAnn(g, a, W, H) {
     g.fill();
   } else if (a.type === 'marker') {
     if (a.pts && a.pts.length > 1) {
-      g.globalAlpha = 0.4;
+      g.globalAlpha *= 0.4;
       g.lineWidth = sz(SIZES.marker, a) * W;
       g.beginPath();
       a.pts.forEach((q, i) => (i ? g.lineTo(q[0] * W, q[1] * H) : g.moveTo(q[0] * W, q[1] * H)));
       g.stroke();
     }
   } else if (a.type === 'highlight') {
-    g.globalAlpha = 0.35;
+    g.globalAlpha *= 0.35;
     g.fillRect(a.x * W, a.y * H, a.w * W, a.h * H);
   } else if (a.type === 'ellipse') {
     g.beginPath();
@@ -271,7 +272,9 @@ function drawZooms(g, zooms, W, H) {
   }
 }
 
-export function renderStep(step, bmp, { marker = true, applyCrop = false, badge = 0 } = {}) {
+// hide: optional Set of annotation / redaction objects to leave out. The editor's Layers eye uses it for the on-screen view only; exports never pass it.
+export function renderStep(step, bmp, { marker = true, applyCrop = false, badge = 0, hide = null } = {}) {
+  const shown = (list) => (hide && hide.size ? (list || []).filter((x) => !hide.has(x)) : (list || []));
   const W = bmp.width;
   const H = bmp.height;
   const c = document.createElement('canvas');
@@ -281,7 +284,7 @@ export function renderStep(step, bmp, { marker = true, applyCrop = false, badge 
   g.drawImage(bmp, 0, 0);
 
   // Spotlight: dim everything except the spotlighted areas (drawn under all other marks).
-  const spots = (step.annotations || []).filter((a) => a.type === 'spotlight');
+  const spots = shown(step.annotations).filter((a) => a.type === 'spotlight');
   if (spots.length) {
     g.save();
     g.fillStyle = 'rgba(0,0,0,0.6)';
@@ -294,9 +297,9 @@ export function renderStep(step, bmp, { marker = true, applyCrop = false, badge 
   }
 
   if (marker) drawMarker(g, step, W, H);
-  for (const a of step.annotations || []) drawAnn(g, a, W, H);
+  for (const a of shown(step.annotations)) drawAnn(g, a, W, H);
 
-  for (const r of step.redactions || []) {
+  for (const r of shown(step.redactions)) {
     const x = Math.round(r.x * W);
     const y = Math.round(r.y * H);
     const w = Math.max(1, Math.round(r.w * W));
@@ -305,7 +308,7 @@ export function renderStep(step, bmp, { marker = true, applyCrop = false, badge 
     else { g.fillStyle = '#000'; g.fillRect(x, y, w, h); }
   }
 
-  const zooms = (step.annotations || []).filter((a) => a.type === 'zoom');
+  const zooms = shown(step.annotations).filter((a) => a.type === 'zoom');
   if (zooms.length) drawZooms(g, zooms, W, H);
 
 

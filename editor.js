@@ -491,7 +491,7 @@ const norm = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.
 let dragId = null;
 let activeUi = null;
 let customColors = [];
-let lastUsed = { color: '#ff3d00', size: 2, fill: true, label: 'text' };
+let lastUsed = { color: '#ff3d00', size: 2, fill: true, label: 'text', opacity: 1 };
 let annClip = null;               // copied annotation (shared between steps)
 // Copy / Paste live in the top bar and act on the step you last worked on.
 function updateAnnBtns() {
@@ -520,6 +520,7 @@ function setSvg(el, markup) {
 }
 
 const ICONS = {
+  eye: ICON('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   select: ICON('<path d="M5 3l14 7-6 2-2 7z"/>'),
   rect: ICON('<rect x="4" y="6" width="16" height="12" rx="2"/>'),
   frect: ICON('<rect x="4" y="6" width="16" height="12" rx="2" fill="currentColor"/>'),
@@ -844,6 +845,7 @@ function activateCard(card) {
   $('#annDyn').replaceChildren(...card.__ann.bars);
   card.classList.add('ann-active');
   card.__ann.setTool(sharedTool);
+  if (card.__ann.layers) card.__ann.layers();
   updateWho();
 }
 function ensureActiveCard(wantId) {
@@ -863,8 +865,11 @@ function buildImageUi(card, step) {
   const dataLayer = h('div', { class: 'layer' });
   const selLayer = h('div', { class: 'layer' });
   const overlay = h('div', { class: 'overlay' }, dataLayer, selLayer);
-  const wrap = h('div', { class: 'imgwrap' }, holder, overlay);
-  const ui = { tool: null, color: lastUsed.color, size: lastUsed.size, fill: lastUsed.fill, sel: null, dims: { W: 1, H: 1 }, token: 0 };
+  const hidNoteTxt = h('span', {});
+  const hidNote = h('div', { class: 'hidnote', hidden: true, role: 'status' }, hidNoteTxt, h('button', { type: 'button', onclick: () => { ui.hidden.clear(); layersSig = ''; schedule(); } }, 'Show all'));
+  const stage = h('div', { class: 'stage' }, holder, overlay);
+  const wrap = h('div', { class: 'imgwrap' }, stage, hidNote);
+  const ui = { tool: null, color: lastUsed.color, size: lastUsed.size, fill: lastUsed.fill, opacity: lastUsed.opacity || 1, zoom: 1, hidden: new Set(), sel: null, dims: { W: 1, H: 1 }, token: 0 };
   const hist = histOf(step);
   const toolBtns = [];
   const colorBtns = [];
@@ -872,15 +877,15 @@ function buildImageUi(card, step) {
   let selBox = null;
   let handles = [];
   let raf = 0;
-  let sizeSel, textIn, fillCb, delBtn, colorBtn, undoBtn, redoBtn, labelBtn, resetCropBtn, textWrap, fillLab;
+  let sizeSel, textIn, fillCb, delBtn, colorBtn, undoBtn, redoBtn, labelBtn, resetCropBtn, textWrap, fillLab, cropWrap, cropW, opIn, opWrap, opVal, layersBtn, zoomLab;
 
   const getSel = () => step.annotations.find((a) => a.id === ui.sel) || null;
-  const newAnn = (type, props) => ({ id: newId(), type, color: ui.color, size: ui.size, ...props });
+  const newAnn = (type, props) => ({ id: newId(), type, color: ui.color, size: ui.size, ...(ui.opacity < 1 && type !== 'zoom' && type !== 'spotlight' ? { opacity: ui.opacity } : {}), ...props });
   const pointer = (e) => {
     const box = overlay.getBoundingClientRect();
     return { x: clamp((e.clientX - box.left) / box.width), y: clamp((e.clientY - box.top) / box.height) };
   };
-  const remember = () => { lastUsed = { ...lastUsed, color: ui.color, size: ui.size, fill: ui.fill }; db.setMeta('ann', lastUsed); };
+  const remember = () => { lastUsed = { ...lastUsed, color: ui.color, size: ui.size, fill: ui.fill, opacity: ui.opacity }; db.setMeta('ann', lastUsed); };
 
   let syncMark = () => {};
   // ----- canvas -----
@@ -891,11 +896,15 @@ function buildImageUi(card, step) {
     if (t !== ui.token || ui.unloaded) return;
     ui.dims = { W: bmp.width, H: bmp.height };
     const badge = session && session.numBadges ? visNo(step) : 0;
-    const c = renderStep(step, bmp, { marker: step.showMarker !== false, badge });
+    const c = renderStep(step, bmp, { marker: step.showMarker !== false, badge, hide: ui.hidden });
     c.className = 'shot';
     holder.replaceChildren(c);
     holder.style.aspectRatio = '';
     positionSel();
+    cropRefresh();
+    hidNote.hidden = !ui.hidden.size;
+    hidNoteTxt.textContent = `${ui.hidden.size} layer${ui.hidden.size === 1 ? '' : 's'} hidden in this view. Exports still include ${ui.hidden.size === 1 ? 'it' : 'them'}.`;
+    drawLayers();
   };
   const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; redraw(); }); };
   const persist = () => { saveSoon(step); schedule(); };
@@ -938,7 +947,17 @@ function buildImageUi(card, step) {
         h('button', { class: 'x', title: 'Remove', onclick: () => { step.redactions.splice(ri, 1); persistData(); commit(); } }, '×')));
     });
     if (resetCropBtn) resetCropBtn.hidden = !step.crop;
-    if (step.crop) dataLayer.append(h('div', { class: 'cropbox', style: pos(step.crop) }, h('span', { class: 'croplabel' }, 'Crop')));
+    if (step.crop) dataLayer.append(h('div', { class: 'cropbox', style: pos(step.crop) }, h('span', { class: 'croplabel' }, `Crop ${cropPx(step.crop).join(' × ')}`)));
+    if (cropWrap) {
+      cropWrap.hidden = !step.crop;
+      if (step.crop && document.activeElement !== cropW) cropW.value = String(cropPx(step.crop)[0]);
+    }
+  };
+  const cropPx = (c) => [Math.round(c.w * ui.dims.W), Math.round(c.h * ui.dims.H)];
+  const cropRefresh = () => {
+    const l = dataLayer.querySelector('.cropbox .croplabel');
+    if (l && step.crop) l.textContent = `Crop ${cropPx(step.crop).join(' × ')}`;
+    if (cropWrap && step.crop && document.activeElement !== cropW) cropW.value = String(cropPx(step.crop)[0]);
   };
   const persistData = () => { drawData(); persist(); };
 
@@ -982,6 +1001,10 @@ function buildImageUi(card, step) {
     if (fillLab) fillLab.hidden = !(a ? a.type === 'text' : ui.tool === 'text');
     delBtn.disabled = !a;
     delBtn.hidden = !a;
+    const op = a ? (a.opacity || 1) : ui.opacity;
+    opIn.value = String(Math.round(op * 100)); opVal.textContent = Math.round(op * 100) + '%';
+    opWrap.hidden = !!a && (a.type === 'zoom' || a.type === 'spotlight');
+    drawLayers();
     updateAnnBtns();
   };
 
@@ -1205,7 +1228,10 @@ function buildImageUi(card, step) {
     const ghost = h('div', { class: 'ghost' });
     dataLayer.append(ghost);
     let rect = null;
-    const start = drag(e, (p) => { rect = norm(start, p); ghost.setAttribute('style', pos(rect)); }, () => {
+    const start = drag(e, (p) => {
+      rect = norm(start, p); ghost.setAttribute('style', pos(rect));
+      if (tool === 'crop') ghost.replaceChildren(h('span', { class: 'croplabel' }, cropPx(rect).join(' × ')));
+    }, () => {
       ghost.remove();
       if (rect && rect.w > 0.01 && rect.h > 0.01) {
         if (tool === 'crop') step.crop = rect;
@@ -1371,15 +1397,125 @@ function buildImageUi(card, step) {
   resetCropBtn = h('button', { hidden: !step.crop, title: 'Remove the crop and show the whole screenshot', onclick: () => { step.crop = null; persistData(); commit(); } }, 'Reset crop');
   const cropClickBtn = h('button', { class: 'icon', 'aria-label': 'Crop around click', hidden: !(step.point && step.vw && step.vh), title: 'Crop around click: crop the screenshot to the area around the click', onclick: () => { const c = clickCrop(step); if (!c) return; step.crop = c; persistData(); commit(); } });
   setSvg(cropClickBtn, ICONS.cropclick);
+  // ----- crop width (pixels), opacity, zoom and the layers list -----
+  cropW = h('input', { type: 'number', min: '20', step: '10', class: 'cropw', 'aria-label': 'Crop width in pixels', title: 'Width of the crop in pixels. The height follows, keeping the shape. Drag the crop on the screenshot to change the shape.',
+    onchange: () => {
+      if (!step.crop) return;
+      const W = ui.dims.W, H = ui.dims.H;
+      const pw = Math.min(W, Math.max(20, Math.round(Number(cropW.value) || 0)));
+      const ph = Math.min(H, Math.max(20, Math.round(pw * (step.crop.h * H) / (step.crop.w * W))));
+      const c = { x: step.crop.x, y: step.crop.y, w: pw / W, h: ph / H };
+      c.x = Math.min(c.x, 1 - c.w); c.y = Math.min(c.y, 1 - c.h);
+      step.crop = c; persistData(); commit(); cropW.value = String(pw);
+    } });
+  cropWrap = h('label', { class: 'fld-inline cropfld', hidden: !step.crop }, 'Crop width', cropW, h('span', { class: 'hint' }, 'px'));
+  opIn = h('input', { type: 'range', min: '20', max: '100', step: '10', class: 'opin', 'aria-label': 'Opacity', title: 'How see-through the selected mark is, or the next one you draw. 100% is solid.',
+    oninput: () => {
+      ui.opacity = Number(opIn.value) / 100; opVal.textContent = opIn.value + '%';
+      const a = getSel();
+      if (a && a.type !== 'zoom' && a.type !== 'spotlight') { if (ui.opacity < 1) a.opacity = ui.opacity; else delete a.opacity; persist(); }
+      remember();
+    },
+    onchange: () => { if (getSel()) commit(); } });
+  opVal = h('span', { class: 'hint opval' }, '100%');
+  opWrap = h('label', { class: 'fld-inline' }, 'Opacity', opIn, opVal);
+  const ZSTEPS = [1, 1.5, 2, 3, 4];
+  const setZoom = (z, cx, cy) => {
+    z = Math.min(4, Math.max(1, z));
+    const r0 = stage.getBoundingClientRect();
+    const fx = cx === undefined ? 0.5 : (cx - r0.left) / r0.width, fy = cy === undefined ? 0.5 : (cy - r0.top) / r0.height;
+    ui.zoom = z;
+    stage.style.width = z === 1 ? '' : (z * 100) + '%';
+    wrap.classList.toggle('zoomed', z > 1);
+    const r1 = stage.getBoundingClientRect();
+    const tx = cx === undefined ? wrap.getBoundingClientRect().left + wrap.clientWidth / 2 : cx;
+    const ty = cy === undefined ? wrap.getBoundingClientRect().top + wrap.clientHeight / 2 : cy;
+    wrap.scrollLeft += (r1.left + fx * r1.width) - tx;
+    wrap.scrollTop += (r1.top + fy * r1.height) - ty;
+    zoomLab.textContent = z === 1 ? 'Fit' : Math.round(z * 100) + '%';
+    zoomLab.title = 'Zoom for drawing and redacting precisely. Fit shows the whole screenshot. Hold Ctrl (or Cmd) and scroll to zoom, hold Space and drag, or use the middle mouse button, to move around. Exports are not affected.';
+  };
+  const zoomStep = (dir) => { const i = ZSTEPS.findIndex((v) => v >= ui.zoom - 1e-6); const k = Math.min(ZSTEPS.length - 1, Math.max(0, (dir > 0 ? (ZSTEPS[i] > ui.zoom + 1e-6 ? i : i + 1) : i - 1))); setZoom(ZSTEPS[k]); };
+  zoomLab = h('button', { type: 'button', class: 'zoomlab', 'aria-label': 'Zoom level (click to fit the screenshot)', onclick: () => setZoom(1) }, 'Fit');
+  const zoomGrp = h('span', { class: 'zoomgrp' },
+    h('button', { type: 'button', class: 'icon', 'aria-label': 'Zoom out', title: 'Zoom out', onclick: () => zoomStep(-1) }, '−'), zoomLab,
+    h('button', { type: 'button', class: 'icon', 'aria-label': 'Zoom in', title: 'Zoom in', onclick: () => zoomStep(1) }, '+'));
+  wrap.addEventListener('wheel', (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    setZoom(ui.zoom * (e.deltaY < 0 ? 1.25 : 0.8), e.clientX, e.clientY);
+  }, { passive: false });
+  // Move around a zoomed screenshot: Space + drag, or the middle mouse button
+  let spaceDown = false, hover = false;
+  wrap.addEventListener('pointerenter', () => { hover = true; });
+  wrap.addEventListener('pointerleave', () => { hover = false; });
+  const typing = (t) => !!(t && t.closest && t.closest('input, textarea, select, [contenteditable]'));
+  document.addEventListener('keydown', (e) => {
+    if (!card.isConnected) return;
+    if (e.code === 'Space' && hover && ui.zoom > 1 && !typing(e.target)) { spaceDown = true; wrap.classList.add('panready'); e.preventDefault(); }
+  });
+  document.addEventListener('keyup', (e) => { if (e.code === 'Space') { spaceDown = false; wrap.classList.remove('panready'); } });
+  overlay.addEventListener('pointerdown', (e) => {
+    if (ui.zoom <= 1 || !(e.button === 1 || spaceDown)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const sx = e.clientX, sy = e.clientY, l0 = wrap.scrollLeft, t0 = wrap.scrollTop;
+    overlay.setPointerCapture(e.pointerId);
+    const mv = (ev) => { wrap.scrollLeft = l0 - (ev.clientX - sx); wrap.scrollTop = t0 - (ev.clientY - sy); };
+    const up = () => { overlay.removeEventListener('pointermove', mv); overlay.removeEventListener('pointerup', up); overlay.removeEventListener('pointercancel', up); };
+    overlay.addEventListener('pointermove', mv); overlay.addEventListener('pointerup', up); overlay.addEventListener('pointercancel', up);
+  }, true);
+
+  // Layers: every mark and every black box or blur on this step. The eye hides one in this view only; exports always include everything.
+  const layersPanel = h('div', { class: 'layerspanel', hidden: false });
+  let layersSig = '';
+  const layerName = (a) => (a.type === 'text' ? `Square label${a.text ? ': ' + a.text : ''}` : a.type === 'badge' ? `Round label${a.text ? ': ' + a.text : ''}` : (T[a.type] || a.type));
+  function drawLayers() {
+    if (!card.classList.contains('ann-active') || !document.body.classList.contains('layers-on')) { layersSig = ''; return; }
+    const anns = step.annotations, reds = step.redactions;
+    if (layersBtn) layersBtn.firstChild.textContent = `Layers (${anns.length + reds.length})`;
+    const sig = JSON.stringify([anns.map((a) => [a.id, a.type, a.text || '', ui.hidden.has(a)]), reds.map((r) => [r.mode, ui.hidden.has(r)]), ui.sel]);
+    if (sig === layersSig) return;
+    layersSig = sig;
+    const rows = [];
+    const eye = (obj) => {
+      const b = h('button', { type: 'button', class: 'eye' + (ui.hidden.has(obj) ? ' off' : ''), 'aria-pressed': String(!ui.hidden.has(obj)), 'aria-label': ui.hidden.has(obj) ? 'Show this layer' : 'Hide this layer in this view',
+        title: ui.hidden.has(obj) ? 'Hidden in this view only. It is still in every export. Click to show it.' : 'Hide in this view only, to check what is under it. Exports always include it.',
+        onclick: (ev) => { ev.stopPropagation(); if (ui.hidden.has(obj)) ui.hidden.delete(obj); else ui.hidden.add(obj); layersSig = ''; schedule(); drawLayers(); } });
+      setSvg(b, ICONS.eye);
+      return b;
+    };
+    const icon = (t) => { const s = h('span', { class: 'lyi' }); if (ICONS[t]) setSvg(s, ICONS[t]); return s; };
+    for (let i = anns.length - 1; i >= 0; i--) {
+      const a = anns[i];
+      const up = h('button', { type: 'button', class: 'mv', 'aria-label': 'Bring forward', title: 'Bring forward', disabled: i === anns.length - 1, onclick: (ev) => { ev.stopPropagation(); [anns[i], anns[i + 1]] = [anns[i + 1], anns[i]]; persist(); commit(); drawLayers(); } }, '▲');
+      const dn = h('button', { type: 'button', class: 'mv', 'aria-label': 'Send back', title: 'Send back', disabled: i === 0, onclick: (ev) => { ev.stopPropagation(); [anns[i], anns[i - 1]] = [anns[i - 1], anns[i]]; persist(); commit(); drawLayers(); } }, '▼');
+      rows.push(h('div', { class: 'lyrow' + (ui.sel === a.id ? ' sel' : ''), role: 'button', tabindex: '0', title: 'Select this mark',
+        onclick: () => { ui.sel = a.id; setTool('select'); buildSel(); syncProps(); },
+        onkeydown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.currentTarget.click(); } } },
+        eye(a), icon(a.type), h('span', { class: 'lyn' }, layerName(a)), up, dn));
+    }
+    for (let i = reds.length - 1; i >= 0; i--) {
+      const r = reds[i];
+      rows.push(h('div', { class: 'lyrow red' }, eye(r), icon(r.mode === 'blur' ? 'blur' : 'black'), h('span', { class: 'lyn' }, r.mode === 'blur' ? 'Blur' : 'Black box'), h('span', { class: 'hint' }, 'always on top')));
+    }
+    layersPanel.replaceChildren(
+      h('div', { class: 'lyhead' }, h('b', {}, 'Layers'), h('span', { class: 'hint' }, 'Top of the list is drawn on top. The eye only changes this view; every export includes all layers.')),
+      ...(rows.length ? rows : [h('div', { class: 'hint lyempty' }, 'No marks on this step yet.')]),
+    );
+  }
+  layersBtn = h('button', { type: 'button', class: 'layersbtn', 'aria-pressed': 'false', title: 'Show or hide the Layers list under the screenshot',
+    onclick: () => { document.body.classList.toggle('layers-on'); const on = document.body.classList.contains('layers-on'); document.querySelectorAll('.layersbtn').forEach((b) => b.setAttribute('aria-pressed', String(on))); layersSig = ''; drawLayers(); } }, h('span', {}, 'Layers'));
   const bar1 = h('div', { class: 'toolbar annbar' },
     draw('select'), sep(),
     h('span', { class: 'tgl' }, 'Draw'), draw('rect'), draw('frect'), draw('ellipse'), draw('arrow'), draw('line'), draw('marker'), lblWrap, sep(),
     h('span', { class: 'tgl' }, 'Emphasise'), draw('highlight'), draw('spotlight'), draw('zoom'), sep(),
-    h('span', { class: 'tgl' }, 'Click'), toolBtn('Mark click', 'mark', 'Click a button, field or link to box it like a recorded click (it finds the edges). Or drag to draw the box yourself.'), cropClickBtn, sep(),
+    h('span', { class: 'tgl' }, 'Click'), toolBtn('Mark click', 'mark', 'Click a button, field or link to box it like a recorded click (it finds the edges). Or drag to draw the box yourself.'), sep(),
     h('span', { class: 'tgl' }, 'Hide / crop'), toolBtn('Black box', 'black', 'Drag over the screenshot to cover an area (safest)'),
     toolBtn('Blur', 'blur', 'Drag over the screenshot to pixelate an area'),
     toolBtn('Crop', 'crop', 'Drag to choose the area to keep'),
+    cropClickBtn,
     resetCropBtn,
+    cropWrap,
   );
   textWrap = h('label', { class: 'fld-inline' }, 'Label text', textIn);
   textWrap.hidden = true;
@@ -1387,10 +1523,14 @@ function buildImageUi(card, step) {
     h('span', { class: 'tsep', 'aria-hidden': 'true' }),
     swWrap,
     h('label', { class: 'fld-inline' }, 'Size', sizeSel),
+    opWrap,
     (fillLab = h('label', { class: 'fld-inline', title: 'Solid background behind square labels' }, fillCb, ' Fill')),
     textWrap,
     h('span', { class: 'tsep', 'aria-hidden': 'true' }),
     delBtn,
+    h('span', { class: 'tsep', 'aria-hidden': 'true' }),
+    zoomGrp,
+    layersBtn,
   );
   // The draw controls live in one bar at the top of the page: they move to whichever step is active (see activateCard).
   const home = h('div', { class: 'annhome', hidden: true }, bar1, bar2);
@@ -1409,13 +1549,13 @@ function buildImageUi(card, step) {
     bars: [bar1, bar2], home,
     setTool: (t) => setTool(t),
     refresh: () => {
-      if (ui.color !== lastUsed.color || ui.size !== lastUsed.size || ui.fill !== lastUsed.fill) { Object.assign(ui, { color: lastUsed.color, size: lastUsed.size, fill: lastUsed.fill }); }
+      if (ui.color !== lastUsed.color || ui.size !== lastUsed.size || ui.fill !== lastUsed.fill || ui.opacity !== (lastUsed.opacity || 1)) { Object.assign(ui, { color: lastUsed.color, size: lastUsed.size, fill: lastUsed.fill, opacity: lastUsed.opacity || 1 }); }
       syncProps();
     },
-    api,
+    api, layers: () => drawLayers(),
   };
   card.addEventListener('pointerdown', () => { activateCard(card); card.__ann.refresh(); activeUi = api; updateAnnBtns(); }, true);
-  card.append(home, wrap);
+  card.append(home, wrap, layersPanel);
   card.append(foot);
   drawSwatches();
   drawData();
@@ -4223,6 +4363,7 @@ function cleanAnn(a) {
   for (const k of ['x', 'y', 'w', 'h', 'x2', 'y2', 'ix', 'iy', 'k']) if (k in a) o[k] = fin(a[k]);
   if (a.type === 'text' || a.type === 'badge') o.text = str(a.text, 500);
   if ('fill' in a) o.fill = a.fill !== false;
+  if (fin(a.opacity, 1) < 1) o.opacity = Math.min(1, Math.max(0.1, fin(a.opacity, 1)));
   if (a.type === 'marker') o.pts = (Array.isArray(a.pts) ? a.pts : []).slice(0, 5000).map((p) => [fin(p && p[0]), fin(p && p[1])]);
   return o;
 }
