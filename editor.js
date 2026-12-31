@@ -1666,7 +1666,7 @@ function buildImageUi(card, step) {
     const nMulti = anns.filter((a) => ui.multi.has(a.id) && !a.locked).length;
     const aBtn = (k, t, tt, need) => h('button', { type: 'button', title: tt, disabled: nMulti < need, onclick: () => arrange(k) }, t);
     const alignBar = rows.length ? h('div', { class: 'lyalign', role: 'group', 'aria-label': 'Align the picked layers' },
-      h('span', { class: 'hint' }, nMulti >= 2 ? `${nMulti} picked:` : 'Shift or Ctrl/Cmd+click rows to pick several:'),
+      h('span', { class: 'hint' }, nMulti >= 2 ? `${nMulti} picked:` : 'Pick 2+ rows (Shift/Ctrl-click) to align:'),
       aBtn('left', 'Left', 'Align left edges', 2), aBtn('centre', 'Centre', 'Align centres left to right', 2), aBtn('right', 'Right', 'Align right edges', 2),
       aBtn('top', 'Top', 'Align top edges', 2), aBtn('middle', 'Middle', 'Align centres top to bottom', 2), aBtn('bottom', 'Bottom', 'Align bottom edges', 2),
       aBtn('across', 'Space across', 'Equal gaps from left to right (three or more)', 3), aBtn('down', 'Space down', 'Equal gaps from top to bottom (three or more)', 3),
@@ -1676,9 +1676,9 @@ function buildImageUi(card, step) {
     layersPanel.replaceChildren(
       h('div', { class: 'lyhead' }, h('b', {}, 'Layers'),
         rows.length ? h('button', { type: 'button', class: 'lylockall', title: allLocked ? 'Unlock every mark, black box and blur' : 'Lock every mark, black box and blur', onclick: () => lockAll(!allLocked) }, allLocked ? 'Unlock all' : 'Lock all') : null,
-        h('span', { class: 'hint' }, 'Top is drawn on top. The eye hides a layer in this view only; the padlock is saved. Exports include everything.')),
+        h('span', { class: 'hint', title: 'The eye hides a layer in this view only. The padlock is saved with the guide. Every export includes all layers. Arrow keys nudge the selected mark (Shift = 10 px); Ctrl/Cmd+D duplicates it.' }, 'Top is drawn on top. Eye = this view only; padlock is saved.')),
       alignBar,
-      ...(rows.length ? rows : [h('div', { class: 'hint lyempty' }, 'No marks on this step yet.')]),
+      h('div', { class: 'lyrows' }, ...(rows.length ? rows : [h('div', { class: 'hint lyempty' }, 'No marks on this step yet.')])),
     );
   }
   layersBtn = h('button', { type: 'button', class: 'layersbtn', 'aria-pressed': String(document.body.classList.contains('layers-on')), title: 'Show or hide the Layers list under the screenshot',

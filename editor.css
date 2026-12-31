@@ -1144,3 +1144,20 @@ body.layers-on .layerspanel.act { display: block; }
 .annbar .viewgrp { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 .annbar .zoomhint { white-space: nowrap; }
 .annbar button.danger.ico svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+
+/* Layers sits under the step settings and shrinks (scrolling inside itself) to stop at the bottom of the sidebar */
+#insp { display: flex; flex-direction: column; }
+#insp > * { flex: none; }
+#insp > #inspLayers { flex: 0 1 auto; min-height: 120px; overflow-y: auto; margin-top: 12px; }
+#inspLayers .layerspanel { margin: 0; }
+
+.lyalign { gap: 3px; padding: 2px 4px 6px; }
+.lyalign button { height: 22px; padding: 0 6px; font-size: 11px; }
+.lyalign .hint { flex-basis: 100%; font-size: 11px; }
+.lyhead .hint { font-size: 11px; }
+#inspLayers { overflow: hidden; display: flex; flex-direction: column; min-height: 210px; }
+#inspLayers .layerspanel { min-height: 0; }
+body.layers-on #inspLayers .layerspanel.act { display: flex; flex-direction: column; flex: 1 1 auto; }
+#inspLayers .lyrows { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
+#annHost .layersbtn[aria-pressed=true], #annHost .layersbtn[aria-pressed=true]:hover, #annHost .layersbtn[aria-pressed=true]:focus, #annHost .layersbtn[aria-pressed=true]:active { background: var(--accent); color: var(--on-accent, #fff); border-color: transparent; }
+#annHost .layersbtn[aria-pressed=true]:hover { filter: brightness(1.08); }
