@@ -7,6 +7,8 @@ export const supported = typeof globalThis.showDirectoryPicker === 'function';
 const MAP_KEY = 'libsync';
 const DIR_KEY = 'libdir';
 const DELETED = '_deleted';
+// Guides are written under this folder, so the top of the sync folder holds only Library, _settings and _deleted.
+export const LIB = 'Library';
 
 // id -> { uid, sig, at, path }: uid travels inside the file, sig is a fingerprint of the guide when it was last
 // written or read, at is when, path is the file inside the folder.
@@ -65,7 +67,16 @@ async function access(interactive) {
 async function dirAt(parts, create) { let d = root; for (const p of parts) d = await d.getDirectoryHandle(p, { create }); return d; }
 async function removeAt(path) {
   const parts = path.split('/'); const name = parts.pop();
-  try { await (await dirAt(parts, false)).removeEntry(name); } catch (e) { /* already gone */ }
+  try { await (await dirAt(parts, false)).removeEntry(name); } catch (e) { return; /* already gone */ }
+  // tidy up folders the guide leaves empty (never the root or Library itself)
+  for (let i = parts.length; i > 0; i--) {
+    if (i === 1 && parts[0] === LIB) break;
+    try {
+      const d = await dirAt(parts.slice(0, i), false);
+      for await (const x of d.entries()) { void x; return; }
+      await (await dirAt(parts.slice(0, i - 1), false)).removeEntry(parts[i - 1]);
+    } catch (e) { return; }
+  }
 }
 // A guide that goes to the Trash leaves the folder too, but into _deleted, never into thin air.
 async function retire(path) {
@@ -87,7 +98,7 @@ async function pushOne(sess) {
   if (deps.flush) await deps.flush();
   const sig = await sigOf(sess);
   if (!m) m = st.map[sess.id] = { uid: globalThis.crypto.randomUUID(), sig: '', at: 0, path: '' };
-  const want = [...folderParts(sess.folder), fileFor(sess, m.uid)].join('/');
+  const want = [LIB, ...folderParts(sess.folder), fileFor(sess, m.uid)].join('/');
   if (m.sig === sig && m.path === want) return 'same';
   const { blob } = await deps.buildBackup(sess.id);
   const parts = want.split('/'); const name = parts.pop();
@@ -151,6 +162,7 @@ export async function connect() {
     await db.setMeta(DIR_KEY, h);
     for (const m of Object.values(st.map)) { m.sig = ''; m.path = ''; } // a new folder gets every guide written again
     st.set.base = {};
+    try { await h.getDirectoryHandle(LIB, { create: true }); } catch (e) { /* made when the first guide is written */ }
     await persist();
     return h.name;
   } catch (e) { if (e.name !== 'AbortError') say(`Could not choose the folder: ${e.message}`); return null; }
@@ -170,7 +182,8 @@ export async function list() {
       if (h.kind === 'directory') { if (depth < 5 && name !== DELETED && !name.startsWith('.')) await walk(h, [...parts, name], depth + 1); }
       else if (/\.runbook$/i.test(name)) {
         const f = await h.getFile();
-        out.push({ name, parts, folder: parts.join('/'), path: [...parts, name].join('/'), short: shortOf(name), mtime: f.lastModified, size: f.size, handle: h });
+        const rel = parts[0] === LIB ? parts.slice(1) : parts; // guides inside Library are shown relative to it
+        out.push({ name, parts, legacy: parts[0] !== LIB, folder: rel.join('/'), path: [...parts, name].join('/'), short: shortOf(name), mtime: f.lastModified, size: f.size, handle: h });
       }
     }
   }
