@@ -127,6 +127,23 @@ function mdHtml(t) {
   s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>');
   return s.replace(/\n/g, '<br>');
 }
+// Same inline Markdown as mdHtml, built as DOM nodes (no innerHTML)
+function mdNodes(t) {
+  const out = [];
+  const re = /`([^`]+)`|\*\*([^*]+)\*\*|\*([^*\n]+)\*|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\n/g;
+  let last = 0, m; const s = String(t || '');
+  while ((m = re.exec(s))) {
+    if (m.index > last) out.push(document.createTextNode(s.slice(last, m.index)));
+    if (m[1] != null) out.push(C.h('code', {}, m[1]));
+    else if (m[2] != null) out.push(C.h('b', {}, m[2]));
+    else if (m[3] != null) out.push(C.h('i', {}, m[3]));
+    else if (m[4] != null) out.push(C.h('a', { href: m[5], target: '_blank', rel: 'noreferrer' }, m[4]));
+    else out.push(document.createElement('br'));
+    last = re.lastIndex;
+  }
+  if (last < s.length) out.push(document.createTextNode(s.slice(last)));
+  return out;
+}
 function openDlg(cls, kids) {
   const d = C.h('dialog', { class: 'v2dlg ' + cls }, ...kids);
   d.addEventListener('close', () => d.remove());
@@ -302,7 +319,7 @@ export async function openRun() {
       s.section ? C.h('div', { class: 'runsec' }, s.section) : null,
       s.title ? C.h('h4', {}, s.title) : null,
       media,
-      s.text ? (() => { const d = C.h('div', { class: 'runtext' }); d.innerHTML = mdHtml(s.text); return d; })() : null,
+      s.text ? C.h('div', { class: 'runtext' }, ...mdNodes(s.text)) : null,
       s.calloutText ? C.h('div', { class: 'runcall' }, (s.calloutType ? s.calloutType.toUpperCase() + ': ' : '') + s.calloutText) : null,
       s.minutes ? C.h('p', { class: 'hint' }, `About ${s.minutes} min`) : null,
       res ? C.h('p', { class: 'hint' }, `Marked ${res.status} at ${new Date(res.ts).toLocaleTimeString()}. Choose again to change it.`) : null,
