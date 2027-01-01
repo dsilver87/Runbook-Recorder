@@ -1092,7 +1092,7 @@ body.no-guide .hgroup + .tsep { display: none; }
 .imgwrap.panready, .imgwrap.panready .overlay { cursor: grab !important; }
 .cropfld input.cropw { width: 70px; }
 .fld-inline input.opin { width: 90px; vertical-align: middle; }
-.fld-inline input.opval { width: 58px; }
+.fld-inline input.opval { width: 74px; padding-right: 4px; }
 .zoomgrp { display: inline-flex; align-items: center; gap: 2px; }
 .zoomgrp .zoomlab { min-width: 52px; }
 .layersbtn[aria-pressed=true] { background: var(--accent); color: var(--on-accent, #fff); border-color: transparent; }
@@ -1220,3 +1220,6 @@ dialog.v2dlg h3 { margin: 0 0 8px; }
 .card-head .addmenu .segmented button + button { border-left: 1px solid var(--border2); }
 .card-head .addmenu .segmented button.on, .card-head .addmenu .segmented button.on:hover { background: var(--accent); color: var(--on-accent); }
 .card-head .addmenu .segmented button:hover:not(.on) { background: var(--hover); }
+
+#fmtGroup .fmt.fico { width: 31px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+#fmtGroup .fmt.fico svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }

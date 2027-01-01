@@ -552,6 +552,8 @@ function setSvg(el, markup) {
 }
 
 const ICONS = {
+  link: ICON('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+  clearfmt: ICON('<path d="M4 6V4h11v2M9.5 4v13M7 17h5"/><path d="M15 13l5 5M20 13l-5 5"/>'),
   lock: ICON('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
   unlock: ICON('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>'),
   eye: ICON('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
@@ -6103,4 +6105,5 @@ function openTour() {
 }
 
 // Plain On/Off switches get a neutral Off (see .onoff in editor.css)
+for (const [id, ic] of [['fmtL','link'],['fmtX','clearfmt']]) { const b = document.getElementById(id); if (b) { setSvg(b, ICONS[ic]); b.setAttribute('aria-label', id === 'fmtL' ? 'Link' : 'Clear formatting'); b.classList.add('fico'); } }
 document.querySelectorAll('.segmented').forEach((g) => { const t = [...g.querySelectorAll('button')].map((b) => b.textContent.trim()); if (t.length === 2 && t[0] === 'On' && t[1] === 'Off') g.classList.add('onoff'); });
