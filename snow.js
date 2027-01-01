@@ -63,7 +63,7 @@ function render(o, mode) {
     out.push(`<h1${hc}>${esc(o.title)}</h1>`);
   }
   const det = (o.details || []).filter(([, v]) => v && String(v).trim());
-  if (det.length) out.push(`<h2${h2s}>Document information</h2>`, mode === 'paste' ? infoHtml(det) : '<p>' + det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
+  if (det.length) out.push(`<h2${h2s}>Document control</h2>`, mode === 'paste' ? infoHtml(det) : '<p>' + det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
   if (o.description && o.description.trim()) out.push(`<h2${h2s}${tcAdd('Purpose', 'l0')}>Purpose</h2>`, mdToHtml(o.description));
   if (o.scope && o.scope.trim()) out.push(`<h2${h2s}${tcAdd('Scope', 'l0')}>Scope</h2>`, mdToHtml(o.scope));
   if (o.roles && o.roles.trim()) out.push(`<h2${h2s}${tcAdd('Roles and responsibilities', 'l0')}>Roles and responsibilities</h2>`, mdToHtml(o.roles));
@@ -93,7 +93,7 @@ function render(o, mode) {
   if (o.notes && o.notes.trim()) out.push(mode === 'page' ? `<h2 class="rule"${tcAdd('Notes', 'l0')}>Notes</h2>` : `<h2${h2s}>Notes</h2>`, mdToHtml(o.notes));
   if (o.references && o.references.trim()) out.push(mode === 'page' ? `<h2 class="rule"${tcAdd('References', 'l0')}>References</h2>` : `<h2${h2s}>References</h2>`, mdToHtml(o.references));
   const detEnd = (o.detailsEnd || []).filter(([, v]) => v && String(v).trim());
-  if (detEnd.length) out.push(`<h2${h2s}>Document information</h2>`, mode === 'paste' ? infoHtml(detEnd) : '<p>' + detEnd.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
+  if (detEnd.length) out.push(`<h2${h2s}>Document control</h2>`, mode === 'paste' ? infoHtml(detEnd) : '<p>' + detEnd.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>') + '</p>');
   return out.join('\n');
 }
 
@@ -140,7 +140,7 @@ export function buildPageHtml(o) {
   const mk = (label) => (tc ? tc.add(label, 'l0') : '');
   const infoOf = (list) => {
     const det = (list || []).filter(([, v]) => v && String(v).trim());
-    return !det.length ? '' : dm === 'table' ? `<h2${mk('Document information')}>Document information</h2><table class="info">${det.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : `<h2${mk('Document information')}>Document information</h2><p class="meta">${det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>')}</p>`;
+    return !det.length ? '' : dm === 'table' ? `<h2${mk('Document control')}>Document control</h2><table class="info">${det.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : `<h2${mk('Document control')}>Document control</h2><p class="meta">${det.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>')}</p>`;
   };
   const revOf = (list) => {
     const rv = (list || []).filter((r) => r.some(Boolean));

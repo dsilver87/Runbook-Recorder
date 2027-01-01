@@ -417,7 +417,7 @@ function buildMarkdown(sess, list) {
   const out = [];
   if (exp.frontmatter) {
     out.push('---', `title: ${JSON.stringify(exName(sess))}`);
-    // properties follow the style's hidden document details, like the Document information section does
+    // properties follow the style's hidden document details, like the Document control section does
     const fmHide = (k) => sess === session && (curTheme().infoHide || []).includes(k);
     if (oneLine(d.system) && !fmHide('System')) out.push(`system: ${JSON.stringify(oneLine(d.system))}`);
     if (oneLine(d.owner) && !fmHide('Owner')) out.push(`owner: ${JSON.stringify(oneLine(d.owner))}`);
@@ -438,7 +438,7 @@ function buildMarkdown(sess, list) {
     return rows.map(([k, v]) => [k, k === 'Estimated time' ? (tot ? fmtMins(tot) : '') : v]).filter(([, v]) => v);
   };
   const lines = (rows) => rows.map(([k, v]) => `**${k}:** ${v}  `);
-  if (rowsFor('start').length) out.push('## Document information', '', ...lines(rowsFor('start')), '');
+  if (rowsFor('start').length) out.push('## Document control', '', ...lines(rowsFor('start')), '');
   { const rv = revisionsOf(d); if (rv.length) out.push('## Revision history', '', '| Version | Date | Author | Change |', '| --- | --- | --- | --- |', ...rv.map((x) => `| ${x.map((c) => c.replace(/\|/g, '/')).join(' | ')} |`), ''); }
   if (exp.flow && list.length) out.push('## Flow', '', '```mermaid', buildMermaid().trimEnd(), '```', '');
   if (d.description && d.description.trim()) out.push('## Purpose', '', d.description.trim(), '');
@@ -463,7 +463,7 @@ function buildMarkdown(sess, list) {
   });
   if (d.notes && d.notes.trim()) out.push('## Notes', '', d.notes.trim(), '');
   if (d.references && d.references.trim()) out.push('## References', '', d.references.trim(), '');
-  if (rowsFor('end').length) out.push('## Document information', '', ...lines(rowsFor('end')), '');
+  if (rowsFor('end').length) out.push('## Document control', '', ...lines(rowsFor('end')), '');
   return out.join('\n');
 }
 

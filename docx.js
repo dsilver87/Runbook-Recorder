@@ -158,11 +158,11 @@ export function buildDocx(o) {
   const infoBlock = (list) => {
   const det = (list || []).filter(([, v]) => v && String(v).trim());
   if (det.length && th.details === 'table') {
-    b.push(para(tb('Document information', 0, true, run('Document information')), { style: 'Heading1' }));
+    b.push(para(tb('Document control', 0, true, run('Document control')), { style: 'Heading1' }));
     infoTbl(det);
     b.push(para('', { spacing: 'w:before="0" w:after="60"' }));
   } else if (det.length) {
-    b.push(para(tb('Document information', 0, true, run('Document information')), { style: 'Heading1' }));
+    b.push(para(tb('Document control', 0, true, run('Document control')), { style: 'Heading1' }));
     det.forEach(([k, v]) => b.push(para(run(`${k}: `, { bold: true }) + run(v), { spacing: 'w:before="0" w:after="20"' })));
   }
   };
