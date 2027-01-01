@@ -92,6 +92,13 @@ async function retire(path) {
   } catch (e) { /* nothing to retire */ }
 }
 
+// The three top-level folders exist from the start, and are put back if someone removes one.
+export const TOP = [LIB, '_settings', DELETED];
+async function ensureFolders() {
+  if (!root) return;
+  for (const n of TOP) { try { await root.getDirectoryHandle(n, { create: true }); } catch (e) { /* made when first needed */ } }
+}
+
 async function pushOne(sess) {
   let m = st.map[sess.id];
   if (sess.trashed) { if (m && m.path) { await retire(m.path); m.path = ''; m.sig = ''; } return 'trashed'; }
@@ -117,6 +124,7 @@ export async function pushAll(interactive) {
   busy = true;
   let wrote = 0, failed = 0;
   try {
+    await ensureFolders();
     const all = await db.listSessions();
     for (let i = 0; i < all.length; i++) {
       say(`Saving guide ${i + 1} of ${all.length}\u2026`);
@@ -162,7 +170,7 @@ export async function connect() {
     await db.setMeta(DIR_KEY, h);
     for (const m of Object.values(st.map)) { m.sig = ''; m.path = ''; } // a new folder gets every guide written again
     st.set.base = {};
-    try { await h.getDirectoryHandle(LIB, { create: true }); } catch (e) { /* made when the first guide is written */ }
+    await ensureFolders();
     await persist();
     return h.name;
   } catch (e) { if (e.name !== 'AbortError') say(`Could not choose the folder: ${e.message}`); return null; }
