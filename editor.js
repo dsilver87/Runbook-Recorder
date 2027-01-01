@@ -627,42 +627,56 @@ function buildCardInner(step) {
       card.classList.toggle('picked', e.target.checked);
       updateMergeBar();
     } }));
-  // Everything that isn't up/down/delete lives in one menu, so the header stays quiet
+  // Two menus keep the header short: + adds something, the three dots are about this step.
+  function ddMenu(btnEl, menu) {
+    const close = () => { menu.hidden = true; document.removeEventListener('pointerdown', out, true); };
+    const out = (e) => { if (!menu.contains(e.target) && !btnEl.contains(e.target)) close(); };
+    const open = () => { document.querySelectorAll('.card-head .ddmenu').forEach((m) => { if (m !== menu) m.hidden = true; }); menu.hidden = false; document.addEventListener('pointerdown', out, true); };
+    btnEl.addEventListener('click', () => { if (menu.hidden) { open(); if (btnEl.onOpen) btnEl.onOpen(); } else close(); });
+    return close;
+  }
   const moreMenu = h('div', { class: 'ddmenu', hidden: true });
-  const closeMore = () => { moreMenu.hidden = true; document.removeEventListener('pointerdown', outMore, true); };
-  const outMore = (e) => { if (!moreMenu.contains(e.target) && e.target !== moreBtn) closeMore(); };
-  const mItem = (t, fn, title) => h('button', { type: 'button', title: title || '', onclick: () => { closeMore(); fn(); } }, t);
+  const addMenu = h('div', { class: 'ddmenu addmenu', hidden: true });
+  let closeMore = () => {}, closeAdd = () => {};
+  const mItem = (t, fn, title) => h('button', { type: 'button', title: title || '', onclick: () => { closeMore(); closeAdd(); fn(); } }, t);
   const capItem = (t, mode, st) => {
-    const b = mItem(t, () => V2.captureInto(mode, st), 'Share a window or screen with the browser and add a picture of it. Nothing is saved except the captured picture.');
+    const b = mItem(t, () => V2.captureInto(typeof mode === 'function' ? mode() : mode, st), 'Share a window or screen with the browser and add a picture of it. Nothing is saved except the captured picture.');
     b.classList.add('capbtn'); b.dataset.tip = b.title;
     b.disabled = !V2.capture.available(); if (b.disabled) b.title = V2.capture.why();
     return b;
   };
+  // ----- + menu: add a step above or below this one -----
+  let pos = 'below';
+  const posBtns = ['above', 'below'].map((p) => h('button', { type: 'button', class: 'posbtn', 'data-pos': p, 'aria-pressed': p === 'below' ? 'true' : 'false', onclick: () => { pos = p; paintPos(); } }, p === 'above' ? 'Above' : 'Below'));
+  const paintPos = () => posBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pos === pos)));
+  const up = () => pos === 'above';
+  addMenu.append(
+    h('div', { class: 'ddh' }, 'Add a step'),
+    h('div', { class: 'posrow', role: 'group', 'aria-label': 'Where to add it' }, h('span', {}, 'Put it'), ...posBtns),
+    mItem('Empty step', () => (up() ? addAbove(step) : addBelow(step))),
+    mItem('From clipboard\u2026', () => armClipboard('insert', step, up()), RRKeys.t('Add a screenshot you have copied as a new step: then press Ctrl/Cmd+V')),
+    mItem('From files\u2026', () => pickImages(step, up()), 'One new step per image file, in file-name order'),
+    capItem('From a window\u2026', () => (up() ? 'above' : 'below'), step),
+    mItem('From a shared step\u2026', () => V2.insertShared(step, up()), 'Insert a linked copy of a step you saved as a shared step'),
+    mItem('Record steps\u2026', () => { if (up()) { const k = steps.indexOf(step); k > 0 ? recordAfter(steps[k - 1]) : recordAfter(step, true); } else recordAfter(step); }, 'Record new steps into this guide at this position'),
+  );
+  // ----- the three dots: things about this step -----
   moreMenu.append(
-    h('div', { class: 'ddh' }, 'Add'),
-    mItem('Section heading here', () => { step.section = step.section == null ? '' : step.section; secRow.hidden = false; secIn.focus(); saveSoon(step); }, 'Start a new section here: adds a heading above this step in the exports'),
-    mItem('Empty step above', () => addAbove(step)),
-    mItem('Empty step below', () => addBelow(step)),
-    mItem('Step from clipboard above\u2026', () => armClipboard('insert', step, true), RRKeys.t('Add a screenshot you have copied as a new step above this one: then press Ctrl/Cmd+V')),
-    mItem('Step from clipboard below\u2026', () => armClipboard('insert', step, false), RRKeys.t('Add a screenshot you have copied as a new step below this one: then press Ctrl/Cmd+V')),
-    h('div', { class: 'ddh' }, 'Record into this guide'),
-    mItem('Record steps above', () => { const k = steps.indexOf(step); k > 0 ? recordAfter(steps[k - 1]) : recordAfter(step, true); }, 'Record new steps into this guide, above this step'),
-    mItem('Record steps below', () => recordAfter(step), 'Record new steps into this guide, below this step'),
     h('div', { class: 'ddh' }, 'Screenshot'),
     mItem('Re-capture from the page', () => recapture(step), 'Take a fresh screenshot for this step (keeps its title and text)'),
     step.image ? mItem('Replace from file\u2026', () => pickImage(step), 'Swap this step\'s screenshot for an image file. You can also drop an image onto the screenshot.') : null,
     step.image ? mItem('Replace from clipboard\u2026', () => armClipboard('replace', step), RRKeys.t('Swap this step\'s screenshot for one you have copied: then press Ctrl/Cmd+V')) : null,
-    h('div', { class: 'ddh' }, 'Shared steps'),
+    step.image ? capItem('Replace with a window\u2026', 'replace', step) : null,
+    h('div', { class: 'ddh' }, 'This step'),
+    mItem('Section heading here', () => { step.section = step.section == null ? '' : step.section; secRow.hidden = false; secIn.focus(); saveSoon(step); }, 'Start a new section here: adds a heading above this step in the exports'),
     mItem(step.shared ? 'Update the shared step from this one' : 'Save as shared step\u2026', () => V2.shareStep(step), 'Keep this step so you can insert it into this or other guides. Changes can be pushed to every copy.'),
-    mItem('Insert shared step above\u2026', () => V2.insertShared(step, true)),
-    mItem('Insert shared step below\u2026', () => V2.insertShared(step, false)),
-    h('div', { class: 'ddh' }, 'Window capture'),
-    capItem('Capture a window below\u2026', 'below', step),
-    step.image ? capItem('Replace with a window capture\u2026', 'replace', step) : null,
   );
-  const moreBtn = h('button', { class: 'ico more', type: 'button', title: 'More: add a section or step, record into the guide, re-capture or replace the screenshot', 'aria-label': 'More actions for this step', 'aria-haspopup': 'true',
-    onclick: () => { if (moreMenu.hidden) { moreMenu.hidden = false; document.addEventListener('pointerdown', outMore, true); } else closeMore(); } });
+  const addBtn = h('button', { class: 'ico addb', type: 'button', title: 'Add a step here: empty, from the clipboard, files, a window or a shared step', 'aria-label': 'Add a step here', 'aria-haspopup': 'true' });
+  setSvg(addBtn, ICON('<path d="M12 5v14M5 12h14"/>'));
+  addBtn.onOpen = () => { pos = 'below'; paintPos(); };
+  const moreBtn = h('button', { class: 'ico more', type: 'button', title: 'More: re-capture or replace the screenshot, add a section heading, share the step', 'aria-label': 'More actions for this step', 'aria-haspopup': 'true' });
   setSvg(moreBtn, ICON('<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></g>'));
+  closeAdd = ddMenu(addBtn, addMenu); closeMore = ddMenu(moreBtn, moreMenu);
   const delBtn = h('button', { class: 'ico danger', type: 'button', title: 'Delete this step (Undo brings it back)', 'aria-label': 'Delete step', onclick: () => removeStep(step) });
   setSvg(delBtn, TRASH);
   const head = h('div', { class: 'card-head' },
@@ -671,6 +685,7 @@ function buildCardInner(step) {
     h('span', { class: 'num' }, stepLabel(step)),
     h('button', { class: 'up ico', type: 'button', title: `Move up (${keyHint('Alt+↑')})`, 'aria-label': 'Move up', disabled: i === 0, onclick: () => move(step, -1) }, '↑'),
     h('button', { class: 'down ico', type: 'button', title: `Move down (${keyHint('Alt+↓')})`, 'aria-label': 'Move down', disabled: i === steps.length - 1, onclick: () => move(step, 1) }, '↓'),
+    h('span', { class: 'dd' }, addBtn, addMenu),
     h('span', { class: 'dd' }, moreBtn, moreMenu),
     delBtn,
   );
@@ -1848,7 +1863,7 @@ function renderAll() {
   updateAnnBtns();
   root.append(h('div', { class: 'addrow' }, h('button', { onclick: () => addBelow(steps[steps.length - 1]) }, 'Add step'),
     h('button', { title: 'Record more steps onto the end of this guide', onclick: () => recordAfter(steps[steps.length - 1] || null) }, 'Record more steps'),
-    h('button', { title: 'Add screenshots from files: one new step per image, in file-name order. You can also drop image files onto the page.', onclick: pickImages }, 'Add images\u2026'),
+    h('button', { title: 'Add screenshots from files: one new step per image, in file-name order. You can also drop image files onto the page.', onclick: () => pickImages() }, 'Add images\u2026'),
     h('button', { title: 'Insert a step you saved as a shared step', onclick: () => V2.insertShared(null, false) }, 'Insert shared step\u2026'),
     (() => { const b = h('button', { class: 'capbtn', 'data-tip': 'Share a window or screen with the browser and add a picture of it as a new step at the end.', onclick: () => V2.captureInto('end', null) }, 'Capture a window\u2026'); b.title = b.dataset.tip; b.disabled = !V2.capture.available(); if (b.disabled) b.title = V2.capture.why(); return b; })(),
     h('button', { title: RRKeys.t('Add a screenshot you have copied (Ctrl/Cmd+V) as a new step at the end'), onclick: () => armClipboard('insert', steps[steps.length - 1] || null, false, true) }, 'Add from clipboard\u2026'),
@@ -2453,9 +2468,9 @@ function disarmClipboard() { clipArm = null; const d = $('#clipHint'); if (d) d.
 $('#clipCancel').addEventListener('click', disarmClipboard);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && clipArm) disarmClipboard(); });
 
-function pickImages() {
+function pickImages(anchor, before) {
   const input = h('input', { type: 'file', accept: 'image/*', multiple: true });
-  input.addEventListener('change', () => addImageSteps(imageFiles(input.files), steps[steps.length - 1] || null));
+  input.addEventListener('change', () => addImageSteps(imageFiles(input.files), anchor || steps[steps.length - 1] || null, !!before));
   input.click();
 }
 

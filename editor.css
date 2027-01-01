@@ -1213,3 +1213,9 @@ dialog.v2dlg h3 { margin: 0 0 8px; }
 .runbody progress::-webkit-progress-bar { background: var(--border2); }
 .runbody progress::-webkit-progress-value { background: var(--accent); }
 .runbody progress::-moz-progress-bar { background: var(--accent); }
+
+.addmenu .posrow { display: flex; align-items: center; gap: 6px; padding: 4px 10px 8px; font-size: var(--fs-ui); color: var(--muted); }
+.addmenu .posrow .posbtn { width: auto; padding: 3px 12px; border: 1px solid var(--border2); border-radius: 6px; background: none; color: var(--text); font-size: var(--fs-ui); height: auto; }
+.card-head .addmenu .posrow .posbtn[aria-pressed=true] { background: var(--accent); color: var(--accent-ink, #062b33); border-color: var(--accent); }
+.card-head .addmenu .posrow .posbtn:hover { background: var(--hover); }
+.card-head .addmenu .posrow .posbtn[aria-pressed=true]:hover { background: var(--accent); }
