@@ -647,12 +647,12 @@ function buildCardInner(step) {
   };
   // ----- + menu: add a step above or below this one -----
   let pos = 'below';
-  const posBtns = ['above', 'below'].map((p) => h('button', { type: 'button', class: 'posbtn', 'data-pos': p, 'aria-pressed': p === 'below' ? 'true' : 'false', onclick: () => { pos = p; paintPos(); } }, p === 'above' ? 'Above' : 'Below'));
-  const paintPos = () => posBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pos === pos)));
+  const posBtns = ['above', 'below'].map((p) => h('button', { type: 'button', 'data-pos': p, class: p === 'below' ? 'posbtn on' : 'posbtn', 'aria-pressed': p === 'below' ? 'true' : 'false', onclick: () => { pos = p; paintPos(); } }, p === 'above' ? 'Above' : 'Below'));
+  const paintPos = () => posBtns.forEach((b) => { const on = b.dataset.pos === pos; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); });
   const up = () => pos === 'above';
   addMenu.append(
     h('div', { class: 'ddh' }, 'Add a step'),
-    h('div', { class: 'posrow', role: 'group', 'aria-label': 'Where to add it' }, h('span', {}, 'Put it'), ...posBtns),
+    h('div', { class: 'posrow' }, h('div', { class: 'segmented', role: 'group', 'aria-label': 'Where to add it' }, ...posBtns)),
     mItem('Empty step', () => (up() ? addAbove(step) : addBelow(step))),
     mItem('From clipboard\u2026', () => armClipboard('insert', step, up()), RRKeys.t('Add a screenshot you have copied as a new step: then press Ctrl/Cmd+V')),
     mItem('From files\u2026', () => pickImages(step, up()), 'One new step per image file, in file-name order'),
