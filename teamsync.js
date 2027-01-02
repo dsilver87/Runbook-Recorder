@@ -114,18 +114,67 @@ async function oldFile(dir, id) {
   for await (const [n, h] of dir.entries()) if (h.kind === 'file' && n.endsWith(tag)) return n;
   return '';
 }
-// Write the chosen styles and templates to a folder (asks for read and write access). The files are in the same
-// layout the team reads. Publishing again updates a file in place, even if the item was renamed.
-export async function publish(stylesIn, templatesIn) {
+// ----- publishing -----
+// Each published file records who published it (a random id kept in this browser, and the name typed in Export settings)
+// and when. Publishing over a file that another computer or profile published is never silent: it is shown in the preview,
+// unticked, with who and when, and the person can choose to replace it. This is a safety net, not security: real
+// protection is giving only publishers write access to the folder.
+export async function publisherId() {
+  const { pubId } = await chrome.storage.local.get('pubId');
+  if (pubId) return pubId;
+  const id = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  await chrome.storage.local.set({ pubId: id });
+  return id;
+}
+const stable = (v) => (Array.isArray(v) ? `[${v.map(stable).join(',')}]` : v && typeof v === 'object' ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join(',')}}` : JSON.stringify(v));
+const fileBody = (kind, item) => (kind === 'style' ? parse(themeToFile({ ...item, id: String(item.id) })) : { app: APP, kind: 'rr-template', version: 1, template: item });
+const sameBody = (a, b) => { const x = { ...a }, y = { ...b }; delete x.published; delete y.published; return stable(x) === stable(y); };
+const nameKey = (n) => String(n || '').replace(/ \[[^\]]*\]\.json$/i, '').trim().toLowerCase();
+
+export async function pickTarget() {
   if (!supported) return null;
-  let h;
-  try { h = await globalThis.showDirectoryPicker({ mode: 'readwrite', id: 'rr-team-publish' }); } catch (e) { return e.name === 'AbortError' ? null : { error: e.message }; }
   try {
+    const h = await globalThis.showDirectoryPicker({ mode: 'readwrite', id: 'rr-team-publish' });
     const sd = await settingsDir(h, true);
-    const styleDir = await sd.getDirectoryHandle('styles', { create: true });
-    const tplDir = await sd.getDirectoryHandle('templates', { create: true });
-    for (const t of stylesIn) { const name = `${safe(t.name)} [${slug(t.id)}].json`; await writeFile(styleDir, name, themeToFile({ ...t, id: String(t.id) }), await oldFile(styleDir, t.id)); }
-    for (const t of templatesIn) { const name = `${safe(t.name)} [${slug(t.id)}].json`; await writeFile(tplDir, name, JSON.stringify({ app: APP, kind: 'rr-template', version: 1, template: t }, null, 1), await oldFile(tplDir, t.id)); }
-    return { folder: h.name, styles: stylesIn.length, templates: templatesIn.length };
-  } catch (e) { return { error: e.message }; }
+    return { folder: h.name, styleDir: await sd.getDirectoryHandle('styles', { create: true }), tplDir: await sd.getDirectoryHandle('templates', { create: true }) };
+  } catch (e) { return e.name === 'AbortError' ? null : { error: e.message }; }
+}
+async function readDir(dir) {
+  const out = [];
+  for await (const [n, h] of dir.entries()) if (h.kind === 'file' && /\.json$/i.test(n)) { try { const f = await h.getFile(); out.push({ name: n, body: parse(await f.text()) }); } catch (e) { /* unreadable */ } }
+  return out;
+}
+// What publishing each item would do: new, update, unchanged, other (published elsewhere) or samename
+export async function planPublish(target, stylesIn, templatesIn, me) {
+  const items = [];
+  for (const [kind, dir, list] of [['style', target.styleDir, stylesIn], ['tpl', target.tplDir, templatesIn]]) {
+    const files = await readDir(dir);
+    for (const t of list) {
+      const body = fileBody(kind, t), id = String(t.id), tag = ` [${slug(id)}].json`;
+      const ex = files.find((f) => f.name.endsWith(tag));
+      const it = { kind, item: t, dir, file: ex ? ex.name : '', status: 'new', note: '' };
+      if (ex) {
+        const pub = ex.body && ex.body.published;
+        if (ex.body && sameBody(ex.body, body)) it.status = 'unchanged';
+        else if (pub && pub.id === me.id) it.status = 'update';
+        else { it.status = 'other'; it.note = pub ? `Published by ${pub.name || 'someone'}${pub.at ? ` on ${new Date(pub.at).toLocaleDateString()}` : ''} from another computer or profile.` : 'This file was not published from this browser.'; }
+      } else {
+        const same = files.find((f) => nameKey(f.name) === String(t.name || '').trim().toLowerCase());
+        if (same) { it.status = 'samename'; it.note = `A different ${kind === 'style' ? 'style' : 'template'} called \u201c${t.name}\u201d is already in the folder.`; }
+      }
+      items.push(it);
+    }
+  }
+  return items;
+}
+export async function writePublish(items, me) {
+  let n = 0;
+  for (const it of items) {
+    const body = fileBody(it.kind, it.item);
+    body.published = { id: me.id, name: me.name || '', at: Date.now() };
+    const name = `${safe(it.item.name)} [${slug(it.item.id)}].json`;
+    await writeFile(it.dir, name, JSON.stringify(body, null, 1), it.file);
+    n++;
+  }
+  return n;
 }

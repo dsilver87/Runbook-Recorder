@@ -481,6 +481,7 @@
         <button type="button" role="tab" data-t="general" class="a" aria-selected="true">General</button>
         <button type="button" role="tab" data-t="recording" aria-selected="false">Recording &amp; editing</button>
         <button type="button" role="tab" data-t="export" aria-selected="false">Save &amp; export</button>
+        <button type="button" role="tab" data-t="system" aria-selected="false">System</button>
       </div>
       <div class="set-panes">
         <div class="set-pane" data-pane="general" role="tabpanel">
@@ -542,7 +543,6 @@
         <div class="srow2"><div class="st"><b>Other apps while recording</b><span class="hint" id="extNote">Adds steps from apps outside the browser while you record. Window: pick each app's window as you capture. Screen: share your screen once. Browser clicks are still recorded automatically.</span></div><select id="extApps" aria-label="Capture other apps while recording"><option value="off">Off</option><option value="window">Window</option><option value="screen">Screen</option></select></div>
         <div class="srow2"><div class="st"><b>Size of other-app captures</b><span class="hint">Shrinks big screen shots when they are taken, to keep the guide light. The original is not kept.</span></div><select id="extMax" aria-label="Largest width of an other-app capture"><option value="2560">Up to 2560 px wide</option><option value="1920">Up to 1920 px wide</option><option value="0">Original size</option></select></div>
         <div class="srow2"><div class="st"><b>Delay before capturing</b><span class="hint">After you pick a window, this gives you time to switch to it. Captured pictures stay on this computer.</span></div><select id="capDelay" aria-label="Delay before capturing"><option value="0">None</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div>
-        <div class="srow2"><div class="st"><b>Test screen capture</b><span class="hint">Checks whether this browser lets you capture a window. If your organisation blocks it, the capture options are greyed out until a test works.</span><span class="hint" id="capOut" role="status"></span></div><button type="button" id="capTest">Test</button></div>
       </section>
       <section class="grp">
       <h4>Narration</h4>
@@ -579,10 +579,6 @@
           <button type="button" id="lsOpen">Open from folder&hellip;</button>
         </div>
         <div class="srow2"><div class="st"><b>Keep styles, templates and options up to date</b><span class="hint">Changes you make here go to the folder and changes from another computer come in. If both changed, both are kept. The first time, this computer takes the folder's options.</span></div><div class="segmented" data-for="lsSetAuto" role="group" aria-label="Keep styles, templates and options up to date"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="lsSetAuto" hidden></div>
-        <div class="row2">
-          <button type="button" id="lsSetSave">Save settings to folder</button>
-          <button type="button" id="lsSetLoad">Load settings from folder&hellip;</button>
-        </div>
         <p class="hint" id="lsStatus" aria-live="polite"></p>
       </section>
       <section class="grp" id="tmGrp">
@@ -595,20 +591,6 @@
           <span id="tmName" class="hint"></span>
         </div>
         <p id="tmStatus" class="hint" role="status"></p>
-        <div class="row2">
-          <button type="button" id="tmPublish" title="Write your own styles and templates to a shared folder, for others to read">Publish to a shared folder&hellip;</button>
-        </div>
-      </section>
-      <section class="grp">
-      <h4>Backup</h4>
-        <div class="row2">
-          <button type="button" id="backupExport">Export backup&hellip;</button>
-          <button type="button" id="backupImport">Import backup&hellip;</button>
-          <input type="file" id="backupFile" accept=".zip,.runbook" hidden>
-        </div>
-        <p id="backupMsg" class="hint" aria-live="polite"></p>
-        <p class="hint">A backup file holds every recording (steps, screenshots, edits) plus your styles, templates and export options. Importing adds recordings next to your existing ones and skips any already here. Recordings live only in this browser profile unless you use the Sync folder above. A backup keeps the original, unredacted screenshots, so keep it private.</p>
-      
       </section>
       <section class="grp">
       <h4>Library</h4>
@@ -650,6 +632,53 @@
       
       
       
+        </div>
+        <div class="set-pane" data-pane="system" hidden role="tabpanel">
+      <section class="grp" id="pubGrp">
+      <h4>Publishing</h4>
+        <div class="srow2"><div class="st"><b>I publish shared styles and templates</b><span class="hint">Shows the Publish button. Leave this off unless you look after the shared folder.</span></div><div class="segmented" data-for="pubOn" role="group" aria-label="I publish shared styles and templates"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><input type="checkbox" id="pubOn" hidden></div>
+        <div class="row2" id="pubRow" hidden>
+          <button type="button" id="tmPublish" title="Write your own styles and templates to a shared folder, for others to read">Publish to a shared folder&hellip;</button>
+        </div>
+        <p class="hint">For people to read but not change what you publish, give publishers edit rights on the shared folder and everyone else read only rights (in SharePoint or OneDrive).</p>
+      </section>
+      <section class="grp">
+      <h4>Diagnostics</h4>
+        <div class="srow2"><div class="st"><b>Test screen capture</b><span class="hint">Checks whether this browser lets you capture a window. If your organisation blocks it, the capture options are greyed out until a test works.</span><span class="hint" id="capOut" role="status"></span></div><button type="button" id="capTest">Test</button></div>
+        <div class="srow2"><div class="st"><b>Diagnostic information</b><span class="hint">A short summary for a support email: version, browser, which features it supports, storage used and folder status. It has no guide text, page addresses or names.</span><span class="hint" id="diagOut" role="status"></span></div><div class="row2"><button type="button" id="diagCopy">Copy</button><button type="button" id="diagSave">Save as .txt</button></div></div>
+      </section>
+      <section class="grp">
+      <h4>Version</h4>
+        <p id="sysVer" class="hint"></p>
+        <div class="row2">
+          <a id="sysNew" class="btnlink" href="changelog.html" target="_blank">What&rsquo;s new</a>
+          <a id="sysGuide" class="btnlink" href="guide.html" target="_blank">User guide</a>
+          <button type="button" id="sysTour">Quick tour</button>
+          <button type="button" id="sysKeys">Keyboard shortcuts</button>
+          <button type="button" id="sysAbout">About</button>
+          <a id="sysMail" class="btnlink" href="mailto:danielsilverdev@gmail.com?subject=Runbook%20Recorder%20support">Email support</a>
+        </div>
+      </section>
+      <section class="grp">
+      <h4>Backup</h4>
+        <div class="row2">
+          <button type="button" id="backupExport">Export backup&hellip;</button>
+          <button type="button" id="backupImport">Import backup&hellip;</button>
+          <input type="file" id="backupFile" accept=".zip,.runbook" hidden>
+        </div>
+        <p id="backupMsg" class="hint" aria-live="polite"></p>
+        <p class="hint">A backup file holds every recording (steps, screenshots, edits) plus your styles, templates and export options. Importing adds recordings next to your existing ones and skips any already here. Recordings live only in this browser profile unless you use the Sync folder above. A backup keeps the original, unredacted screenshots, so keep it private.</p>
+      
+      </section>
+      <section class="grp">
+      <h4>Bulk settings</h4>
+        <p class="hint">Copies your styles, templates and export options to the sync folder, or brings them in from it, in one go. Saving replaces what is in the folder. Turn on &ldquo;Keep styles, templates and options up to date&rdquo; on the Save &amp; export tab to have this done for you.</p>
+        <div class="row2">
+          <button type="button" id="lsSetSave">Save settings to folder</button>
+          <button type="button" id="lsSetLoad">Load settings from folder&hellip;</button>
+        </div>
+        <p class="hint" id="sysBulkMsg" aria-live="polite"></p>
+      </section>
         </div>
       </div>
       <menu>

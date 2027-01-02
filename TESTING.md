@@ -25,6 +25,8 @@ Automated tests run in headless Chrome only. Please check these in real Edge (an
 - [ ] Versions: save two, Compare any two.
 
 ## Shared folder (Edge)
+- [ ] Settings > System: Publish button only appears with the switch on; Diagnostics copy/save work; Backup and Bulk settings still work from System.
+- [ ] Publish preview shows New/Update/Unchanged; a file published from another profile is unticked with a 'Published by' note; replacing it works.
 - [ ] Publish to a shared folder writes `_settings/styles` and `_settings/templates` into the folder you pick.
 - [ ] On another profile or computer, Choose folder (Shared styles and templates) reads them. Shared items show under Shared styles and Shared templates; yours under My styles and My templates.
 - [ ] Shared items are locked; Duplicate makes an editable copy.

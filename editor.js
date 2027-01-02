@@ -4854,14 +4854,73 @@ function fillGuideSettings() {
 }
 
 // Settings are grouped into tabs; it always opens on General unless a tab is asked for
-const SET_TABS = ['general', 'recording', 'export'];
+const SET_TABS = ['general', 'recording', 'export', 'system'];
 function setSettingsTab(t) {
   if (!SET_TABS.includes(t)) t = 'general';
   for (const b of $('#setTabs').querySelectorAll('button')) { const on = b.dataset.t === t; b.classList.toggle('a', on); b.setAttribute('aria-selected', String(on)); }
   for (const p of $('#appDlg').querySelectorAll('.set-pane')) p.hidden = p.dataset.pane !== t;
 }
+
+// ----- System tab: publishing switch, diagnostics, version -----
+function sysPaint() {
+  const m = chrome.runtime.getManifest();
+  $('#sysVer').textContent = `Version ${m.version_name || m.version} \u00b7 Updated ${BUILD_DATE}`;
+  const on = $('#pubOn').checked;
+  $('#pubRow').hidden = !on || !team.supported;
+  $('#pubGrp').hidden = !team.supported;
+}
+async function diagText() {
+  const m = chrome.runtime.getManifest();
+  let est = null; try { est = await navigator.storage.estimate(); } catch (e) { /* unavailable */ }
+  const mb = (n) => (n == null ? 'unknown' : `${Math.round(n / 1048576)} MB`);
+  const st = await chrome.storage.local.get(['extApps', 'extMax', 'lockNew', 'extDelay']);
+  const yes = (v) => (v ? 'yes' : 'no');
+  const lines = [
+    'Runbook Recorder diagnostic information',
+    `Created: ${new Date().toISOString()}`,
+    `Version: ${m.version_name || m.version} (manifest ${m.version}), updated ${BUILD_DATE}`,
+    `Browser: ${navigator.userAgent}`,
+    `Language: ${navigator.language}`,
+    '',
+    'Browser features',
+    `  Folder access: ${yes(typeof window.showDirectoryPicker === 'function')}`,
+    `  Floating window (Picture-in-Picture for documents): ${yes('documentPictureInPicture' in window)}`,
+    `  Window or screen sharing: ${yes(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)}`,
+    `  Image capture: ${yes(typeof window.ImageCapture === 'function')}`,
+    '',
+    'Storage',
+    `  Used: ${mb(est && est.usage)} of ${mb(est && est.quota)}`,
+    `  Guides: ${sessions.length}`,
+    '',
+    'Folders',
+    `  Sync folder connected: ${yes(libsync.isConnected())}${libsync.isConnected() ? `, guides ${libsync.isAuto() ? 'saved automatically' : 'saved by hand'}, settings sync ${setsync.isOn() ? 'on' : 'off'}` : ''}`,
+    `  Shared folder connected: ${yes(team.isConnected())}${team.isConnected() ? `, ${team.styles.length} styles, ${team.templates.length} templates` : ''}`,
+    `  Export folder chosen: ${yes(dirHandle)}`,
+    '',
+    'Settings',
+    `  Other apps while recording: ${st.extApps || 'off'}; capture width ${st.extMax === 0 ? 'original' : (st.extMax || 2560)}; delay ${st.extDelay || 0} s`,
+    `  Lock new black boxes and blurs: ${yes(st.lockNew)}`,
+    `  Publishing switched on: ${yes($('#pubOn').checked)}`,
+  ];
+  return lines.join('\n');
+}
+$('#diagCopy').addEventListener('click', async () => {
+  const t = await diagText();
+  try { await navigator.clipboard.writeText(t); $('#diagOut').textContent = 'Copied. Paste it into your email.'; } catch (e) { $('#diagOut').textContent = 'Could not copy. Use Save as .txt instead.'; }
+});
+$('#diagSave').addEventListener('click', async () => {
+  const url = URL.createObjectURL(new Blob([await diagText()], { type: 'text/plain' }));
+  const a = h('a', { href: url, download: 'runbook-recorder-diagnostics.txt' }); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  $('#diagOut').textContent = 'Saved.';
+});
+$('#sysTour').addEventListener('click', () => { $('#appDlg').close(); openTour(); });
+$('#sysKeys').addEventListener('click', () => { $('#appDlg').close(); openKeys(); });
+$('#sysAbout').addEventListener('click', () => $('#aboutBtn').click());
+$('#pubOn').addEventListener('change', () => { chrome.storage.local.set({ pubOn: $('#pubOn').checked }); sysPaint(); });
+
 async function openAppSettings(tab) {
-  await fillAppSettings(); syncSegs();
+  await fillAppSettings(); sysPaint(); syncSegs();
   setSettingsTab(tab);
   if (!$('#appDlg').open) $('#appDlg').showModal();
 }
@@ -4965,6 +5024,7 @@ function wireAccPanel() {
   });
 }
 async function fillAppSettings() {
+  { const { pubOn } = await chrome.storage.local.get('pubOn'); $('#pubOn').checked = !!pubOn; }
   accentSaved = accentPick = window.RRTheme ? window.RRTheme.stored() : null;
   secSaved = secPick = window.RRTheme ? window.RRTheme.stored2() : null;
   { const a = await db.getMeta('accents'); savedPairs = Array.isArray(a) ? a.filter((q) => q && typeof q.name === 'string').slice(0, MAX_PAIRS).map((q) => ({ name: cleanName(q.name), p: window.RRTheme.cleanAccent(q.p), s: window.RRTheme.cleanAccent(q.s) })) : []; selPair = pairIndex(); }
@@ -5084,6 +5144,8 @@ function fillTplSel(sel) {
 const tplMsg = (m) => { $('#tplMsg2').textContent = m; };
 // Save the open guide's details as a named template (a template with the same name is updated)
 async function saveGuideAsTemplate(name, withRevs) {
+  if (team.templates.some((t) => t.name.toLowerCase() === name.toLowerCase()) && !window.confirm(`A shared template called "${name}" exists. Your template will be kept separately under the same name. Continue?`)) return null;
+  if (gtpl.some((t) => t.name.toLowerCase() === name.toLowerCase()) && !window.confirm(`A template called "${name}" already exists. Replace it with this guide's details?`)) return null;
   const doc = Object.fromEntries(TPL_KEYS.map((k) => [k, $('#' + Object.keys(DOC_FIELDS).find((i) => DOC_FIELDS[i] === k)).value]));
   const prev = gtpl.find((t) => t.name.toLowerCase() === name.toLowerCase());
   const t = cleanTpl({ id: prev && prev.id, name, doc, themeId: session && session.themeId, revisions: withRevs ? readRevRows() : [] });
@@ -5096,6 +5158,7 @@ $('#tplNew').addEventListener('click', async () => {
   const name = $('#tplName').value.trim();
   if (!name) { tplMsg('Type a template name first.'); $('#tplName').focus(); return; }
   const upd = await saveGuideAsTemplate(name, $('#tplRevs').checked);
+  if (upd === null) return;
   $('#tplName').value = '';
   tplMsg(upd ? 'Template updated.' : 'Template saved.');
 });
@@ -5144,6 +5207,7 @@ $('#gdTplOk').addEventListener('click', async () => {
   if (!session) return;
   await ensureDoc(); saveGuideDetails();
   const upd = await saveGuideAsTemplate(name, $('#gdTplRevs').checked);
+  if (upd === null) return;
   $('#gdTplSaveRow').hidden = true; $('#gdTplName').value = ''; $('#gdTplRevs').checked = false;
   gdMsg(upd ? `Updated template "${name}".` : `Saved template "${name}".`);
 });
@@ -5634,11 +5698,15 @@ function paletteItems() {
   add('Go to', 'Trash', 'Deleted guides stay here until you delete them for good', () => openGuideList('trash'), 'deleted bin');
   add('Go to', 'Manage guides', 'The full guide list with folders, stars and Trash', () => openGuideList('all'), 'folders list');
   add('Action', 'Import a guide', 'Open a .runbook file', () => $('#recImport').click(), 'runbook file open');
-  for (const [t, label, sub] of [['general', 'General', 'Appearance, theme, accent colour'], ['recording', 'Recording & editing', 'Screenshots, capture, editing defaults'], ['export', 'Save & export', 'Export folder, sync folder, backup']])
+  for (const [t, label, sub] of [['general', 'General', 'Appearance, theme, accent colour'], ['recording', 'Recording & editing', 'Screenshots, capture, editing defaults'], ['export', 'Save & export', 'Export folder, sync folder, shared styles'], ['system', 'System', 'Publishing, diagnostics, version, backup']])
     add('Settings', label, sub, () => openAppSettings(t), 'preferences options');
   add('Settings', 'Sync folder', 'Keep guides in a folder (OneDrive, SharePoint)', () => openAppSettings('export'), 'onedrive library backup');
-  add('Settings', 'Screen capture', 'Countdown and test for capturing a window', () => openAppSettings('recording'), 'window capture screen share');
-  add('Settings', 'Back up or restore', 'Save everything to a file, or bring it back', () => openAppSettings('export'), 'backup export import');
+  add('Settings', 'Screen capture', 'Countdown and delay for capturing a window', () => openAppSettings('recording'), 'window capture screen share');
+  add('Settings', 'Test screen capture', 'Check this browser lets you capture a window', () => openAppSettings('system'), 'diagnostic');
+  add('Settings', 'Publish shared styles and templates', 'Write your styles and templates to a shared folder', () => openAppSettings('system'), 'team admin');
+  add('Settings', 'Back up or restore', 'Save everything to a file, or bring it back', () => openAppSettings('system'), 'backup export import');
+  add('Settings', 'System', 'Publishing, diagnostics, version, backup and bulk settings', () => openAppSettings('system'), 'publish diagnostic version support admin');
+  add('Settings', 'Copy diagnostic information', 'A short summary for a support email', () => { openAppSettings('system').then(() => $('#diagCopy').click()); }, 'support debug info');
   if (has) {
     for (const [t, label, sub] of [['details', 'Details', 'Owner, system, tags, review date'], ['content', 'Content', 'Prerequisites, purpose, notes'], ['revisions', 'Revisions', 'Revision history table'], ['vars', 'Placeholders', 'Values that fill in {{name}} throughout the guide'], ['versions', 'Versions', 'Save, compare and restore versions']])
       add('Guide details', label, sub, () => guideDetailsAt(t), 'settings guide');
@@ -5964,27 +6032,32 @@ $('#tmChoose').addEventListener('click', async () => {
 $('#tmRefresh').addEventListener('click', async () => { await team.refresh(true); teamChanged(); });
 $('#tmOff').addEventListener('click', async () => { await team.disconnect(); teamChanged(); });
 $('#tmPublish').addEventListener('click', () => openPublish());
-function openPublish() {
+async function openPublish() {
   const mine = gthemes.list, tp = gtpl;
   if (!mine.length && !tp.length) { $('#tmStatus').textContent = 'You have no styles or templates of your own to publish yet.'; return; }
-  const rows = [];
-  const row = (kind, t) => { const cb = h('input', { type: 'checkbox', checked: true }); rows.push({ kind, t, cb }); return h('label', { class: 'chk reprow' }, cb, ` ${t.name}`); };
+  const target = await team.pickTarget();
+  if (!target) return;
+  if (target.error) { setStatus(`Could not open the folder: ${target.error}`); return; }
+  const me = { id: await team.publisherId(), name: String((exp && exp.author) || '').trim() };
+  let plan;
+  try { plan = await team.planPublish(target, mine, tp, me); } catch (e) { setStatus(`Could not read the folder: ${e.message}`); return; }
+  const LABEL = { new: 'New', update: 'Update', unchanged: 'Unchanged', other: 'Published elsewhere', samename: 'Same name' };
+  const rows = plan.map((p) => {
+    const cb = h('input', { type: 'checkbox', checked: p.status === 'new' || p.status === 'update', disabled: p.status === 'unchanged' });
+    return { p, cb, el: h('label', { class: `chk pubrow pub-${p.status}` }, cb, h('span', { class: 'pubname' }, ` ${p.item.name} `), h('span', { class: 'pubbadge' }, LABEL[p.status]), p.note ? h('span', { class: 'hint pubnote' }, p.note + (p.status === 'other' || p.status === 'samename' ? ' Tick it to replace or add anyway.' : '')) : null) };
+  });
   const dlg = h('dialog', { class: 'startdlg', 'aria-label': 'Publish to a shared folder' });
   const close = () => { dlg.close(); dlg.remove(); };
   const note = h('p', { class: 'hint', role: 'status' });
-  dlg.append(h('h3', {}, 'Publish to a shared folder'),
-    h('p', { class: 'hint' }, 'Writes the ticked items to a folder you choose, ready for others to read. Choose the shared settings folder, or the folder that contains it. Publishing again updates the same files.'),
-    mine.length ? h('div', {}, h('b', {}, 'Styles'), h('div', { class: 'replist' }, ...mine.map((t) => row('style', t)))) : null,
-    tp.length ? h('div', {}, h('b', {}, 'Templates'), h('div', { class: 'replist' }, ...tp.map((t) => row('tpl', t)))) : null,
-    note,
+  const group = (kind, title) => (rows.some((r) => r.p.kind === kind) ? h('div', {}, h('b', {}, title), h('div', { class: 'replist' }, ...rows.filter((r) => r.p.kind === kind).map((r) => r.el))) : null);
+  dlg.append(h('h3', {}, `Publish to \u201c${target.folder}\u201d`),
+    h('p', { class: 'hint' }, 'Items that are unchanged are skipped. Anything published from another computer or profile is left unticked, so it is only replaced if you choose.'),
+    group('style', 'Styles'), group('tpl', 'Templates'), note,
     h('menu', { class: 'dlgbtns' }, h('button', { type: 'button', onclick: close }, 'Cancel'), h('button', { type: 'button', class: 'primary', onclick: async () => {
-      const s = rows.filter((r) => r.kind === 'style' && r.cb.checked).map((r) => r.t), t = rows.filter((r) => r.kind === 'tpl' && r.cb.checked).map((r) => r.t);
-      if (!s.length && !t.length) { note.textContent = 'Tick at least one item.'; return; }
-      const r = await team.publish(s, t);
-      if (!r) return;
-      if (r.error) { note.textContent = `Could not publish: ${r.error}`; return; }
-      close(); setStatus(`Published ${r.styles} style${r.styles === 1 ? '' : 's'} and ${r.templates} template${r.templates === 1 ? '' : 's'} to \u201c${r.folder}\u201d.`);
-    } }, 'Publish\u2026')));
+      const chosen = rows.filter((r) => r.cb.checked && !r.cb.disabled).map((r) => r.p);
+      if (!chosen.length) { note.textContent = 'Tick at least one item.'; return; }
+      try { const n = await team.writePublish(chosen, me); close(); setStatus(`Published ${n} item${n === 1 ? '' : 's'} to \u201c${target.folder}\u201d.`); } catch (e) { note.textContent = `Could not publish: ${e.message}`; }
+    } }, 'Publish')));
   document.body.append(dlg); dlg.showModal();
 }
 
@@ -6022,7 +6095,7 @@ $('#lsSetSave').addEventListener('click', async () => {
     setLsMsg(r ? `Saved ${r.styles} style${r.styles === 1 ? '' : 's'}, ${r.templates} template${r.templates === 1 ? '' : 's'} and your options to the folder.` : 'No access to the folder.');
   } catch (e) { setLsMsg(`Could not save the settings: ${e.message}`); }
 });
-function setLsMsg(t) { $('#lsStatus').textContent = t; }
+function setLsMsg(t) { $('#lsStatus').textContent = t; const b = $('#sysBulkMsg'); if (b) b.textContent = t; }
 let setPlan = null;
 const sigJson = (o, drop) => JSON.stringify({ ...o, ...Object.fromEntries(drop.map((k) => [k, ''])) });
 async function setBuildPlan(d) {
