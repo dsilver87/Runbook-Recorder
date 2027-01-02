@@ -798,7 +798,7 @@ function buildCardInner(step) {
   card.addEventListener('marked', () => { setStatus('Marked. Type the name of the control.'); if (ta.value.includes('**label**')) selectLabel(); });
   const showStarters = () => { starters.hidden = !(step.image && step.kind === 'manual' && !ta.value.trim()); };
   ta.addEventListener('input', showStarters); showStarters();
-  card.append(head, secRow, ...[V2.sharedChip(step)].filter(Boolean), titleRow, taRow, starters, chips, narrBox);
+  card.append(head, secRow, ...[V2.sharedChip(step), step.source === 'app' ? h('div', { class: 'srcchip', title: 'Captured from an app outside the browser while recording' }, 'Other app') : null].filter(Boolean), titleRow, taRow, starters, chips, narrBox);
   autosizeSoon(ta);
 
   if (step.image) buildImageUi(card, step);
@@ -4855,6 +4855,7 @@ async function openAppSettings(tab) {
   setSettingsTab(tab);
   if (!$('#appDlg').open) $('#appDlg').showModal();
 }
+$('#extApps').addEventListener('change', () => chrome.storage.local.set({ extApps: $('#extApps').value }));
 $('#setTabs').addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button[data-t]'); if (b) setSettingsTab(b.dataset.t); });
 $('#eoSettings').addEventListener('click', (e) => { e.preventDefault(); openAppSettings('export'); });
 // Accent colour: pick a preset or your own, with the section colour that goes with it. It shows at once; Save keeps it and Cancel puts the saved one back.
@@ -4973,6 +4974,7 @@ async function fillAppSettings() {
   $('#expPdfSave').checked = !!exp.pdf;
   $('#expNoUrls').checked = !!exp.noUrls;
   $('#expRemind').checked = exp.remind !== false;
+  chrome.storage.local.get('extApps').then(({ extApps }) => { $('#extApps').value = extApps === 'window' || extApps === 'screen' ? extApps : 'off'; });
   $('#capDelay').value = String(exp.capDelay ?? 3); $('#trashDays').value = String(exp.trashDays || 0); $('#shotQ').value = exp.shot || 'png'; $('#dateFmt').value = exp.dateFmt || 'iso'; $('#defOwner').value = exp.author || '';
   $('#clickCrop').checked = !!(await db.getMeta('clickCrop'));
   $('#navSteps').checked = !!(await db.getMeta('navSteps'));

@@ -56,6 +56,17 @@ const scopeNote = () => {
 };
 chrome.storage.local.get('scope').then(({ scope }) => { $('#scope').value = scope === 'all' ? 'all' : 'tab'; scopeNote(); });
 $('#scope').onchange = () => { chrome.storage.local.set({ scope: $('#scope').value }); scopeNote(); };
+const extNote = () => {
+  const v = $('#extApps').value;
+  $('#extNote').textContent = v === 'window' ? 'A floating Capture button adds other apps, one window at a time.' : v === 'screen' ? 'Share your screen once; Capture adds what is on it.' : 'Only pages in the browser are recorded.';
+};
+{
+  let blocked = false; try { blocked = localStorage.getItem('rrCapBlocked') === '1'; } catch (e) { /* storage unavailable */ }
+  const ok = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) && !blocked;
+  if (!ok) { for (const o of $('#extApps').options) if (o.value !== 'off') o.disabled = true; $('#extApps').disabled = true; }
+  chrome.storage.local.get('extApps').then(({ extApps }) => { $('#extApps').value = ok && (extApps === 'window' || extApps === 'screen') ? extApps : 'off'; extNote(); if (!ok) $('#extNote').textContent = 'Not available: this browser or organisation blocks screen capture.'; });
+  $('#extApps').onchange = () => { chrome.storage.local.set({ extApps: $('#extApps').value }); extNote(); };
+}
 // Pages where a browser does not let extensions run: nothing would be recorded there, so say so before starting.
 async function startProblem() {
   if ($('#scope').value === 'all') return '';

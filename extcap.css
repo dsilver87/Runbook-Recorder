@@ -1,0 +1,17 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { padding: 12px 14px; font: 13px system-ui, sans-serif; background: var(--bg); color: var(--text); }
+h1 { margin: 0 0 4px; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: #666; }
+.dot.live { background: #ff3d3d; animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: .4; } }
+.hint { color: var(--muted); font-size: 11px; margin: 4px 0; }
+.ecmsg { min-height: 16px; margin: 4px 0 6px; font-size: 12px; }
+.ecmsg.err { color: #ff8a80; }
+.ecrow { display: flex; gap: 6px; flex-wrap: wrap; }
+button { padding: 6px 12px; border: 1px solid var(--border2); border-radius: var(--btn-radius, 6px); background: var(--surface2); color: inherit; font: inherit; cursor: pointer; }
+button:hover:not(:disabled) { background: var(--hover); }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--accent); }
+.ecbtn { flex: 1 1 auto; }

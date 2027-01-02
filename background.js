@@ -104,6 +104,30 @@ async function openNarration(sessionId, since) {
   } catch (e) { return null; }
 }
 
+// "Include other apps": a small window that holds the screen or window share and a floating control.
+// extApps is 'off', 'window' (pick a window as needed) or 'screen' (share the screen once).
+async function openExtCap(sessionId) {
+  try {
+    const { extApps } = await chrome.storage.local.get('extApps');
+    if (extApps !== 'window' && extApps !== 'screen') return null;
+    let prev = null;
+    try { prev = await chrome.windows.getLastFocused({ windowTypes: ['normal'] }); } catch (e) { /* none */ }
+    const w = await chrome.windows.create({ url: chrome.runtime.getURL(`extcap.html?s=${sessionId}&mode=${extApps}${prev ? `&prev=${prev.id}` : ''}`), type: 'popup', width: 340, height: 230, focused: true });
+    return w && w.id;
+  } catch (e) { return null; }
+}
+// A step captured by the extcap window: its PNG was left in the meta store, then this message adds it to the recording.
+async function extStep(msg) {
+  const rec = await getRec();
+  if (!rec.active || rec.paused || !rec.sessionId) return { ok: false };
+  const blob = await db.getMeta('extShot');
+  await db.setMeta('extShot', null);
+  if (!blob) return { ok: false };
+  const title = String(msg.title || '').trim().slice(0, 200);
+  await addStep(rec, { text: '', kind: 'manual', source: 'app', title, vw: msg.vw, vh: msg.vh, url: '' }, blob);
+  return { ok: true };
+}
+
 // Which tabs a recording listens to. scope 'tab' follows the tab it started in, plus tabs that tab opens
 // (an SSO pop-up, a link that opens in a new tab). Anything else, including recordings started by an
 // older version (no scope), records everywhere.
@@ -120,6 +144,7 @@ async function start(name, scope) {
   await setRec({ active: true, paused: false, sessionId: id, scope: tabScope ? 'tab' : 'all', tabs });
   const { narr } = await chrome.storage.local.get('narr');
   if (narr && narr.on) await openNarration(id);
+  await openExtCap(id);
   return id;
 }
 
@@ -155,6 +180,7 @@ async function startInsert(sessionId, afterId, atStart) {
   await setRec({ active: true, paused: false, sessionId, insert: { cursor, limit, since }, scope: 'tab', tabs: [] });
   const { narr } = await chrome.storage.local.get('narr');
   if (narr && narr.on) await openNarration(sessionId, since);
+  await openExtCap(sessionId);
   return { ok: true };
 }
 
@@ -192,6 +218,7 @@ async function openEditor(sessionId, auto) {
 async function stop() {
   const rec = await getRec();
   await setRec({ active: false, paused: false, sessionId: null });
+  chrome.runtime.sendMessage({ type: 'ext-close' }).catch(() => {});
   if (!rec.sessionId) return;
   if (rec.insert) {
     chrome.runtime.sendMessage({ type: 'narr-stop', sessionId: rec.sessionId }).catch(() => {});
@@ -248,6 +275,7 @@ async function addStep(rec, fields, blob) {
     showMarker: true,
     url: String(fields.url || '').slice(0, 2000),
     title,
+    ...(fields.source === 'app' ? { source: 'app' } : {}),
     includeUrl: false,
     redactions: [],
     crop: cropOn ? clickCrop({ point, rect, vw: num(fields.vw), vh: num(fields.vh) }) : null,
@@ -478,6 +506,8 @@ async function handle(msg, sender) {
     case 'start': return { id: await start(msg.name, msg.scope) };
     case 'start-insert': return startInsert(msg.sessionId, msg.afterId, msg.atStart);
     case 'narr-stop': return undefined;
+    case 'ext-step': return extStep(msg);
+    case 'ext-close': return undefined;
     case 'stop': return stop();
     case 'pause': { const r = await getRec(); return setRec({ ...r, paused: true }); }
     case 'resume': { const r = await getRec(); return setRec({ ...r, paused: false }); }

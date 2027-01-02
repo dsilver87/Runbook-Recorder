@@ -1,4 +1,5 @@
 // Runbook Recorder 2.0: capture a window or screen, shared steps, saved versions, run mode.
+import { frameBlob } from './grab.js';
 // The editor passes in what these features need (see init in editor.js), so this file has no
 // direct reach into the editor's own variables.
 let C = null; // context
@@ -28,25 +29,6 @@ function showBar(msg, cancellable = true) {
   capBar.hidden = false;
 }
 const hideBar = () => { if (capBar) capBar.hidden = true; };
-async function frameBlob(track, stream) {
-  let bmp = null;
-  if (window.ImageCapture) { try { bmp = await new ImageCapture(track).grabFrame(); } catch (e) { bmp = null; } }
-  if (!bmp) {
-    const v = document.createElement('video');
-    v.muted = true; v.srcObject = stream;
-    await v.play();
-    await new Promise((r) => (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(() => r()) : setTimeout(r, 300)));
-    bmp = await createImageBitmap(v);
-    v.srcObject = null;
-  }
-  const maxW = 3840;
-  const k = Math.min(1, maxW / bmp.width);
-  const cv = document.createElement('canvas');
-  cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
-  cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
-  bmp.close();
-  return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('Could not read the captured frame'))), 'image/png'));
-}
 // Resolves to a PNG Blob. Rejects with err.code: 'unsupported' | 'blocked' | 'cancel' | 'error'
 export async function grabWindow(delaySec = 3) {
   if (!capture.supported()) { const e = new Error('unsupported'); e.code = 'unsupported'; throw e; }
