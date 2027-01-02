@@ -1,5 +1,9 @@
 # Roadmap
 
+## 2.0.0 (built, in testing)
+
+Recording other apps (Window and Screen), command palette, shared steps, run mode (keys, resume, PDF record), versions (compare any two), crop other steps, capture size cap, starter templates, alt text, lock new redactions. Real-browser checks are in TESTING.md.
+
 Working list for upcoming releases. Not shipped in the extension zips.
 
 ## 1.3.0 (built, in testing)

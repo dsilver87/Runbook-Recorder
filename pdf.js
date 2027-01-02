@@ -215,9 +215,9 @@ export function buildPdf(guide) {
     const info = (list || []).filter(([, v]) => v);
     if (!info.length) return;
     {
-    tocMark('Document control');
+    tocMark(guide.detailsHeading || 'Document control');
     gap(4);
-    block('Document control', { font: 'F2', size: 16 * K, color: HEAD });
+    block(guide.detailsHeading || 'Document control', { font: 'F2', size: 16 * K, color: HEAD });
     gap(2);
     if (th.details === 'table') {
       infoTable(info);

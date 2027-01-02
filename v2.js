@@ -3,6 +3,7 @@ import { frameBlob } from './grab.js';
 // The editor passes in what these features need (see init in editor.js), so this file has no
 // direct reach into the editor's own variables.
 let C = null; // context
+import { buildPdf } from './pdf.js';
 export function initV2(ctx) { C = ctx; }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const $ = (s) => document.querySelector(s);
@@ -245,7 +246,7 @@ export function sharedChip(step) {
   return C.h('div', { class: 'sharedchip' + (newer ? ' newer' : '') },
     C.h('span', { class: 'shname' }, 'Shared: ', C.h('b', {}, rec.name), C.h('span', { class: 'hint' }, newer ? ` \u00b7 a newer version (${rec.ver}) is available` : ` \u00b7 version ${rec.ver}`)),
     newer ? btn('Update', () => { applyMaster(step, rec); C.renderAll(); C.commit('Update from shared step'); C.setStatus('Updated this step from the shared version. Undo brings back the old one.'); }, 'chipbtn primary', 'Replace this step\u2019s content with the newest shared version') : null,
-    btn('Update shared from this step', () => shareStep(step), 'chipbtn', 'Make this step\u2019s content the new shared version'),
+    btn('Update shared', () => shareStep(step), 'chipbtn', 'Make this step\u2019s content the new shared version of the shared step'),
     unlink);
 }
 
@@ -265,7 +266,8 @@ export async function openRun() {
   const body = C.h('div', { class: 'runbody' });
   const setBody = (...k) => body.replaceChildren(...k.flat().filter(Boolean));
   const d = openDlg('rundlg', [body]);
-  let run = null, idx = 0, list = [], objUrl = null;
+  let run = null, idx = 0, list = [], objUrl = null, keyFn = null;
+  let partial = prev.filter((r) => r.inProgress).sort((a, b) => b.started - a.started)[0] || null;
   const stats = () => { const c = { done: 0, skipped: 0, failed: 0 }; run.results.forEach((r) => { if (r) c[r.status]++; }); return c; };
   const closeBtn = btn('Close', () => d.close());
 
@@ -276,7 +278,8 @@ export async function openRun() {
       C.h('label', { class: 'fld' }, 'Operator', operator),
       vInputs.length ? C.h('div', { class: 'runvars' }, C.h('b', {}, 'Values for this run'), ...vInputs.map(([k, i]) => C.h('label', { class: 'var-row' }, C.h('code', {}, `{{${k}}}`), i))) : null,
       C.h('label', { class: 'chk' }, shots, ' Include screenshots in the downloaded record'),
-      C.h('menu', { class: 'dlgbtns' }, prev.length ? btn(`Previous runs (${prev.length})`, history) : null, closeBtn, btn('Start run', start, 'primary')));
+      partial ? C.h('div', { class: 'runresume' }, C.h('b', {}, 'A run is in progress'), C.h('span', { class: 'hint' }, ` Started ${when(partial.started)} by ${partial.operator || 'no name'}, ${partial.results.filter(Boolean).length} of ${partial.results.length} steps marked.`), C.h('div', { class: 'menurow' }, btn('Resume it', () => resume(partial), 'primary'), (() => { const x = btn('Discard it', () => {}); twoClick(x, 'Discard?', async () => { await C.db.deleteOne('runs', partial.id); prev.splice(prev.indexOf(partial), 1); partial = null; setup(); }); return x; })())) : null,
+      C.h('menu', { class: 'dlgbtns' }, prev.filter((r) => !r.inProgress).length ? btn(`Previous runs (${prev.filter((r) => !r.inProgress).length})`, history) : null, closeBtn, btn(partial ? 'Start a new run' : 'Start run', start, 'primary')));
     operator.focus();
   }
   async function start() {
@@ -287,13 +290,25 @@ export async function openRun() {
     run = { sessionId: sess.id, guide: C.exName ? C.exName(Object.assign({}, sess, { vars })) : sess.name, operator: operator.value.trim(), started: Date.now(), finished: 0, vars, includeShots: shots.checked, results: list.map(() => null), titles: list.map((s, i) => ({ n: i + 1, title: s.title || '', text: s.text || '' })) };
     idx = 0; step();
   }
+  async function resume(p) {
+    const keep = sess.vars; sess.vars = { ...(sess.vars || {}), ...(p.vars || {}) };
+    try { list = C.exportSteps(); } finally { sess.vars = keep; }
+    const byId = new Map((p.results || []).filter(Boolean).map((r) => [r.stepId, r]));
+    run = { ...p, results: list.map((s) => byId.get(s.id) || null), titles: list.map((s, i) => ({ n: i + 1, title: s.title || '', text: s.text || '' })) };
+    run.results = run.results.map((r, i) => (r ? { ...r, n: i + 1 } : null));
+    const first = run.results.findIndex((r) => !r);
+    idx = first < 0 ? 0 : first; step();
+  }
+  async function saveProgress() {
+    try { const key = await C.db.putOne('runs', { ...run, inProgress: true, shots: undefined, hasShots: false }); run.id = key; if (!prev.includes(run)) { const o = prev.findIndex((r) => r.id === key); if (o >= 0) prev[o] = run; else prev.push(run); } } catch (e) { /* keep going */ }
+  }
   async function step() {
     if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
     const s = list[idx], n = list.length, c = stats();
     const res = run.results[idx];
     const note = C.h('textarea', { rows: 2, placeholder: 'Note (optional)', 'aria-label': 'Note for this step', value: res ? res.note : '' });
     note.value = res ? res.note : '';
-    const mark = (status) => () => { run.results[idx] = { stepId: s.id, n: idx + 1, title: s.title || '', status, ts: Date.now(), note: note.value.trim() }; if (idx < n - 1) { idx++; step(); } else { const left = run.results.filter((r) => !r).length; if (left) { idx = run.results.findIndex((r) => !r); step(); } else finish(); } };
+    const mark = (status) => async () => { run.results[idx] = { stepId: s.id, n: idx + 1, title: s.title || '', status, ts: Date.now(), note: note.value.trim() }; run.inProgress = true; await saveProgress(); if (idx < n - 1) { idx++; step(); } else { const left = run.results.filter((r) => !r).length; if (left) { idx = run.results.findIndex((r) => !r); step(); } else finish(); } };
     const media = C.h('div', { class: 'runimg' });
     setBody(
       C.h('div', { class: 'runhead' }, C.h('h3', {}, `Step ${idx + 1} of ${n}`), C.h('span', { class: 'hint', role: 'status' }, `${c.done} done${c.skipped ? ', ' + c.skipped + ' skipped' : ''}${c.failed ? ', ' + c.failed + ' failed' : ''}`)),
@@ -304,45 +319,97 @@ export async function openRun() {
       s.text ? C.h('div', { class: 'runtext' }, ...mdNodes(s.text)) : null,
       s.calloutText ? C.h('div', { class: 'runcall' }, (s.calloutType ? s.calloutType.toUpperCase() + ': ' : '') + s.calloutText) : null,
       s.minutes ? C.h('p', { class: 'hint' }, `About ${s.minutes} min`) : null,
+      C.h('p', { class: 'hint runkeys' }, 'Keys: D done, S skip, F failed, \u2190 back. In a note, Ctrl+Enter marks it done.'),
       res ? C.h('p', { class: 'hint' }, `Marked ${res.status} at ${new Date(res.ts).toLocaleTimeString()}. Choose again to change it.`) : null,
       note,
       C.h('menu', { class: 'dlgbtns runbtns' },
-        btn('Back', () => { idx = Math.max(0, idx - 1); step(); }, '', 'Previous step'), btn('Stop run', () => d.close(), '', 'Stop without saving this run'),
+        btn('Back', () => { idx = Math.max(0, idx - 1); step(); }, '', 'Previous step'), btn('Stop run', () => d.close(), '', 'Stop here. The run is kept and you can resume it later.'),
         btn('Failed', mark('failed'), 'danger'), btn('Skip', mark('skipped')), btn(idx === n - 1 ? 'Done and finish' : 'Done', mark('done'), 'primary')));
+    keyFn = { done: mark('done'), skip: mark('skipped'), fail: mark('failed'), back: () => { idx = Math.max(0, idx - 1); step(); }, note };
     if (s.image) { try { const cv = await C.finalCanvas(list, idx); cv.className = 'runcv'; media.append(cv); } catch (e) { media.textContent = 'Could not draw the screenshot.'; } }
   }
   async function finish() {
-    run.finished = Date.now();
+    keyFn = null;
+    run.finished = Date.now(); run.inProgress = false;
     run.results = run.results.map((r, i) => r || { stepId: list[i].id, n: i + 1, title: list[i].title || '', status: 'notdone', ts: 0, note: '' });
     const rec = { ...run };
     if (run.includeShots) { rec.shots = []; for (let i = 0; i < list.length; i++) { try { rec.shots.push(list[i].image ? (await C.finalCanvas(list, i)).toDataURL('image/jpeg', 0.7) : ''); } catch (e) { rec.shots.push(''); } } }
-    const key = await C.db.putOne('runs', { ...rec, shots: undefined, hasShots: !!rec.shots });
-    run.id = key; prev.push(run);
+    const key = await C.db.putOne('runs', { ...rec, inProgress: false, shots: undefined, hasShots: !!rec.shots });
+    run.id = key; if (!prev.includes(run)) { const o = prev.findIndex((r) => r.id === key); if (o >= 0) prev[o] = run; else prev.push(run); }
     const c = stats();
     setBody(C.h('h3', {}, 'Run finished'),
       C.h('p', {}, `${c.done} done, ${c.skipped} skipped, ${c.failed} failed, taking ${dur(run.finished - run.started)}.`),
       C.h('p', { class: 'hint' }, 'The run is saved on this computer. Download the record to keep or share it.'),
-      C.h('menu', { class: 'dlgbtns' }, closeBtn, btn('Download record', () => saveFile(`${safeName(run.guide)} run ${new Date(run.started).toISOString().slice(0, 10)}.html`, new Blob([recordHtml(run, rec.shots)], { type: 'text/html' })), 'primary')));
+      C.h('menu', { class: 'dlgbtns' }, closeBtn, btn('Download as PDF', async () => saveFile(`${safeName(run.guide)} run ${new Date(run.started).toISOString().slice(0, 10)}.pdf`, await recordPdf(run, rec.shots))), btn('Download record', () => saveFile(`${safeName(run.guide)} run ${new Date(run.started).toISOString().slice(0, 10)}.html`, new Blob([recordHtml(run, rec.shots)], { type: 'text/html' })), 'primary')));
   }
   function history() {
-    const rows = prev.slice().sort((a, b) => b.started - a.started).map((r) => {
+    const rows = prev.filter((r) => !r.inProgress).sort((a, b) => b.started - a.started).map((r) => {
       const c = { done: 0, skipped: 0, failed: 0 }; (r.results || []).forEach((x) => { if (x && c[x.status] != null) c[x.status]++; });
       const del = btn('Delete', () => {}); twoClick(del, 'Delete?', async () => { await C.db.deleteOne('runs', r.id); prev.splice(prev.indexOf(r), 1); history(); });
       return C.h('div', { class: 'shrow' }, C.h('div', { class: 'shtxt' }, C.h('b', {}, when(r.started)), C.h('span', { class: 'hint' }, `${r.operator || 'No name'} \u00b7 ${c.done} done, ${c.skipped} skipped, ${c.failed} failed`)),
-        C.h('div', { class: 'shbtn' }, btn('Download', () => saveFile(`${safeName(r.guide)} run ${new Date(r.started).toISOString().slice(0, 10)}.html`, new Blob([recordHtml(r, null)], { type: 'text/html' }))), del));
+        C.h('div', { class: 'shbtn' }, btn('HTML', () => saveFile(`${safeName(r.guide)} run ${new Date(r.started).toISOString().slice(0, 10)}.html`, new Blob([recordHtml(r, null)], { type: 'text/html' }))), btn('PDF', async () => saveFile(`${safeName(r.guide)} run ${new Date(r.started).toISOString().slice(0, 10)}.pdf`, await recordPdf(r, null))), del));
     });
     setBody(C.h('h3', {}, 'Previous runs'), C.h('p', { class: 'hint' }, 'Records downloaded from here have no screenshots; tick the option when you start a run to include them in that run\u2019s download.'), C.h('div', { class: 'shlist' }, ...(rows.length ? rows : [C.h('p', { class: 'hint' }, 'None yet.')])), C.h('menu', { class: 'dlgbtns' }, btn('Back', setup), closeBtn));
   }
-  d.addEventListener('close', () => { if (objUrl) URL.revokeObjectURL(objUrl); });
+  const onKey = (e) => {
+    if (!d.open || !keyFn || e.altKey || e.metaKey) return;
+    const inNote = e.target === keyFn.note;
+    if (inNote) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); keyFn.done(); } return; }
+    if (e.ctrlKey || e.target.closest('input, select, textarea')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'd') { e.preventDefault(); keyFn.done(); } else if (k === 's') { e.preventDefault(); keyFn.skip(); } else if (k === 'f') { e.preventDefault(); keyFn.fail(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); keyFn.back(); }
+  };
+  // the dialog loses focus each time its content is swapped, so listen on the document while it is open
+  document.addEventListener('keydown', onKey);
+  d.addEventListener('close', () => { document.removeEventListener('keydown', onKey); keyFn = null; if (objUrl) URL.revokeObjectURL(objUrl); });
   setup();
 }
 const dur = (ms) => { const m = Math.round(ms / 60000); return m < 1 ? 'under a minute' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
 const STAT = { done: 'Done', skipped: 'Skipped', failed: 'Failed', notdone: 'Not done' };
+const counts = (run) => { const c = { done: 0, skipped: 0, failed: 0, notdone: 0 }; run.results.forEach((r) => { if (r && c[r.status] != null) c[r.status]++; }); return c; };
+// Overall verdict and per-step time taken (time between one mark and the next)
+function verdict(run) {
+  const c = counts(run);
+  if (c.notdone || !run.finished) return 'Incomplete';
+  return c.failed ? 'Finished with failures' : c.skipped ? 'Finished with skipped steps' : 'Passed';
+}
+function timings(run) {
+  let last = run.started;
+  return run.results.map((r) => { if (!r || !r.ts) return 0; const t = Math.max(0, r.ts - last); last = r.ts; return t; });
+}
+const took = (ms) => (ms < 1000 ? '' : ms < 60000 ? `${Math.round(ms / 1000)} s` : dur(ms));
 function recordHtml(run, shots) {
-  const c = { done: 0, skipped: 0, failed: 0, notdone: 0 }; run.results.forEach((r) => { if (r && c[r.status] != null) c[r.status]++; });
+  const c = counts(run), tk = timings(run), vr = verdict(run);
   const vars = Object.entries(run.vars || {}).filter(([, v]) => String(v).trim());
-  const rows = run.results.map((r, i) => `<section class="s ${esc(r.status)}"><h3>${r.n}. ${esc(r.title || 'Step ' + r.n)} <span class="b">${STAT[r.status] || ''}</span></h3>${r.ts ? `<p class="m">${esc(new Date(r.ts).toLocaleString())}</p>` : ''}${r.note ? `<p class="n">${mdHtml(r.note)}</p>` : ''}${shots && shots[i] ? `<img src="${shots[i]}" alt="">` : ''}</section>`).join('');
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>${esc(run.guide)} \u2013 run record</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#1a1d21}h1{margin:0 0 4px}.m{color:#5b6470;margin:2px 0}table{border-collapse:collapse;margin:12px 0}td{padding:3px 14px 3px 0}.s{border:1px solid #d0d5dc;border-radius:8px;padding:10px 14px;margin:10px 0;break-inside:avoid}.s h3{margin:0;font-size:16px}.b{font-size:12px;border-radius:10px;padding:1px 9px;margin-left:8px;background:#e6e9ee}.done .b{background:#d6f0dc}.failed .b{background:#f8d7d7}.skipped .b{background:#fdf0c8}.n{background:#f4f6f8;padding:6px 10px;border-radius:6px}img{max-width:100%;border:1px solid #d0d5dc;border-radius:6px;margin-top:8px}</style><h1>${esc(run.guide)}</h1><p class="m">Run record</p><table><tr><td>Operator</td><td>${esc(run.operator || 'Not recorded')}</td></tr><tr><td>Started</td><td>${esc(new Date(run.started).toLocaleString())}</td></tr><tr><td>Finished</td><td>${run.finished ? esc(new Date(run.finished).toLocaleString()) : 'Not finished'}</td></tr><tr><td>Result</td><td>${c.done} done, ${c.skipped} skipped, ${c.failed} failed${c.notdone ? ', ' + c.notdone + ' not done' : ''}</td></tr>${vars.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>${rows}</html>`;
+  const bad = run.results.map((r, i) => (r && (r.status === 'failed' || r.status === 'skipped' || r.status === 'notdone') ? { r, i } : null)).filter(Boolean);
+  const attn = bad.length ? `<h2>Needs attention</h2><ul>${bad.map(({ r, i }) => `<li><a href="#s${i + 1}">${r.n}. ${esc(r.title || 'Step ' + r.n)}</a> <span class="b ${esc(r.status)}">${STAT[r.status]}</span>${r.note ? ` \u2013 ${esc(r.note)}` : ''}</li>`).join('')}</ul>` : '';
+  const txt = (run.titles || []);
+  const rows = run.results.map((r, i) => `<section class="s ${esc(r.status)}" id="s${i + 1}"><h3>${r.n}. ${esc(r.title || 'Step ' + r.n)} <span class="b">${STAT[r.status] || ''}</span></h3>${r.ts ? `<p class="m">${esc(new Date(r.ts).toLocaleString())}${took(tk[i]) ? ` \u00b7 ${took(tk[i])} since the previous step` : ''}</p>` : ''}${txt[i] && txt[i].text ? `<p class="t">${mdHtml(txt[i].text)}</p>` : ''}${r.note ? `<p class="n"><b>Note:</b> ${mdHtml(r.note)}</p>` : ''}${shots && shots[i] ? `<img src="${shots[i]}" alt="Screenshot for step ${r.n}">` : ''}</section>`).join('');
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>${esc(run.guide)} \u2013 run record</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#1a1d21}h1{margin:0 0 4px}h2{font-size:17px;margin:18px 0 4px}.m{color:#5b6470;margin:2px 0}table{border-collapse:collapse;margin:12px 0}td{padding:3px 14px 3px 0}.v{display:inline-block;font-weight:600;border-radius:8px;padding:3px 12px;margin:6px 0;background:#e6e9ee}.v.ok{background:#d6f0dc}.v.bad{background:#f8d7d7}.v.mid{background:#fdf0c8}.s{border:1px solid #d0d5dc;border-radius:8px;padding:10px 14px;margin:10px 0;break-inside:avoid}.s h3{margin:0;font-size:16px}.b{font-size:12px;border-radius:10px;padding:1px 9px;margin-left:8px;background:#e6e9ee}.done .b{background:#d6f0dc}.failed .b,.b.failed{background:#f8d7d7}.skipped .b,.b.skipped{background:#fdf0c8}.notdone .b,.b.notdone{background:#e6e9ee}.t{color:#3b424b;margin:6px 0}.n{background:#f4f6f8;padding:6px 10px;border-radius:6px}img{max-width:100%;border:1px solid #d0d5dc;border-radius:6px;margin-top:8px}</style><h1>${esc(run.guide)}</h1><p class="m">Run record</p><div class="v ${vr === 'Passed' ? 'ok' : vr === 'Finished with failures' ? 'bad' : 'mid'}">${esc(vr)}</div><table><tr><td>Operator</td><td>${esc(run.operator || 'Not recorded')}</td></tr><tr><td>Started</td><td>${esc(new Date(run.started).toLocaleString())}</td></tr><tr><td>Finished</td><td>${run.finished ? esc(new Date(run.finished).toLocaleString()) : 'Not finished'}</td></tr><tr><td>Time taken</td><td>${run.finished ? esc(dur(run.finished - run.started)) : 'Not finished'}</td></tr><tr><td>Result</td><td>${c.done} done, ${c.skipped} skipped, ${c.failed} failed${c.notdone ? ', ' + c.notdone + ' not done' : ''}</td></tr>${vars.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>${attn}<h2>Steps</h2>${rows}</html>`;
+}
+// The run record as a PDF: a summary, then one entry per step with its status, note and screenshot.
+async function recordPdf(run, shots) {
+  const c = counts(run), tk = timings(run), vr = verdict(run);
+  const vars = Object.entries(run.vars || {}).filter(([, v]) => String(v).trim());
+  const txt = run.titles || [];
+  const steps = [];
+  for (let i = 0; i < run.results.length; i++) {
+    const r = run.results[i];
+    let image = null;
+    if (shots && shots[i]) { try { const blob = await (await fetch(shots[i])).blob(); const bm = await createImageBitmap(blob); image = { bytes: new Uint8Array(await blob.arrayBuffer()), w: bm.width, h: bm.height }; bm.close(); } catch (e) { image = null; } }
+    const stamp = r.ts ? `${new Date(r.ts).toLocaleString()}${took(tk[i]) ? `, ${took(tk[i])} since the previous step` : ''}` : '';
+    const text = [stamp ? `*${stamp}*` : '', txt[i] && txt[i].text ? txt[i].text : '', r.note ? `**Note:** ${r.note}` : ''].filter(Boolean).join('\n\n');
+    const co = r.status === 'failed' ? { label: 'Failed', text: r.note || 'This step failed.', rgb: [0.6, 0.1, 0.1], bgRgb: [1, 0.9, 0.9] }
+      : r.status === 'skipped' ? { label: 'Skipped', text: r.note || 'This step was skipped.', rgb: [0.55, 0.38, 0.0], bgRgb: [1, 0.96, 0.82] }
+      : r.status === 'notdone' ? { label: 'Not done', text: 'This step was not marked.', rgb: [0.3, 0.3, 0.3], bgRgb: [0.93, 0.94, 0.95] }
+      : { label: 'Done', text: 'Completed.', rgb: [0.0, 0.4, 0.267], bgRgb: [0.89, 0.988, 0.937] };
+    steps.push({ mins: 0, decision: null, id: r.stepId, section: '', title: r.title || `Step ${r.n}`, text: text.replace(/\*\*Note:\*\* .*/s, (m) => (r.status === 'done' ? m : '')), url: '', image, callout: co });
+  }
+  return buildPdf({
+    title: `${run.guide} \u2013 run record`, detailsHeading: 'Run summary',
+    details: [['Result', vr], ['Operator', run.operator || 'Not recorded'], ['Started', new Date(run.started).toLocaleString()], ['Finished', run.finished ? new Date(run.finished).toLocaleString() : 'Not finished'], ['Time taken', run.finished ? dur(run.finished - run.started) : ''], ['Steps', `${c.done} done, ${c.skipped} skipped, ${c.failed} failed${c.notdone ? ', ' + c.notdone + ' not done' : ''}`], ...vars],
+    detailsEnd: [], revisions: [], revisionsEnd: [], flow: null, steps,
+  });
 }
 
 // =====================================================================================
@@ -367,7 +434,7 @@ export async function renderVersions(pane) {
   const draw = async () => {
     const recs = (await C.db.bySession('versions', sess.id)).sort((a, b) => b.ts - a.ts);
     list.replaceChildren(...(recs.length ? recs.map((r) => {
-      const del = btn('Delete', () => {}); twoClick(del, 'Delete?', async () => { await C.db.deleteOne('versions', r.id); draw(); });
+      const del = btn('Delete', () => {}); twoClick(del, 'Delete?', async () => { await C.db.deleteOne('versions', r.id); draw(); pair(); });
       const rest = btn('Restore', () => {}, '', 'Go back to this version. The current guide is saved as \u201cBefore restore\u201d first, and Undo also works.');
       twoClick(rest, 'Restore?', async () => {
         await saveVersion('Before restore');
@@ -382,9 +449,27 @@ export async function renderVersions(pane) {
         C.h('div', { class: 'shbtn' }, btn('Compare', () => compareDlg(r), '', 'See what changed between this version and the guide now'), rest, del));
     }) : [C.h('p', { class: 'hint' }, 'No saved versions yet. Save one before a big change so you can compare or go back.')]));
   };
-  pane.querySelector('#verSave').onclick = async () => { const r = await saveVersion(lab.value.trim()); lab.value = ''; msg.textContent = `Saved \u201c${r.label || when(r.ts)}\u201d.`; draw(); };
+  const pair = async () => {
+    pane.querySelector('#verPair')?.remove();
+    const recs = (await C.db.bySession('versions', sess.id)).sort((a, b) => a.ts - b.ts);
+    if (recs.length < 1) return;
+    const opt = (r) => C.h('option', { value: String(r.id) }, `${r.label || 'Untitled version'} (${when(r.ts)})`);
+    const from = C.h('select', { 'aria-label': 'Earlier version' }, ...recs.map(opt));
+    const to = C.h('select', { 'aria-label': 'Later version' }, C.h('option', { value: 'now' }, 'The guide now'), ...recs.slice().reverse().map(opt));
+    from.value = String(recs[0].id); to.value = 'now';
+    const go = btn('Compare', async () => {
+      const a = recs.find((r) => String(r.id) === from.value), b = to.value === 'now' ? null : recs.find((r) => String(r.id) === to.value);
+      if (b && a.id === b.id) { msg.textContent = 'Choose two different versions.'; return; }
+      msg.textContent = '';
+      // older first, so added and removed read the right way round
+      if (b && b.ts < a.ts) await compareDlg(b, a); else await compareDlg(a, b);
+    }, 'primary');
+    list.before(C.h('div', { id: 'verPair', class: 'verpair' }, C.h('b', {}, 'Compare any two'), C.h('div', { class: 'menurow' }, from, C.h('span', { class: 'hint' }, 'with'), to, go)));
+  };
+  pane.querySelector('#verSave').onclick = async () => { const r = await saveVersion(lab.value.trim()); lab.value = ''; msg.textContent = `Saved \u201c${r.label || when(r.ts)}\u201d.`; draw(); pair(); };
   msg.textContent = '';
   await draw();
+  await pair();
 }
 
 const plain = (t) => String(t || '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
@@ -430,9 +515,10 @@ export async function diffSteps(oldSteps, newSteps) {
   for (const [k, s] of oldSteps.entries()) if (!ni.has(s.id)) rows.push({ kind: 'removed', id: s.id, a: s, n: k + 1, changes: [] });
   return rows;
 }
-async function compareDlg(rec) {
-  const sess = C.getSession();
-  const cur = C.snapSteps();
+async function compareDlg(rec, other = null) {
+  const nowSess = C.getSession();
+  const sess = other ? { name: other.name, doc: other.doc, vars: other.vars } : nowSess;
+  const cur = other ? other.steps : C.snapSteps();
   const rows = await diffSteps(rec.steps, cur);
   const cnt = (k) => rows.filter((r) => r.kind === k).length;
   const guideChanges = [];
@@ -455,7 +541,7 @@ async function compareDlg(rec) {
         if (r.a.text !== r.b.text) el.append(C.h('div', { class: 'cmpf' }, C.h('small', {}, 'Text'), diffEl(r.a.text, r.b.text)));
         if (r.a.calloutText !== r.b.calloutText) el.append(C.h('div', { class: 'cmpf' }, C.h('small', {}, 'Callout'), diffEl(r.a.calloutText, r.b.calloutText)));
         const visual = r.imageChanged || r.changes.some((c) => ['Marks', 'Black boxes and blurs', 'Crop', 'Click point', 'Click box', 'Click marker'].includes(c));
-        if (visual) { const [x, y] = await Promise.all([imgOf(r.a, r.n), imgOf(r.b, r.n)]); el.append(C.h('div', { class: 'cmpimgs' }, C.h('figure', {}, x || C.h('span', { class: 'hint' }, 'No picture'), C.h('figcaption', {}, 'Saved version')), C.h('figure', {}, y || C.h('span', { class: 'hint' }, 'No picture'), C.h('figcaption', {}, 'Now')))); }
+        if (visual) { const [x, y] = await Promise.all([imgOf(r.a, r.n), imgOf(r.b, r.n)]); el.append(C.h('div', { class: 'cmpimgs' }, C.h('figure', {}, x || C.h('span', { class: 'hint' }, 'No picture'), C.h('figcaption', {}, other ? 'Earlier' : 'Saved version')), C.h('figure', {}, y || C.h('span', { class: 'hint' }, 'No picture'), C.h('figcaption', {}, 'Now')))); }
       } else if (r.kind === 'added' || r.kind === 'removed') {
         if (s.text) el.append(C.h('div', { class: 'cmpf' }, C.h('small', {}, 'Text'), C.h('div', {}, plain(s.text))));
         const im = await imgOf(s, r.n); if (im) el.append(C.h('div', { class: 'cmpimgs' }, C.h('figure', {}, im)));
@@ -465,7 +551,7 @@ async function compareDlg(rec) {
     if (!box.children.length) box.append(C.h('p', { class: 'hint' }, 'No differences in the steps.'));
   };
   showSame.addEventListener('change', draw);
-  const d = openDlg('cmpdlg', [C.h('h3', {}, `Compare: ${rec.label || 'Untitled version'} (${when(rec.ts)}) with now`),
+  const d = openDlg('cmpdlg', [C.h('h3', {}, `Compare: ${rec.label || 'Untitled version'} (${when(rec.ts)}) with ${other ? `${other.label || 'Untitled version'} (${when(other.ts)})` : 'now'}`),
     C.h('p', { class: 'cmpsum', role: 'status' }, `${cnt('added')} added, ${cnt('removed')} removed, ${cnt('changed')} changed, ${cnt('moved')} moved, ${same} unchanged.`),
     guideChanges.length ? C.h('p', { class: 'hint' }, 'Guide details changed: ' + guideChanges.join(', ')) : null,
     C.h('label', { class: 'chk' }, showSame, ' Show unchanged steps'), box, C.h('menu', { class: 'dlgbtns' }, btn('Close', () => d.close()))]);

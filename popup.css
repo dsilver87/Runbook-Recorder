@@ -53,3 +53,7 @@ button[hidden] { display: none; }
 
 /* A switch that is Off should not look switched on: only On gets the accent colour */
 .segmented.onoff button.on[data-v="0"], #appDlg .segmented.onoff button.on[data-v="0"], #expDlg .segmented.onoff button.on[data-v="0"] { background: var(--border2); color: var(--text); border-color: transparent; }
+
+.extwarn { margin: 8px 0; padding: 8px 10px; border: 1px solid #c0392b; border-radius: 8px; background: rgba(192,57,43,.12); color: var(--text); font-size: 12px; line-height: 1.4; }
+.extwarn b { color: #e05a4a; }
+.extwarn button { margin-top: 6px; display: block; }

@@ -204,7 +204,7 @@ export function buildDocx(o) {
       b.push(para(run('Decision: ', { bold: true }) + run(lead) + (dc.to ? `<w:hyperlink w:anchor="_step${dc.to}" w:history="1">${run(`Step ${dc.to}`, { color: '0563C1' })}</w:hyperlink>${run('.')}` : ''), { spacing: 'w:before="40" w:after="80"' }));
     }
     if (s.callout) b.push(callout(s.callout));
-    if (s.image) b.push(image(s.image, `Step ${i + 1}`));
+    if (s.image) b.push(image(s.image, s.alt || `Step ${i + 1}`));
     if (s.url) b.push(para(run(`Page: ${s.url}`, { italic: true, color: '666666', size: 18 })));
   });
   if (o.notes && o.notes.trim()) { b.push(para(tb('Notes', 0, true, run('Notes')), { style: 'Heading1' })); b.push(md(o.notes)); }

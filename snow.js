@@ -86,7 +86,7 @@ function render(o, mode) {
     if (s.callout) out.push(calloutHtml(s.callout, mode));
     if (s.image) {
       const style = mode === 'page' ? '' : ' style="max-width:100%;height:auto;border:1px solid #cfd4e0;border-radius:4px;"';
-      out.push(`<p><img src="${s.image.src}" alt="Step ${i + 1}" width="${s.image.w}" height="${s.image.h}"${style}></p>`);
+      out.push(`<p><img src="${s.image.src}" alt="${esc(s.alt || `Step ${i + 1}`)}" width="${s.image.w}" height="${s.image.h}"${style}></p>`);
     }
     if (s.url) out.push(`<p><em>Page: ${esc(s.url)}</em></p>`);
   });
@@ -181,7 +181,7 @@ export function buildWalkthroughHtml(o) {
     b.push(`<h2>Step ${i + 1}${t ? ': ' + esc(t) : ''}${s.mins ? ` <small class="mins">(${s.mins} min)</small>` : ''}</h2>`);
     if (s.text && s.text.trim()) b.push(mdToHtml(s.text));
     if (s.callout) b.push(calloutHtml(s.callout, 'page'));
-    if (s.image) b.push(`<p><img src="${s.image.src}" alt="Step ${i + 1}" width="${s.image.w}" height="${s.image.h}"></p>`);
+    if (s.image) b.push(`<p><img src="${s.image.src}" alt="${esc(s.alt || `Step ${i + 1}`)}" width="${s.image.w}" height="${s.image.h}"></p>`);
     if (s.url) b.push(`<p><em>Page: ${esc(s.url)}</em></p>`);
     if (s.decision && s.decision.to) b.push(`<div class="branch"><p><strong>${esc(s.decision.text || 'Decision')}</strong></p><button class="alt" data-go="${s.decision.to}">Yes, go to Step ${s.decision.to}</button><button class="alt" data-next>No, continue</button></div>`);
     else if (s.decision) b.push(`<p class="decision"><strong>Decision:</strong> ${esc(s.decision.text)}</p>`);

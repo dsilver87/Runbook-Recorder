@@ -20,6 +20,7 @@ RECORD
 • Records just the tab you started in by default, or all tabs and windows if the process spans several
 • Optionally adds a step each time a new page loads while you record (off by default)
 • Works inside embedded frames as well as the main page
+• Optionally add steps from apps outside the browser while you record: pick a window, or share your screen once, and press Capture in a small floating control. You choose every window; nothing is captured in the background
 
 EDIT
 • Reorder steps by drag and drop, group them into sections, merge guides
@@ -28,6 +29,9 @@ EDIT
 • Redact with black boxes, blur or crop. Redaction is always manual, so you stay in control of what is hidden
 • Crop to the area around a click, manually or automatically for new recordings
 • Markdown step text, callouts, undo and redo
+• Command palette (Ctrl/Cmd+K): jump to any guide, step, setting or action
+• Shared steps you reuse across guides, saved versions you can compare and restore, and starter templates
+• Run a guide step by step with keyboard shortcuts, resume a stopped run, and keep the record as HTML or PDF
 
 EXPORT
 • PDF, Word, a single web page, Markdown with images (standard, Obsidian or docs-site flavour), a slideshow video or a GIF. Long callouts get their own slide in videos and GIFs, so nothing is cut off
@@ -74,6 +78,8 @@ Record the steps of a process that the user performs in the browser, as screensh
 - Privacy policy URL: https://github.com/dsilver87/Runbook-Recorder/blob/main/PRIVACY.md
 
 ## Notes for reviewers
+Other apps: in the pop-up, set Other apps to Window or Screen, then Start recording. A small window opens; press Start, then Capture. The browser's own window or screen picker appears each time (getDisplayMedia). No extra permission is used and nothing is captured without that picker.
+
 Open the extension icon, press Start recording, click around on any web page, then press Stop & edit. The editor opens with the recorded steps. Export / Save at the top right opens Preview & export, with every export format.
 
 ## Assets needed

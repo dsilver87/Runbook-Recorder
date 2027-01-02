@@ -1243,3 +1243,13 @@ dialog.palette::backdrop { background: rgba(0,0,0,.35); }
 .srccrop { padding: 1px 10px; border: 1px solid var(--border2); border-radius: 999px; background: none; color: var(--text2); font: inherit; font-size: var(--fs-sm, 11px); cursor: pointer; }
 .srccrop:hover { background: var(--hover); }
 #inspImg:not(:empty) { display: block; margin-top: 2px; }
+.runresume { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--surface2); }
+.runresume .menurow { margin-top: 8px; }
+.runkeys { margin: 4px 0; }
+.verpair { margin: 8px 0 12px; padding: 8px 10px; border: 1px solid var(--border2); border-radius: 8px; }
+.verpair .menurow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.verpair select { max-width: 200px; }
+
+dialog.startdlg { max-width: 460px; }
+.startlist { display: grid; gap: 8px; margin: 10px 0; }
+.startitem { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px; }

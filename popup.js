@@ -20,6 +20,7 @@ async function refresh() {
       const here = !!(t && (st.tabs || []).includes(t.id));
       hint = here || !(st.tabs || []).length ? 'Recording this tab only.' : 'Not recording here: only the tab you started in (and tabs it opened) is recorded. Switch back to it, or stop and start again with All tabs and windows.';
     }
+    $('#extWarn').hidden = !st.extClosed;
     $('#scopeState').textContent = hint;
     $('#scopeState').hidden = !hint;
   }
@@ -129,3 +130,5 @@ $('#shortcuts').onclick = () => {
 };
 
 document.querySelectorAll('.segmented').forEach((g) => { const t = [...g.querySelectorAll('button')].map((b) => b.textContent.trim()); if (t.length === 2 && t[0] === 'On' && t[1] === 'Off') g.classList.add('onoff'); });
+
+$('#extReopen').addEventListener('click', async () => { await ask({ type: 'ext-reopen' }); refresh(); });

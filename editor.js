@@ -328,7 +328,7 @@ function decisionOf(s) {
   return { text: oneLineSimple(d.text || ''), to: idx >= 0 ? idx + 1 : 0 };
 }
 const decisionText = (dc) => `${dc.text}${dc.text && dc.to ? ', ' : ''}${dc.to ? `${dc.text ? 'go' : 'Go'} to Step ${dc.to}` : ''}.`;
-const stepExtras = (s) => ({ mins: minsOf(s), decision: decisionOf(s), id: s.id });
+const stepExtras = (s) => ({ mins: minsOf(s), decision: decisionOf(s), id: s.id, alt: oneLineSimple(s.alt || '') });
 function detailsOf(d, withTags = true) {
   const tot = exportSteps().reduce((n, s) => n + minsOf(s), 0);
   return [['Document ID', oneLine(d.docId)], ['System', oneLine(d.system)], ['Owner', oneLine(d.owner)], ['Approved by', oneLine(d.approver)], ['Effective date', fmtDate(oneLine(d.effective))], ...(withTags ? [['Tags', tagList(d.tags).join(', ')]] : []), ['Estimated time', tot ? fmtMins(tot) : ''], ['Last reviewed', fmtDate(d.reviewed || '')], ['Next review', reviewLine(d)]];
@@ -459,7 +459,7 @@ function buildMarkdown(sess, list) {
       else out.push(`> [!${s.calloutType}]`, ...co.text.split('\n').map((l) => `> ${l}`), '');
     }
     { const dc = decisionOf(s); if (dc) out.push(`> **Decision:** ${decisionText(dc)}`, ''); }
-    if (s.image) out.push(exp.linkStyle === 'wiki' ? `![[${imgFile(i)}]]` : `![Step ${i + 1}](${imgPath(i)})`, '');
+    if (s.image) out.push(exp.linkStyle === 'wiki' ? `![[${imgFile(i)}]]` : `![${(oneLineSimple(s.alt || '') || `Step ${i + 1}`).replace(/[\[\]]/g, '')}](${imgPath(i)})`, '');
     if (s.includeUrl && s.url) out.push(`> URL: ${s.url}`, '');
   });
   if (d.notes && d.notes.trim()) out.push('## Notes', '', d.notes.trim(), '');
@@ -813,10 +813,12 @@ function buildCardInner(step) {
   const urlRow = h('div', { class: 'urlrow' }, urlSw.row, urlInput);
   const hideSw = onOffRow('Skip this step in exports', 'Keep this step in the editor but leave it out of every export. The other steps are renumbered.', () => !!step.hidden, (v) => { step.hidden = v; card.classList.toggle('is-hidden', v); saveSoon(step); renumber(); commit(v ? 'Hide step' : 'Show step'); updateMd(); refreshChips(); });
   const hideRow = h('div', { class: 'urlrow' }, hideSw.row);
+  const altIn = h('input', { type: 'text', value: step.alt || '', maxlength: '250', placeholder: 'Describe the screenshot for screen readers', 'aria-label': 'Screenshot description (alt text)', oninput: () => { step.alt = altIn.value; saveSoon(step); } });
   // callout, time, decision, page address and visibility live in the step inspector (right panel); on narrow windows they stay here
   const nodes = [h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Note box (callout)'), coRow),
     h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Time and decisions'), extraRow),
     h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Page address'), urlRow),
+    ...(step.image ? [h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h', title: 'Read out by screen readers in Word, web page and Markdown exports. Leave empty to use the step number.' }, 'Screenshot description'), h('div', { class: 'urlrow' }, altIn))] : []),
     h('div', { class: 'insp-grp' }, h('span', { class: 'insp-h' }, 'Visibility'), hideRow)];
   if (card.__markGrp) nodes.unshift(card.__markGrp);
   const home = h('div', { class: 'insp-home' }, ...nodes);
@@ -1403,7 +1405,7 @@ function buildImageUi(card, step) {
       ghost.remove();
       if (rect && rect.w > 0.01 && rect.h > 0.01) {
         if (tool === 'crop') step.crop = rect;
-        else step.redactions.push({ ...rect, mode: tool, ...(tool === 'blur' && blurPref !== 'std' ? { strength: blurPref } : {}) });
+        else step.redactions.push({ ...rect, mode: tool, ...(lockNewBoxes ? { locked: true } : {}), ...(tool === 'blur' && blurPref !== 'std' ? { strength: blurPref } : {}) });
         persistData();
         commit();
       }
@@ -1854,7 +1856,7 @@ function renderAll() {
         h('li', {}, 'Click through the process. Each click becomes a step with a screenshot.'),
         h('li', {}, 'Press Stop & edit to tidy it up, then export or share it.')),
       h('p', { class: 'hint' }, 'New here? Try the sample guide first to see the editor and exports.'),
-      h('div', { class: 'row2' }, demo, imp)));
+      h('div', { class: 'row2' }, demo, h('button', { type: 'button', id: 'startBtn', onclick: () => openStarters() }, 'Start from a template'), imp)));
     if (window.RRTheme) import('./lib/logo.js').then((m) => m.paintImages(window.RRTheme.stored())).catch(() => {});
     updateMd();
     return;
@@ -4859,6 +4861,7 @@ async function openAppSettings(tab) {
   setSettingsTab(tab);
   if (!$('#appDlg').open) $('#appDlg').showModal();
 }
+$('#lockNew').addEventListener('change', () => { lockNewBoxes = $('#lockNew').checked; chrome.storage.local.set({ lockNew: lockNewBoxes }); });
 $('#extMax').addEventListener('change', () => chrome.storage.local.set({ extMax: Number($('#extMax').value) }));
 $('#extApps').addEventListener('change', () => chrome.storage.local.set({ extApps: $('#extApps').value }));
 $('#setTabs').addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button[data-t]'); if (b) setSettingsTab(b.dataset.t); });
@@ -4979,6 +4982,7 @@ async function fillAppSettings() {
   $('#expPdfSave').checked = !!exp.pdf;
   $('#expNoUrls').checked = !!exp.noUrls;
   $('#expRemind').checked = exp.remind !== false;
+  chrome.storage.local.get('lockNew').then(({ lockNew }) => { $('#lockNew').checked = !!lockNew; });
   chrome.storage.local.get('extMax').then(({ extMax }) => { $('#extMax').value = [0, 1920, 2560].includes(extMax) ? String(extMax) : '2560'; });
   chrome.storage.local.get('extApps').then(({ extApps }) => { $('#extApps').value = extApps === 'window' || extApps === 'screen' ? extApps : 'off'; });
   $('#capDelay').value = String(exp.capDelay ?? 3); $('#trashDays').value = String(exp.trashDays || 0); $('#shotQ').value = exp.shot || 'png'; $('#dateFmt').value = exp.dateFmt || 'iso'; $('#defOwner').value = exp.author || '';
@@ -5652,6 +5656,7 @@ function paletteItems() {
   for (const [v, label] of [['light', 'Light theme'], ['dark', 'Dark theme'], ['system', 'Follow the system theme']]) add('Theme', label, 'Colours', () => window.rrSetTheme(v), 'appearance colour mode');
   add('Help', 'User guide', 'Opens in a new tab', () => window.open(chrome.runtime.getURL('guide.html')), 'help manual docs');
   add('Help', "What's new", 'Opens in a new tab', () => { chrome.storage.local.set({ seenVersion: chrome.runtime.getManifest().version_name || chrome.runtime.getManifest().version }); window.open(chrome.runtime.getURL('changelog.html')); }, 'changelog release');
+  add('Guide', 'New guide from a template', 'How-to, access request, troubleshooting, maintenance', () => openStarters(), 'starter outline blank new');
   add('Help', 'Quick tour', 'A few tips on using the editor', () => openTour(), 'tips walkthrough');
   add('Help', 'Keyboard shortcuts', 'Every shortcut', () => openKeys(), 'keys hotkeys');
   add('Help', 'About', 'Version and build date', () => clickIf('#aboutBtn'), 'version');
@@ -5664,7 +5669,9 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-const noteOf = (s) => oneLineSimple(s.title) || oneLineSimple(String(s.text || '').split('\n')[0]) || 'Untitled step';
+let lockNewBoxes = false;
+chrome.storage.local.get('lockNew').then(({ lockNew }) => { lockNewBoxes = !!lockNew; });
+const noteOf = (s) => oneLineSimple(stripMd(s.title)) || oneLineSimple(stripMd(String(s.text || '').split('\n')[0])) || 'Untitled step';
 function thumbUrl(s) {
   let t = sideThumbs.get(s.id);
   if (!t || t.blob !== s.image) {
@@ -6135,6 +6142,49 @@ syncSegs();
 
 
 // ----- quick tour (shown once, also under Settings menu) -----
+
+// ---------- starter guides: text-only outlines to start from ----------
+const STARTERS = [
+  { id: 'howto', name: 'How-to guide', desc: 'Open, do the task, check it worked.', steps: [
+    ['Before you start', 'Say what this guide does and who it is for. List anything needed first, such as access or a file.'],
+    ['Open the starting page', 'Tell the reader where to go and what they should see.'],
+    ['Do the main task', 'Describe the action. Add a screenshot of the page with the button or field marked.'],
+    ['Check it worked', 'Say what the reader should see when it has worked.'] ] },
+  { id: 'access', name: 'Access request', desc: 'Request, approve, grant and confirm access.', steps: [
+    ['Raise the request', 'Open the request form and fill in who needs access, to what, and why.'],
+    ['Approval', 'Say who approves the request and how long it usually takes.'],
+    ['Grant the access', 'Describe where and how access is given.'],
+    ['Confirm with the person', 'Ask them to sign in and check the access. Note how to close the request.'] ] },
+  { id: 'trouble', name: 'Troubleshooting', desc: 'Symptom, checks, fixes and when to escalate.', steps: [
+    ['The problem', 'Describe what the person sees or reports.'],
+    ['Quick checks', 'List the first things to check: sign-in, network, recent changes.'],
+    ['Fix the common cause', 'Describe the usual fix, step by step.'],
+    ['If it is still not fixed', 'Say who to escalate to and what details to send them.'] ] },
+  { id: 'maint', name: 'Maintenance checklist', desc: 'Prepare, change, verify and roll back.', steps: [
+    ['Before the change', 'Note the backup, the approval and who has been told.'],
+    ['Make the change', 'Describe each action in order.'],
+    ['Verify', 'Say how to check the change worked and nothing else broke.'],
+    ['Roll back', 'Describe how to undo the change if the checks fail.'] ] },
+];
+async function startFromStarter(t) {
+  const sid = await db.addSession(t.name);
+  let o = Date.now();
+  for (const [title, text] of t.steps) {
+    await db.addStep(normalise({ sessionId: sid, order: (o += 1000), text, title, kind: 'manual', image: null, vw: 0, vh: 0, point: null, rect: null, showMarker: true, url: '', created: Date.now() }));
+  }
+  sessions = await db.listSessions();
+  await loadSession(sid);
+  setStatus(`Started \u201c${t.name}\u201d. Replace the prompts with your own steps, and add screenshots by pasting or recording.`);
+}
+function openStarters() {
+  const dlg = h('dialog', { class: 'startdlg', 'aria-label': 'Start from a template' });
+  const close = () => { dlg.close(); dlg.remove(); };
+  dlg.append(h('h3', {}, 'Start from a template'), h('p', { class: 'hint' }, 'A guide with the steps outlined in words. Replace each prompt with your own, then add screenshots.'),
+    h('div', { class: 'startlist' }, ...STARTERS.map((t) => h('button', { type: 'button', class: 'startitem', onclick: async () => { close(); await startFromStarter(t); } }, h('b', {}, t.name), h('span', { class: 'hint' }, `${t.desc} ${t.steps.length} steps.`)))),
+    h('menu', { class: 'dlgbtns' }, h('button', { type: 'button', onclick: close }, 'Cancel')));
+  document.body.append(dlg); dlg.showModal();
+}
+
 function openTour() {
   const tips = [
     ['Edit the text', 'Click any step title or description and type. Changes save as you go, and Undo (Ctrl/Cmd+Z) reverses them.'],

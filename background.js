@@ -113,6 +113,7 @@ async function openExtCap(sessionId) {
     let prev = null;
     try { prev = await chrome.windows.getLastFocused({ windowTypes: ['normal'] }); } catch (e) { /* none */ }
     const w = await chrome.windows.create({ url: chrome.runtime.getURL(`extcap.html?s=${sessionId}&mode=${extApps}${prev ? `&prev=${prev.id}` : ''}`), type: 'popup', width: 340, height: 230, focused: true });
+    if (w && w.id) { const r = await getRec(); if (r.active) await setRec({ ...r, extWin: w.id, extClosed: false }); }
     return w && w.id;
   } catch (e) { return null; }
 }
@@ -260,7 +261,7 @@ async function addStep(rec, fields, blob) {
   const rect = fields.rect ? { x: num(fields.rect.x), y: num(fields.rect.y), w: num(fields.rect.w), h: num(fields.rect.h) } : null;
   // Several steps on one page would all get the same title, so only the first one keeps it
   let title = String(fields.title || '').slice(0, 300);
-  if (title) { const prev = await db.lastStep(rec.sessionId); if (prev && prev.title === title) title = ''; }
+  if (title && fields.source !== 'app') { const prev = await db.lastStep(rec.sessionId); if (prev && prev.title === title) title = ''; }
   const cropOn = kind !== 'manual' && kind !== 'fullpage' && !!(await db.getMeta('clickCrop'));
   await db.addStep({
     sessionId: rec.sessionId,
@@ -508,6 +509,7 @@ async function handle(msg, sender) {
     case 'narr-stop': return undefined;
     case 'ext-step': return extStep(msg);
     case 'ext-close': return undefined;
+    case 'ext-reopen': { const r = await getRec(); if (!r.active) return { ok: false }; await openExtCap(r.sessionId); return { ok: true }; }
     case 'stop': return stop();
     case 'pause': { const r = await getRec(); return setRec({ ...r, paused: true }); }
     case 'resume': { const r = await getRec(); return setRec({ ...r, paused: false }); }
@@ -575,3 +577,8 @@ async function paintIcon() {
 }
 chrome.storage.onChanged.addListener((c) => { if (c.accent) paintIcon(); });
 paintIcon();
+
+// If the capture window for other apps is closed during a recording, remember it so the pop-up can say so.
+chrome.windows.onRemoved.addListener(async (id) => {
+  try { const r = await getRec(); if (r.active && r.extWin === id) await setRec({ ...r, extWin: null, extClosed: true }); } catch (e) { /* ignore */ }
+});
