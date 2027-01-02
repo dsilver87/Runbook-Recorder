@@ -11,6 +11,7 @@ import { buildDocx } from './docx.js';
 import { flowSvg, FLOW_MAX_STEPS } from './flow.js';
 import * as libsync from './libsync.js';
 import * as setsync from './setsync.js';
+import * as team from './teamsync.js';
 import { LOGO_SIZES, DEFAULT_THEME, cleanTheme, newThemeId, uniqueName, themeToFile, themeFromFile, MAX_LOGO_CHARS, SECTIONS, INFO_KEYS, INFO_REV, expandTokens, THEME_KEYS, themeInfoValues, isPlain } from './gtheme.js';
 import { exportVideo, exportGif, pickVideoMime, introFrame, stepFrame, noteFrame, noteLineCount, needsNoteSlide, noteDur, STRIP_LINES, OWN_SLIDE_LINES } from './video.js';
 import { openPicker } from './colorpicker.js';
@@ -2807,7 +2808,7 @@ async function finalCanvas(list, i) {
 
 // ---------- Guide themes: fonts, colours, header/footer, logo and cover for exported guides ----------
 let gthemes = { list: [], def: 'default' };
-const allThemes = () => [DEFAULT_THEME, ...gthemes.list];
+const allThemes = () => [DEFAULT_THEME, ...gthemes.list, ...team.styles];
 const themeById = (id) => allThemes().find((t) => t.id === id) || null;
 // The colours of the style on the open guide (heading, accent, secondary), offered as swatches in the annotation colour bar
 const styleColors = () => {
@@ -2832,7 +2833,7 @@ const curTheme = () => {
 async function loadThemes() {
   const g = (await db.getMeta('gthemes')) || {};
   gthemes = { list: (Array.isArray(g.list) ? g.list : []).map((t) => ({ ...cleanTheme(t), id: String(t.id || newThemeId()), builtin: false })), def: g.def || 'default' };
-  if (!themeById(gthemes.def)) gthemes.def = 'default';
+  if (!themeById(gthemes.def) && !team.isTeamId(gthemes.def)) gthemes.def = 'default';
 }
 const saveThemes = async () => { await db.setMeta('gthemes', { list: gthemes.list, def: gthemes.def }); document.dispatchEvent(new Event('palettechange')); };
 // First sentence of the guide description, plain text, for the cover subtitle
@@ -2892,7 +2893,7 @@ async function themeOpts(kind) {
 }
 function fillThemeSelects() {
   const sel = $('#gtSel'), def = $('#gtDef');
-  const opts = (cur) => allThemes().map((t) => h('option', { value: t.id, selected: t.id === cur }, t.name + (t.id === gthemes.def && t.id !== 'default' ? ' (default)' : '')));
+  const opts = (cur) => allThemes().map((t) => h('option', { value: t.id, selected: t.id === cur, ...(t.team ? { 'data-team': '1' } : {}) }, t.name + (t.team ? ' (team)' : '') + (t.id === gthemes.def && t.id !== 'default' ? ' (default)' : '')));
   sel.replaceChildren(...opts(curTheme().id), h('option', { value: '__edit' }, 'Edit styles…'));
   const hs = $('#hdrStyle');
   if (hs) {
@@ -2901,7 +2902,7 @@ function fillThemeSelects() {
     // The header and the export preview share one style menu design; each drives its own (hidden) select
     for (const [nameId, menuId, sel2] of [['#styleName', '#styleMenu', hs], ['#expStyleName', '#expStyleMenu', sel]]) {
       $(nameId).textContent = curTheme().name;
-      $(menuId).replaceChildren(...[...hs.options].map((o) => h('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(o.value === cur), class: o.value === '__edit' ? 'sep-top' : '', onclick: () => { sel2.value = o.value; sel2.dispatchEvent(new Event('change')); } }, (o.value === cur ? '\u2713 ' : '\u2003') + o.textContent)));
+      $(menuId).replaceChildren(...[...hs.options].flatMap((o, oi, all) => [o.dataset.team && !(all[oi - 1] && all[oi - 1].dataset.team) ? h('div', { class: 'menulab', role: 'presentation' }, 'Team styles (read only)') : null, h('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(o.value === cur), class: o.value === '__edit' ? 'sep-top' : '', onclick: () => { sel2.value = o.value; sel2.dispatchEvent(new Event('change')); } }, (o.value === cur ? '\u2713 ' : '\u2003') + o.textContent)].filter(Boolean)));
     }
   }
   def.replaceChildren(...allThemes().map((t) => h('option', { value: t.id, selected: t.id === gthemes.def }, t.name)));
@@ -2975,8 +2976,9 @@ const gtSet = (id, v) => { $(id).value = v; };
 function gtFill() {
   const t = gtEdit, lock = t.builtin;
   const known = allThemes();
-  $('#gtList').replaceChildren(...(known.some((x) => x.id === t.id) ? known : [...known, t]).map((x) => h('option', { value: x.id, selected: x.id === t.id }, x.id === t.id ? t.name : x.name)));
+  $('#gtList').replaceChildren(...(known.some((x) => x.id === t.id) ? known : [...known, t]).map((x) => h('option', { value: x.id, selected: x.id === t.id }, (x.id === t.id ? t.name : x.name) + (x.team ? ' (team)' : ''))));
   $('#gtLock').classList.toggle('off', !lock); $('#gtForm').classList.toggle('locked', lock);
+  $('#gtLock').textContent = t.team ? 'This is a team style, so it is read only. Choose Duplicate to make your own copy to edit.' : 'The Standard style can\'t be changed. Duplicate it to edit.';
   $('#gtDel').disabled = lock; $('#gtSave').disabled = lock; $('#gtExport').disabled = false;
   gtSet('#gtName', t.name); $('#gtName').disabled = lock;
   for (const [id, key] of GT_SEGS) for (const b of $(id).querySelectorAll('button')) { const on = b.dataset.k === t[key]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
@@ -4410,12 +4412,13 @@ async function loadSession(id) {
   steps = session ? (await db.listSteps(session.id)).map(normalise) : [];
   if (session) await ensureDoc();
   $('#sessionName').value = session ? session.name : '';
+  teamNote();
   $('#tplOffer').hidden = true;
   $('#sessionName').disabled = !session;
   $('#saveBtn').disabled = !session;
   $('#recFileBtn').disabled = !session;
   $('#mergeBtn').disabled = !session;
-  $('#gdTplSave').disabled = !session; $('#gdTplSel').disabled = !session || !gtpl.length;
+  $('#gdTplSave').disabled = !session; $('#gdTplSel').disabled = !session || !allTpls().length;
   $('#clearAllFmt').disabled = !session;
   $('#expDetails').disabled = !session;
   $('#settingsBtn').disabled = !session;
@@ -5064,6 +5067,7 @@ $('#tplLoad').addEventListener('click', async () => {
 // ---------- named guide templates ----------
 const TPL_KEYS = ['description', 'scope', 'roles', 'system', 'prerequisites', 'tags', 'owner', 'approver', 'notes', 'references', 'reviewEvery'];
 let gtpl = [];
+const allTpls = () => [...gtpl, ...team.templates];
 const cleanTpl = (t) => ({ id: String((t && t.id) || 'tpl' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)), name: String((t && t.name) || 'Template').slice(0, 60),
   doc: Object.fromEntries(TPL_KEYS.map((k) => [k, String(((t && t.doc) || {})[k] || '').slice(0, 20000)])), themeId: String((t && t.themeId) || ''),
   revisions: Array.isArray(t && t.revisions) ? t.revisions.slice(0, 50).map((r) => ({ v: String(r.v || ''), date: String(r.date || ''), author: String(r.author || ''), change: String(r.change || '') })) : [] });
@@ -5098,10 +5102,11 @@ $('#tplNew').addEventListener('click', async () => {
 const gdMsg = (m) => { $('#gdTplMsg').textContent = m; };
 function fillGdTpl() {
   const el = $('#gdTplSel');
-  el.replaceChildren(h('option', { value: '' }, gtpl.length ? 'Apply a template\u2026' : 'No templates yet'), ...gtpl.map((t) => h('option', { value: t.id }, t.name)));
-  el.value = ''; el.disabled = !gtpl.length;
+  const tplOpts = () => [...gtpl.map((t) => h('option', { value: t.id }, t.name)), ...(team.templates.length ? [h('optgroup', { label: 'Team templates (read only)' }, ...team.templates.map((t) => h('option', { value: t.id }, t.name)))] : [])];
+  el.replaceChildren(h('option', { value: '' }, allTpls().length ? 'Apply a template\u2026' : 'No templates yet'), ...tplOpts());
+  el.value = ''; el.disabled = !allTpls().length;
   const o = $('#tplOfferSel');
-  o.replaceChildren(h('option', { value: '' }, 'Choose\u2026'), ...gtpl.map((t) => h('option', { value: t.id }, t.name)));
+  o.replaceChildren(h('option', { value: '' }, 'Choose\u2026'), ...tplOpts());
 }
 // Fill the guide from a template. Blank fields are filled; fields that already have different text are replaced only if overwrite is true.
 function tplConflicts(x, t) { const d = x.doc || {}; return TPL_KEYS.filter((k) => t.doc[k] && String(d[k] || '').trim() && String(d[k]).trim() !== t.doc[k].trim()); }
@@ -5117,7 +5122,7 @@ async function applyTplToGuide(t, overwrite) {
   fillGuideSettings(); fillThemeSelects(); updateMd(); renderRecs();
 }
 async function pickTemplate(id) {
-  const t = gtpl.find((x) => x.id === id);
+  const t = allTpls().find((x) => x.id === id);
   if (!t || !session) return false;
   await ensureDoc();
   const c = tplConflicts(session, t);
@@ -5146,7 +5151,7 @@ $('#tplManage').addEventListener('click', () => openTemplates('manage'));
 // ---- offer a template on a new recording
 let offerFor = null;
 function offerTemplate() {
-  if (!session || !gtpl.length) { $('#tplOffer').hidden = true; return; }
+  if (!session || !allTpls().length) { $('#tplOffer').hidden = true; return; }
   offerFor = session.id; fillGdTpl(); $('#tplOffer').hidden = false;
 }
 $('#tplOfferX').addEventListener('click', () => { $('#tplOffer').hidden = true; });
@@ -5923,6 +5928,63 @@ function hideFolderUi() {
   hide($('#chooseFolder').closest('.grp'));
   hide($('#expPdfSave').closest('.grp'));
   hide($('#lsChoose').closest('.grp'));
+  hide($('#tmGrp'));
+}
+
+
+// ----- team folder: read-only styles and templates shared by others -----
+function teamPaint() {
+  const on = team.isConnected();
+  const el = $('#tmName'); if (!el) return;
+  el.textContent = on ? `Folder: ${team.folderName()}` : 'No folder chosen';
+  $('#tmChoose').textContent = on ? 'Change folder' : 'Choose folder';
+  $('#tmOff').hidden = !on; $('#tmRefresh').hidden = !on;
+  const n = team.styles.length + team.templates.length;
+  $('#tmStatus').textContent = team.statusText() || (on ? `${team.styles.length} style${team.styles.length === 1 ? '' : 's'} and ${team.templates.length} template${team.templates.length === 1 ? '' : 's'}${team.updatedAt() ? `, last read ${new Date(team.updatedAt()).toLocaleString()}` : ''}.` : '');
+  if (!on && !n) $('#tmStatus').textContent = '';
+}
+function teamChanged() {
+  fillThemeSelects(); fillTplSel(); teamPaint(); teamNote();
+  if (session) { try { curTheme(); } catch (e) { /* no guide */ } }
+}
+// A guide that uses a team style the team folder does not have (here, or at all): say so once
+let teamNoted = '';
+function teamNote() {
+  const id = session && session.themeId;
+  if (!id || !team.isTeamId(id) || themeById(id)) return;
+  const key = `${session.id}:${id}`; if (teamNoted === key) return; teamNoted = key;
+  setStatus(team.isConnected() ? 'This guide uses a team style that was not found in the team folder. The standard style is shown, and the guide keeps its choice.' : 'This guide uses a team style, but no team folder is chosen on this computer. The standard style is shown, and the guide keeps its choice. Choose the team folder in Settings.');
+}
+$('#tmChoose').addEventListener('click', async () => {
+  const name = await team.connect();
+  teamChanged();
+  if (name) setStatus(`Team folder chosen: ${name}.`);
+});
+$('#tmRefresh').addEventListener('click', async () => { await team.refresh(true); teamChanged(); });
+$('#tmOff').addEventListener('click', async () => { await team.disconnect(); teamChanged(); });
+$('#tmPublish').addEventListener('click', () => openPublish());
+function openPublish() {
+  const mine = gthemes.list, tp = gtpl;
+  if (!mine.length && !tp.length) { $('#tmStatus').textContent = 'You have no styles or templates of your own to publish yet.'; return; }
+  const rows = [];
+  const row = (kind, t) => { const cb = h('input', { type: 'checkbox', checked: true }); rows.push({ kind, t, cb }); return h('label', { class: 'chk reprow' }, cb, ` ${t.name}`); };
+  const dlg = h('dialog', { class: 'startdlg', 'aria-label': 'Publish to the team folder' });
+  const close = () => { dlg.close(); dlg.remove(); };
+  const note = h('p', { class: 'hint', role: 'status' });
+  dlg.append(h('h3', {}, 'Publish to the team folder'),
+    h('p', { class: 'hint' }, 'Writes the ticked items to a folder you choose, ready for others to read. Choose the team\u2019s settings folder, or the folder that contains it. Publishing again updates the same files.'),
+    mine.length ? h('div', {}, h('b', {}, 'Styles'), h('div', { class: 'replist' }, ...mine.map((t) => row('style', t)))) : null,
+    tp.length ? h('div', {}, h('b', {}, 'Templates'), h('div', { class: 'replist' }, ...tp.map((t) => row('tpl', t)))) : null,
+    note,
+    h('menu', { class: 'dlgbtns' }, h('button', { type: 'button', onclick: close }, 'Cancel'), h('button', { type: 'button', class: 'primary', onclick: async () => {
+      const s = rows.filter((r) => r.kind === 'style' && r.cb.checked).map((r) => r.t), t = rows.filter((r) => r.kind === 'tpl' && r.cb.checked).map((r) => r.t);
+      if (!s.length && !t.length) { note.textContent = 'Tick at least one item.'; return; }
+      const r = await team.publish(s, t);
+      if (!r) return;
+      if (r.error) { note.textContent = `Could not publish: ${r.error}`; return; }
+      close(); setStatus(`Published ${r.styles} style${r.styles === 1 ? '' : 's'} and ${r.templates} template${r.templates === 1 ? '' : 's'} to \u201c${r.folder}\u201d.`);
+    } }, 'Publish\u2026')));
+  document.body.append(dlg); dlg.showModal();
 }
 
 // ----- synced library folder (OneDrive or a share) -----
@@ -6026,6 +6088,7 @@ $('#lsSetGo').addEventListener('click', async () => {
 // After the sync brings new settings in, re-read them into the open editor (no reload)
 async function setRefreshLive() {
   await loadThemes(); await loadTpls(); fillThemeSelects();
+  if (team.isConnected()) team.refresh(false).then(() => teamChanged());
   exp = { ...exp, ...((await db.getMeta('exp')) || {}) };
   chrome.storage.local.set({ shot: exp.shot || 'png' });
   vid = { ...vid, ...((await db.getMeta('vid')) || {}) };
@@ -6077,6 +6140,8 @@ const folderApi = typeof window.showDirectoryPicker === 'function';
   setsync.init({ cleanTpl, onStatus: (t) => { const el = $('#lsStatus'); if (el) el.textContent = t; }, refresh: setRefreshLive });
   libsync.init({ onMeta: setsync.touchMeta, buildBackup, flush: () => Promise.all([...dirty.values()].map(save)), onStatus: (t) => { const el = $('#lsStatus'); if (el) el.textContent = t; } });
   await libsync.load(); lsPaint();
+  team.init({ cleanTpl });
+  await team.load(); teamPaint();
   if (libsync.isConnected() && setsync.isOn()) setTimeout(() => setsync.syncNow(false), 2500);
   customColors = (await db.getMeta('colors')) || [];
   await loadThemes(); await loadTpls(); fillThemeSelects();
@@ -6194,7 +6259,7 @@ function openTour() {
     ['Check before you share', 'Nothing is hidden for you. Look at every screenshot and black out anything private (names, emails, IDs, tokens). Black box is the safest tool. A reminder appears before each export.'],
     ['Bring in screenshots', 'Drop screenshots onto the page, or press Ctrl/Cmd+V to paste one from your clipboard (CleanShot X works). Each becomes a step. Use Mark click to box the control, and drop one onto an existing screenshot to replace it.'],
     ['Share it', 'Export opens a preview where you pick a web page, PDF, Word, video or text, with a style if you want one. You can reopen this tour from Settings, then Quick tour.'],
-    ...(canPickFolder && !libsync.isConnected() ? [['Keep your guides in a folder', 'Choose a folder, such as one in OneDrive or SharePoint, and your guides are saved there automatically. It is a backup, and it lets you open them on another computer. Your guides stay on this computer either way.']] : []),
+    ...(canPickFolder && !libsync.isConnected() ? [['Keep your guides in a folder', 'Choose a folder, such as one in OneDrive or SharePoint, and your guides are saved there automatically. It is a backup, and it lets you open them on another computer. Your guides stay on this computer either way. Your styles, templates and options can be kept there too: turn that on under Settings > Sync folder. If your team shares styles and templates, add their folder under Settings > Team styles and templates.']] : []),
   ];
   const last = () => i === tips.length - 1;
   const folderStep = () => last() && tips[i][0].startsWith('Keep your guides');

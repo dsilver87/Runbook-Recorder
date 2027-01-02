@@ -1254,3 +1254,6 @@ dialog.startdlg { max-width: 460px; }
 .startlist { display: grid; gap: 8px; margin: 10px 0; }
 .startitem { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px; }
 #tourDlg .row2 button { white-space: nowrap; }
+
+.menulab { padding: 6px 12px 2px; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--text2); }
+#tmGrp .row2 { margin: 6px 0; }

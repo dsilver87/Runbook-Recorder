@@ -585,6 +585,20 @@
         </div>
         <p class="hint" id="lsStatus" aria-live="polite"></p>
       </section>
+      <section class="grp" id="tmGrp">
+      <h4>Team styles and templates (read only)</h4>
+        <p class="hint">Use styles and templates that a colleague or IT publishes in a shared folder, for example a SharePoint library synced by OneDrive. They appear under <b>Team</b> in the Style menu and the template list. You can read them but not change them; a team style can be duplicated into your own list in Edit styles. The extension never writes to this folder.</p>
+        <div class="row2">
+          <button type="button" id="tmChoose">Choose folder</button>
+          <button type="button" id="tmRefresh" hidden>Refresh</button>
+          <button type="button" id="tmOff" hidden>Disconnect</button>
+          <span id="tmName" class="hint"></span>
+        </div>
+        <p id="tmStatus" class="hint" role="status"></p>
+        <div class="row2">
+          <button type="button" id="tmPublish" title="Write your own styles and templates to a team folder, for others to read">Publish to a team folder&hellip;</button>
+        </div>
+      </section>
       <section class="grp">
       <h4>Backup</h4>
         <div class="row2">
