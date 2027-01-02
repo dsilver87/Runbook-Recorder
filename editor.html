@@ -16,7 +16,7 @@
     <button id="libBtn" type="button" class="libbtn" title="Library: browse, filter and export all your guides" aria-label="Library"><svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="lbl">Library</span></button>
     <div class="curwrap" id="curWrap">
       <div class="curguide" id="curGuide">
-        <button id="guideSwitch" type="button" class="gsw" aria-haspopup="true" aria-expanded="false" aria-controls="guidePop" title="Switch guide (Ctrl K)"><span id="guideName">No guide open</span><svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14"><path d="M7 10l5 5 5-5"/></svg></button>
+        <button id="guideSwitch" type="button" class="gsw" aria-haspopup="dialog" aria-controls="palette" title="Switch guide or find anything (Ctrl K)"><span id="guideName">No guide open</span><svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14"><path d="M7 10l5 5 5-5"/></svg></button>
       </div>
       <div class="guidepop" id="guidePop" hidden>
         <div class="sfind"><input id="sideFind" type="text" placeholder="Find a guide" autocomplete="off" aria-label="Find a guide"><kbd id="sideKbd">Ctrl K</kbd></div>
@@ -163,12 +163,16 @@
     <p>Your recordings stay in this browser on this computer. Nothing is uploaded unless you switch on dictation or transcription, which use your browser's speech service.</p>
     <div class="dlgbtns"><button id="aboutClose" type="button" class="primary">Close</button></div>
   </dialog>
+  <dialog id="palette" class="palette" aria-label="Command palette" data-noos>
+    <input id="palIn" type="text" placeholder="Find a guide, step, action or setting…" aria-label="Find a guide, step, action or setting" autocomplete="off" spellcheck="false">
+    <ul id="palList" role="listbox"></ul>
+  </dialog>
   <dialog id="keysDlg" data-noos>
     <h3>Keyboard shortcuts</h3>
     <h4 class="khead">Recording (in any tab)</h4>
     <div class="krow"><span>Start or stop recording</span><span class="kkeys"><kbd>Alt+Shift+R</kbd></span></div><div class="krow"><span>Screenshot</span><span class="kkeys"><kbd>Alt+Shift+S</kbd></span></div><div class="krow"><span>Whole page</span><span class="kkeys"><kbd>Alt+Shift+F</kbd></span></div><div class="krow"><span>Undo last step</span><span class="kkeys"><kbd>Alt+Shift+Z</kbd></span></div>
     <h4 class="khead">Editor</h4>
-    <div class="krow"><span>Switch guide (search)</span><span class="kkeys"><kbd>Ctrl+K</kbd></span></div><div class="krow"><span>Move a step</span><span class="kkeys"><kbd>Alt+↑</kbd><kbd>Alt+↓</kbd></span></div><div class="krow"><span>Undo or redo annotations</span><span class="kkeys"><kbd>Ctrl+Z</kbd><kbd>Ctrl+Y</kbd></span></div><div class="krow"><span>Bold or italic</span><span class="kkeys"><kbd>Ctrl+B</kbd><kbd>Ctrl+I</kbd></span></div><div class="krow"><span>Pick a tool: Rectangle, Arrow, Mark click, Crop, Blur&hellip; (see User guide)</span><span class="kkeys"><kbd>R</kbd><kbd>A</kbd><kbd>M</kbd><kbd>C</kbd><kbd>U</kbd></span></div><div class="krow"><span>Paste a screenshot as a new step</span><span class="kkeys"><kbd>Ctrl+V</kbd></span></div><div class="krow"><span>Close a menu or dialog, or cancel a crop or box you are dragging</span><span class="kkeys"><kbd>Esc</kbd></span></div><div class="krow"><span>Show this card</span><span class="kkeys"><kbd>?</kbd></span></div>
+    <div class="krow"><span>Command palette: guides, steps, actions, settings</span><span class="kkeys"><kbd>Ctrl+K</kbd></span></div><div class="krow"><span>Move a step</span><span class="kkeys"><kbd>Alt+↑</kbd><kbd>Alt+↓</kbd></span></div><div class="krow"><span>Undo or redo annotations</span><span class="kkeys"><kbd>Ctrl+Z</kbd><kbd>Ctrl+Y</kbd></span></div><div class="krow"><span>Bold or italic</span><span class="kkeys"><kbd>Ctrl+B</kbd><kbd>Ctrl+I</kbd></span></div><div class="krow"><span>Pick a tool: Rectangle, Arrow, Mark click, Crop, Blur&hellip; (see User guide)</span><span class="kkeys"><kbd>R</kbd><kbd>A</kbd><kbd>M</kbd><kbd>C</kbd><kbd>U</kbd></span></div><div class="krow"><span>Paste a screenshot as a new step</span><span class="kkeys"><kbd>Ctrl+V</kbd></span></div><div class="krow"><span>Close a menu or dialog, or cancel a crop or box you are dragging</span><span class="kkeys"><kbd>Esc</kbd></span></div><div class="krow"><span>Show this card</span><span class="kkeys"><kbd>?</kbd></span></div>
     <div class="krow"><span>Move the selected mark 1 px (Shift: 10 px)</span><span class="kkeys"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></span></div><div class="krow"><span>Duplicate the selected mark</span><span class="kkeys"><kbd>Ctrl/Cmd+D</kbd></span></div><div class="krow"><span>Zoom the screenshot under the pointer</span><span class="kkeys"><kbd>+</kbd><kbd>−</kbd><kbd>0</kbd></span></div>
     <p class="hint"><a id="keysGuide" href="guide.html#shortcuts" target="_blank">Full guide</a></p>
     <div class="dlgbtns"><button id="keysClose" type="button" class="primary" autofocus>Close</button></div>

@@ -1223,3 +1223,14 @@ dialog.v2dlg h3 { margin: 0 0 8px; }
 
 #fmtGroup .fmt.fico { width: 31px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 #fmtGroup .fmt.fico svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+
+/* Command palette */
+dialog.palette { width: 640px; max-width: 92vw; margin: 12vh auto auto; padding: 0; border: 1px solid var(--border2); border-radius: 10px; background: var(--panel, var(--bg)); color: var(--text); box-shadow: 0 18px 48px rgba(0,0,0,.35); }
+dialog.palette::backdrop { background: rgba(0,0,0,.35); }
+#palIn { width: 100%; box-sizing: border-box; padding: 12px 14px; font-size: 15px; border: 0; border-bottom: 1px solid var(--border); border-radius: 10px 10px 0 0; background: transparent; color: var(--text); outline: none; }
+#palList { list-style: none; margin: 0; padding: 4px; max-height: 52vh; overflow: auto; }
+#palList li { display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+#palList li.on { background: var(--hover); }
+#palList .psec { flex: none; width: 70px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--accent-text); }
+#palList .plab { flex: none; max-width: 55%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#palList .pdesc { min-width: 0; margin-left: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text2); font-size: 11px; }

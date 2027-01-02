@@ -15,6 +15,7 @@ import { LOGO_SIZES, DEFAULT_THEME, cleanTheme, newThemeId, uniqueName, themeToF
 import { exportVideo, exportGif, pickVideoMime, introFrame, stepFrame, noteFrame, noteLineCount, needsNoteSlide, noteDur, STRIP_LINES, OWN_SLIDE_LINES } from './video.js';
 import { openPicker } from './colorpicker.js';
 import * as V2 from './v2.js';
+import { initPalette } from './palette.js';
 import { micButton, setDictation, getDictation, dictationSupported } from './dictate.js';
 
 const $ = (s) => document.querySelector(s);
@@ -5406,7 +5407,7 @@ const sideThumbs = new Map(); // step id -> { blob, url }
 let outlineSig = '';
 let sideDrag = null;
 const sideEl = $('#side');
-$('#sideFind').title = `Find a recording (${keyHint('Ctrl+K')})`;
+$('#sideFind').title = 'Find a recording';
 $('#fmtB').title = `Bold (${keyHint('Ctrl+B')})`;
 $('#fmtI').title = `Italic (${keyHint('Ctrl+I')})`;
 $('#prefBtn').title = "Settings, user guide, what's new and about. Press ? for keyboard shortcuts.";
@@ -5495,9 +5496,9 @@ function updateGuideHeader() {
   if (!nm) return;
   nm.textContent = session ? session.name : 'No guide open';
   fillThemeSelects();
-  $('#guideSwitch').title = session ? `${session.name}. Switch guide (${isMac ? '\u2318K' : 'Ctrl K'})` : 'Switch guide';
+  $('#guideSwitch').title = session ? `${session.name}. Open the command palette (${isMac ? '\u2318K' : 'Ctrl K'})` : 'Open the command palette';
 }
-$('#guideSwitch').addEventListener('click', () => { const open = guidePop.hidden; setGuidePop(open); if (open) $('#sideFind').focus(); });
+$('#guideSwitch').addEventListener('click', () => { setGuidePop(false); palette.open(); });
 document.addEventListener('pointerdown', (e) => { if (!guidePop.hidden && !e.target.closest('#curWrap')) setGuidePop(false); });
 guidePop.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); setGuidePop(false); $('#guideSwitch').focus(); } });
 guidePop.addEventListener('click', (e) => { if (e.target.closest('.rec') && !e.target.closest('button')) setGuidePop(false); });
@@ -5578,13 +5579,62 @@ const setSide = (collapsed, keep) => {
 $('#sideToggle').addEventListener('click', () => setSide(!sideEl.classList.contains('collapsed')));
 // a window made narrow after opening folds the sidebar away too, unless you have chosen how you want it
 window.addEventListener('resize', () => { let saved = null; try { saved = localStorage.getItem('rrSide'); } catch (e) { /* storage unavailable */ } if (saved === null && window.innerWidth < 900 && !sideEl.classList.contains('collapsed')) setSide(true, true); });
+// ---------- Command palette (Ctrl/Cmd K) ----------
+const palette = initPalette({ dlg: $('#palette'), input: $('#palIn'), list: $('#palList'), items: () => paletteItems() });
+function openGuideList(view) { if (sideEl.classList.contains('collapsed')) setSide(false); if (view) { recView = view; renderRecs(); } setGuidePop(true); $('#sideFind').focus(); }
+async function guideDetailsAt(tab) { await showGuidePanel(); gdTab(tab); }
+function clickIf(sel) { const b = $(sel); if (b && !b.disabled) b.click(); }
+function paletteItems() {
+  const out = [];
+  const add = (kind, label, sub, run, more = '', key = '') => out.push({ kind, label, sub, run, more, key: key || `${kind}:${label}` });
+  const has = !!session;
+  const live = recLive().slice().sort((a, b) => (b.created || 0) - (a.created || 0));
+  for (const s of live) add('Guide', s.name, s === session ? 'Open now' : (s.folder || ''), () => loadSession(s.id), 'open switch guide recording', `guide:${s.id}`);
+  if (has) steps.forEach((s, i) => add('Step', `${i + 1}. ${noteOf(s)}`, sectionOf(s) || '', () => {
+    const card = stepsRoot().querySelector(`.card[data-id="${s.id}"]`);
+    if (card) { card.scrollIntoView({ block: 'start' }); const t = card.querySelector('textarea, [contenteditable]'); if (t) t.focus({ preventScroll: true }); }
+  }, 'go to jump step', `step:${s.id}`));
+  add('Go to', 'Library', 'Browse, filter and export all your guides', () => libOpen(), 'guides all');
+  add('Go to', 'Starred guides', 'Your starred guides', () => openGuideList('starred'), 'favourites favorites');
+  add('Go to', 'Trash', 'Deleted guides stay here until you delete them for good', () => openGuideList('trash'), 'deleted bin');
+  add('Go to', 'Manage guides', 'The full guide list with folders, stars and Trash', () => openGuideList('all'), 'folders list');
+  add('Action', 'Import a guide', 'Open a .runbook file', () => $('#recImport').click(), 'runbook file open');
+  for (const [t, label, sub] of [['general', 'General', 'Appearance, theme, accent colour'], ['recording', 'Recording & editing', 'Screenshots, capture, editing defaults'], ['export', 'Save & export', 'Export folder, sync folder, backup']])
+    add('Settings', label, sub, () => openAppSettings(t), 'preferences options');
+  add('Settings', 'Sync folder', 'Keep guides in a folder (OneDrive, SharePoint)', () => openAppSettings('export'), 'onedrive library backup');
+  add('Settings', 'Screen capture', 'Countdown and test for capturing a window', () => openAppSettings('recording'), 'window capture screen share');
+  add('Settings', 'Back up or restore', 'Save everything to a file, or bring it back', () => openAppSettings('export'), 'backup export import');
+  if (has) {
+    for (const [t, label, sub] of [['details', 'Details', 'Owner, system, tags, review date'], ['content', 'Content', 'Prerequisites, purpose, notes'], ['revisions', 'Revisions', 'Revision history table'], ['vars', 'Placeholders', 'Values that fill in {{name}} throughout the guide'], ['versions', 'Versions', 'Save, compare and restore versions']])
+      add('Guide details', label, sub, () => guideDetailsAt(t), 'settings guide');
+    add('Export', 'Preview & export', 'See the guide, choose options, then download', () => openExport('doc'), 'download preview');
+    for (const [label, sub, more] of [['PDF', 'Fixed layout for printing or sending', 'pdf print'], ['Word (.docx)', 'Editable document', 'word docx'], ['Web page (.html)', 'One file that opens in any browser', 'html web page'], ['Markdown', 'Text with images, for Obsidian or GitHub', 'md obsidian github']])
+      add('Export', label, sub, async () => { await openExport('doc'); for (let i = 0; i < 30 && $('#expDlBtn').disabled; i++) await new Promise((r) => setTimeout(r, 100)); clickIf('#expDlBtn'); }, `${more} download`);
+    add('Export', 'Video or GIF', 'Walk through the steps as a recording', () => openExport('vid'), 'movie animation mp4 webm');
+    add('Export', 'Copy as text', 'Markdown, Mermaid flow, KBA HTML, Copilot', () => openExport('text'), 'clipboard kba servicenow loop copilot mermaid flow');
+    add('Export', 'Save to folder', 'Markdown and images into your export folder', () => clickIf('#saveBtn'), 'markdown images');
+    add('Export', 'Save as .runbook file', 'One file someone else can open and keep editing', () => clickIf('#recFileBtn'), 'share backup');
+    add('Guide', 'Run this guide', 'Work through it one step at a time and keep a record', () => V2.openRun(), 'checklist execute');
+    add('Guide', 'Record more steps', 'Onto the end of this guide', () => recordAfter(steps[steps.length - 1] || null), 'capture add');
+    add('Guide', 'Merge recordings', 'Append other recordings to this guide', () => clickIf('#mergeBtn'), 'combine');
+    add('Guide', 'Markdown preview', 'Show or hide the Markdown pane', () => clickIf('#toggleMd'), 'md');
+    add('Guide', 'Step badges', 'Show step numbers on screenshots', () => clickIf('#numBadgesBtn'), 'numbers');
+    add('Guide', 'Clear formatting from all steps', 'Bold, italic, strikethrough and code', () => clickIf('#clearAllFmt'), 'remove');
+    add('Guide', 'Undo', 'Step back one change', () => clickIf('#undoBtn'), 'ctrl z');
+    add('Guide', 'Redo', 'Step forward one change', () => clickIf('#redoBtn'), 'ctrl y');
+  }
+  for (const [v, label] of [['light', 'Light theme'], ['dark', 'Dark theme'], ['system', 'Follow the system theme']]) add('Theme', label, 'Colours', () => window.rrSetTheme(v), 'appearance colour mode');
+  add('Help', 'User guide', 'Opens in a new tab', () => window.open(chrome.runtime.getURL('guide.html')), 'help manual docs');
+  add('Help', "What's new", 'Opens in a new tab', () => { chrome.storage.local.set({ seenVersion: chrome.runtime.getManifest().version_name || chrome.runtime.getManifest().version }); window.open(chrome.runtime.getURL('changelog.html')); }, 'changelog release');
+  add('Help', 'Quick tour', 'A few tips on using the editor', () => openTour(), 'tips walkthrough');
+  add('Help', 'Keyboard shortcuts', 'Every shortcut', () => openKeys(), 'keys hotkeys');
+  add('Help', 'About', 'Version and build date', () => clickIf('#aboutBtn'), 'version');
+  return out;
+}
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
     e.preventDefault();
-    if (sideEl.classList.contains('collapsed')) setSide(false);
-    setGuidePop(true);
-    $('#sideFind').focus();
-    $('#sideFind').select();
+    if (palette.isOpen()) palette.close(); else palette.open();
   }
 });
 
