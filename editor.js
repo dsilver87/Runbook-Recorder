@@ -4923,6 +4923,7 @@ async function openAppSettings(tab) {
   await fillAppSettings(); sysPaint(); syncSegs();
   setSettingsTab(tab);
   if (!$('#appDlg').open) $('#appDlg').showModal();
+  const ab = $('#setTabs button.a'); if (ab) ab.focus();
 }
 $('#lockNew').addEventListener('change', () => { lockNewBoxes = $('#lockNew').checked; chrome.storage.local.set({ lockNew: lockNewBoxes }); });
 $('#extMax').addEventListener('change', () => chrome.storage.local.set({ extMax: Number($('#extMax').value) }));
@@ -6016,7 +6017,7 @@ function teamChanged() {
   fillThemeSelects(); fillTplSel(); teamPaint(); teamNote();
   if (session) { try { curTheme(); } catch (e) { /* no guide */ } }
 }
-// A guide that uses a team style the team folder does not have (here, or at all): say so once
+// A guide that uses a shared style the shared folder does not have (here, or at all): say so once
 let teamNoted = '';
 function teamNote() {
   const id = session && session.themeId;
@@ -6047,7 +6048,8 @@ async function openPublish() {
     return { p, cb, el: h('label', { class: `chk pubrow pub-${p.status}` }, cb, h('span', { class: 'pubname' }, ` ${p.item.name} `), h('span', { class: 'pubbadge' }, LABEL[p.status]), p.note ? h('span', { class: 'hint pubnote' }, p.note + (p.status === 'other' || p.status === 'samename' ? ' Tick it to replace or add anyway.' : '')) : null) };
   });
   const dlg = h('dialog', { class: 'startdlg', 'aria-label': 'Publish to a shared folder' });
-  const close = () => { dlg.close(); dlg.remove(); };
+  const close = () => { if (dlg.open) dlg.close(); dlg.remove(); };
+  dlg.addEventListener('close', () => dlg.remove());
   const note = h('p', { class: 'hint', role: 'status' });
   const group = (kind, title) => (rows.some((r) => r.p.kind === kind) ? h('div', {}, h('b', {}, title), h('div', { class: 'replist' }, ...rows.filter((r) => r.p.kind === kind).map((r) => r.el))) : null);
   dlg.append(h('h3', {}, `Publish to \u201c${target.folder}\u201d`),
