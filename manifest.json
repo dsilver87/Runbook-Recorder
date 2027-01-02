@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Runbook Recorder",
   "version": "2.0.0",
-  "version_name": "2.0.0-alpha.1",
+  "version_name": "2.0.0-beta.1",
   "description": "Turn any process you click through into a clean step-by-step guide with screenshots, then edit, annotate, redact and share it.",
   "permissions": [
     "storage",
