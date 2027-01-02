@@ -1236,3 +1236,4 @@ dialog.palette::backdrop { background: rgba(0,0,0,.35); }
 #palList .pdesc { min-width: 0; margin-left: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text2); font-size: 11px; }
 
 .srcchip { display: inline-block; margin: 2px 0 4px; padding: 1px 8px; border: 1px solid var(--border2); border-radius: 999px; font-size: var(--fs-sm, 11px); color: var(--text2); }
+.srcchip.need { border-color: #d99a00; color: #b37400; background: rgba(217,154,0,.10); }

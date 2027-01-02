@@ -13,6 +13,8 @@ let ctl = null;          // { win, doc } where the controls live: the floating w
 let pip = null;
 let stream = null, label = '';
 let busy = false, done = false, paused = false, count = 0;
+let delay = 0, left = 0, counting = false, cancelCount = false, thumbUrl = null;
+const DELAYS = [0, 3, 5, 10];
 let el = {};
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -28,7 +30,10 @@ function paint() {
   el.dot.classList.toggle('live', !done && !paused);
   el.cap.textContent = mode === 'screen' ? 'Capture screen' : on ? 'Capture this window' : 'Capture a window\u2026';
   el.cap.title = mode === 'screen' ? 'Add what is on the screen now as a step' : on ? `Add another step from the same window (${label || 'shared window'})` : 'Pick a window, then add it as a step';
-  el.cap.disabled = busy || done || paused;
+  el.cap.disabled = (busy && !counting) || done || paused;
+  if (counting) { el.cap.textContent = `Cancel (${left})`; el.cap.title = 'Cancel this capture'; }
+  el.undo.disabled = done || busy || count < 1;
+  el.thumb.hidden = !thumbUrl;
   el.other.hidden = mode === 'screen' ? !on : !on; // a different window, or (screen) stop sharing
   el.other.textContent = mode === 'screen' ? 'Stop sharing' : 'Different window\u2026';
   el.pause.textContent = paused ? 'Resume' : 'Pause';
@@ -48,11 +53,16 @@ function build(doc) {
   const cap = mk('button', { type: 'button', class: 'primary ecbtn', id: 'ecCap', onclick: () => capture(false) }, 'Capture');
   const other = mk('button', { type: 'button', class: 'ecbtn', id: 'ecOther', onclick: () => (mode === 'screen' ? stopShare() : capture(true)) }, 'Different window\u2026');
   const pause = mk('button', { type: 'button', class: 'ecbtn', id: 'ecPause', onclick: togglePause }, 'Pause');
+  const undo = mk('button', { type: 'button', class: 'ecbtn', id: 'ecUndo', onclick: undoLast, title: 'Remove the last step added to this guide' }, 'Undo last');
+  const dsel = mk('select', { id: 'ecDelay', 'aria-label': 'Wait before capturing', onchange: () => { delay = Number(dsel.value) || 0; chrome.storage.local.set({ extDelay: delay }); } },
+    ...DELAYS.map((n) => { const o = mk('option', { value: String(n) }, n ? `${n} seconds` : 'No delay'); if (n === delay) o.selected = true; return o; }));
+  const dlab = mk('label', { class: 'ecdelay', title: 'Wait before the capture, so you can open a menu or tooltip first' }, 'Wait ', dsel);
+  const thumb = mk('div', { class: 'ecthumb', id: 'ecThumb', hidden: '' }, mk('img', { alt: 'Last capture' }), mk('span', {}, 'Last capture'));
   const stop = mk('button', { type: 'button', class: 'ecbtn', id: 'ecStop', onclick: stopRecording }, 'Stop & edit');
   const root = mk('main', { class: 'ecroot', id: 'ecRoot' },
     mk('h1', {}, dot, status), shared, msg,
-    mk('div', { class: 'ecrow' }, cap, other), mk('div', { class: 'ecrow' }, pause, stop));
-  el = { root, dot, status, shared, msg, cap, other, pause, stop };
+    mk('div', { class: 'ecrow' }, cap, other), mk('div', { class: 'ecrow ecmeta' }, dlab, thumb), mk('div', { class: 'ecrow' }, undo, pause, stop));
+  el = { root, dot, status, shared, msg, cap, other, pause, stop, undo, thumb };
   return root;
 }
 
@@ -73,19 +83,32 @@ const errText = (e) => (e && e.name === 'NotAllowedError' ? 'Not shared. Pick a 
 function stopShare() { releaseStream(); paint(); say('Sharing stopped.'); }
 
 async function capture(pickNew) {
+  if (counting) { cancelCount = true; return; }
   if (busy || done || paused) return;
   busy = true; paint(); say('');
   try {
     if (pickNew || !live()) { releaseStream(); adopt(await getStream(ctl.win)); }
     paint();
     await sleep(pickNew || mode === 'window' ? 350 : 0); // let the picker close before the frame
+    if (delay) {
+      counting = true; cancelCount = false;
+      for (left = delay; left > 0 && !cancelCount && !done; left--) { paint(); await sleep(1000); }
+      counting = false;
+      if (cancelCount) { say('Cancelled.'); busy = false; paint(); return; }
+    }
     const blob = await frameBlob(track(), stream);
     const bmp = await createImageBitmap(blob); const vw = bmp.width, vh = bmp.height; bmp.close();
     await db.setMeta('extShot', blob);
-    await chrome.runtime.sendMessage({ type: 'ext-step', title: label, vw, vh });
-    say('Added a step.');
-  } catch (e) { say(errText(e), true); }
+    const r = await chrome.runtime.sendMessage({ type: 'ext-step', title: label, vw, vh });
+    if (r && r.ok) { if (thumbUrl) URL.revokeObjectURL(thumbUrl); thumbUrl = URL.createObjectURL(blob); setThumb(); say('Added a step.'); } else say('Not added. Is the recording paused or stopped?', true);
+  } catch (e) { counting = false; say(errText(e), true); }
   busy = false; paint(); refreshCount();
+}
+function setThumb() { const i = el.thumb && el.thumb.querySelector('img'); if (i && thumbUrl) i.src = thumbUrl; }
+async function undoLast() {
+  await chrome.runtime.sendMessage({ type: 'undo' });
+  if (thumbUrl) { URL.revokeObjectURL(thumbUrl); thumbUrl = null; }
+  say('Removed the last step.'); await refreshCount();
 }
 
 async function togglePause() { await chrome.runtime.sendMessage({ type: paused ? 'resume' : 'pause' }); await refreshCount(); }
@@ -95,7 +118,7 @@ async function refreshCount() {
   try {
     const st = await chrome.runtime.sendMessage({ type: 'status' });
     if (!st || !st.active) { finish(); return; }
-    count = st.count || 0; paused = !!st.paused; paint();
+    count = st.count || 0; paused = !!st.paused; paint(); setThumb();
   } catch (e) { /* worker restarting */ }
 }
 function finish() {
@@ -106,12 +129,13 @@ function finish() {
 }
 
 async function start() {
+  try { const { extDelay } = await chrome.storage.local.get('extDelay'); delay = DELAYS.includes(extDelay) ? extDelay : 0; } catch (e) { /* default */ }
   $('#go').disabled = true;
   const startDoc = document;
   let pipWin = null, s = null, pErr = null;
   // both are started inside the click, while the browser still counts it as a deliberate action
   const dpip = window.documentPictureInPicture;
-  const pipP = dpip && dpip.requestWindow ? dpip.requestWindow({ width: 300, height: 190 }).catch(() => null) : Promise.resolve(null);
+  const pipP = dpip && dpip.requestWindow ? dpip.requestWindow({ width: 300, height: 250 }).catch(() => null) : Promise.resolve(null);
   const shareP = mode === 'screen' ? getStream(window).catch((e) => { pErr = e; return null; }) : Promise.resolve(null);
   [pipWin, s] = await Promise.all([pipP, shareP]);
   if (mode === 'screen' && !s) { $('#go').disabled = false; $('#hostMsg').textContent = errText(pErr); $('#hostMsg').classList.add('err'); try { if (pipWin) pipWin.close(); } catch (e) { /* closed */ } return; }

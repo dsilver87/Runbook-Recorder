@@ -798,7 +798,7 @@ function buildCardInner(step) {
   card.addEventListener('marked', () => { setStatus('Marked. Type the name of the control.'); if (ta.value.includes('**label**')) selectLabel(); });
   const showStarters = () => { starters.hidden = !(step.image && step.kind === 'manual' && !ta.value.trim()); };
   ta.addEventListener('input', showStarters); showStarters();
-  card.append(head, secRow, ...[V2.sharedChip(step), step.source === 'app' ? h('div', { class: 'srcchip', title: 'Captured from an app outside the browser while recording' }, 'Other app') : null].filter(Boolean), titleRow, taRow, starters, chips, narrBox);
+  card.append(head, secRow, ...[V2.sharedChip(step), step.source === 'app' ? h('div', { class: 'srcchip' + (stepHasText(step) ? '' : ' need'), title: stepHasText(step) ? 'Captured from an app outside the browser while recording' : 'Captured from an app outside the browser. It has no instruction yet: say what to do in this screenshot.' }, stepHasText(step) ? 'Other app' : 'Other app \u00b7 add an instruction') : null].filter(Boolean), titleRow, taRow, starters, chips, narrBox);
   autosizeSoon(ta);
 
   if (step.image) buildImageUi(card, step);
@@ -5586,6 +5586,17 @@ const palette = initPalette({ dlg: $('#palette'), input: $('#palIn'), list: $('#
 function openGuideList(view) { if (sideEl.classList.contains('collapsed')) setSide(false); if (view) { recView = view; renderRecs(); } setGuidePop(true); $('#sideFind').focus(); }
 async function guideDetailsAt(tab) { await showGuidePanel(); gdTab(tab); }
 function clickIf(sel) { const b = $(sel); if (b && !b.disabled) b.click(); }
+const stepHasText = (s) => !!String(s.text || '').trim();
+function gotoNextEmpty() {
+  const list = steps.filter((s) => !s.hidden && !stepHasText(s));
+  if (!list.length) { setStatus('Every step has text.'); return; }
+  const cur = document.activeElement && document.activeElement.closest && document.activeElement.closest('.card');
+  const curId = cur && cur.dataset.id;
+  const i = steps.findIndex((s) => String(s.id) === String(curId));
+  const next = steps.slice(i + 1).find((s) => list.includes(s)) || list[0];
+  const card = stepsRoot().querySelector(`.card[data-id="${next.id}"]`);
+  if (card) { card.scrollIntoView({ block: 'start' }); const t = card.querySelector('textarea, [contenteditable]'); if (t) t.focus({ preventScroll: true }); }
+}
 function paletteItems() {
   const out = [];
   const add = (kind, label, sub, run, more = '', key = '') => out.push({ kind, label, sub, run, more, key: key || `${kind}:${label}` });
@@ -5616,6 +5627,7 @@ function paletteItems() {
     add('Export', 'Copy as text', 'Markdown, Mermaid flow, KBA HTML, Copilot', () => openExport('text'), 'clipboard kba servicenow loop copilot mermaid flow');
     add('Export', 'Save to folder', 'Markdown and images into your export folder', () => clickIf('#saveBtn'), 'markdown images');
     add('Export', 'Save as .runbook file', 'One file someone else can open and keep editing', () => clickIf('#recFileBtn'), 'share backup');
+    add('Guide', 'Next step without text', 'Jump to the next step with no instruction', () => gotoNextEmpty(), 'empty missing blank instruction describe');
     add('Guide', 'Run this guide', 'Work through it one step at a time and keep a record', () => V2.openRun(), 'checklist execute');
     add('Guide', 'Record more steps', 'Onto the end of this guide', () => recordAfter(steps[steps.length - 1] || null), 'capture add');
     add('Guide', 'Merge recordings', 'Append other recordings to this guide', () => clickIf('#mergeBtn'), 'combine');
