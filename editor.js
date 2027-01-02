@@ -6185,6 +6185,7 @@ function openStarters() {
   document.body.append(dlg); dlg.showModal();
 }
 
+const canPickFolder = typeof window.showDirectoryPicker === 'function';
 function openTour() {
   const tips = [
     ['Edit the text', 'Click any step title or description and type. Changes save as you go, and Undo (Ctrl/Cmd+Z) reverses them.'],
@@ -6193,14 +6194,23 @@ function openTour() {
     ['Check before you share', 'Nothing is hidden for you. Look at every screenshot and black out anything private (names, emails, IDs, tokens). Black box is the safest tool. A reminder appears before each export.'],
     ['Bring in screenshots', 'Drop screenshots onto the page, or press Ctrl/Cmd+V to paste one from your clipboard (CleanShot X works). Each becomes a step. Use Mark click to box the control, and drop one onto an existing screenshot to replace it.'],
     ['Share it', 'Export opens a preview where you pick a web page, PDF, Word, video or text, with a style if you want one. You can reopen this tour from Settings, then Quick tour.'],
+    ...(canPickFolder && !libsync.isConnected() ? [['Keep your guides in a folder', 'Choose a folder, such as one in OneDrive or SharePoint, and your guides are saved there automatically. It is a backup, and it lets you open them on another computer. Your guides stay on this computer either way.']] : []),
   ];
+  const last = () => i === tips.length - 1;
+  const folderStep = () => last() && tips[i][0].startsWith('Keep your guides');
   let i = 0;
   const dlg = h('dialog', { id: 'tourDlg' });
   const draw = () => {
     dlg.replaceChildren(h('h3', {}, `Quick tour (${i + 1} of ${tips.length})`), h('h4', {}, tips[i][0]), h('p', {}, RRKeys.t(tips[i][1])),
       h('div', { class: 'row2' }, h('button', { type: 'button', onclick: () => dlg.close() }, 'Skip'), h('span', { class: 'grow' }),
         i ? h('button', { type: 'button', onclick: () => { i--; draw(); } }, 'Back') : null,
-        h('button', { type: 'button', class: 'primary', onclick: () => { if (i < tips.length - 1) { i++; draw(); } else dlg.close(); } }, i < tips.length - 1 ? 'Next' : 'Done')));
+        folderStep() ? h('button', { type: 'button', onclick: () => dlg.close() }, 'Not now') : null,
+        h('button', { type: 'button', class: 'primary', onclick: async () => {
+          if (!last()) { i++; draw(); return; }
+          const pick = folderStep();
+          dlg.close();
+          if (pick) { const name = await libsync.connect(); lsPaint(); if (name) { await libsync.pushAll(true); lsPaint(); setStatus(`Guides will be saved to \u201c${name}\u201d.`); } }
+        } }, !last() ? 'Next' : folderStep() ? 'Choose folder\u2026' : 'Done')));
   };
   dlg.addEventListener('close', () => { dlg.remove(); try { localStorage.setItem('rrTour', '1'); } catch (e) { /* storage unavailable */ } });
   document.body.append(dlg); draw(); dlg.show();

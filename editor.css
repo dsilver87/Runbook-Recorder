@@ -1253,3 +1253,4 @@ dialog.palette::backdrop { background: rgba(0,0,0,.35); }
 dialog.startdlg { max-width: 460px; }
 .startlist { display: grid; gap: 8px; margin: 10px 0; }
 .startitem { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px; }
+#tourDlg .row2 button { white-space: nowrap; }
