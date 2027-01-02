@@ -1,4 +1,4 @@
-// A read-only team folder for styles and templates (Chrome and Edge). Someone publishes to it, everyone else points
+// A read-only shared folder for styles and templates (Chrome and Edge). Someone publishes to it, everyone else points
 // the extension at it once. The extension only ever reads it (except when you use Publish).
 // Layout matches the personal sync folder: [_settings/]styles/<name> [id].json and [_settings/]templates/...
 // Items are kept in a cache, so they still show when the browser has not yet allowed access to the folder.
@@ -79,9 +79,9 @@ export async function refresh(interactive) {
     cache = { styles: ss, templates: tt, at: Date.now(), name: root.name };
     await db.setMeta(CACHE_KEY, cache);
     fill();
-    last = { ok: true, text: `${ss.length} style${ss.length === 1 ? '' : 's'} and ${tt.length} template${tt.length === 1 ? '' : 's'} from the team folder.` };
+    last = { ok: true, text: `${ss.length} style${ss.length === 1 ? '' : 's'} and ${tt.length} template${tt.length === 1 ? '' : 's'} from the shared folder.` };
     return true;
-  } catch (e) { last = { ok: false, text: `Could not read the team folder: ${e.message}` }; return false; }
+  } catch (e) { last = { ok: false, text: `Could not read the shared folder: ${e.message}` }; return false; }
 }
 
 export async function connect() {

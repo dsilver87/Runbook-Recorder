@@ -2893,16 +2893,17 @@ async function themeOpts(kind) {
 }
 function fillThemeSelects() {
   const sel = $('#gtSel'), def = $('#gtDef');
-  const opts = (cur) => allThemes().map((t) => h('option', { value: t.id, selected: t.id === cur, ...(t.team ? { 'data-team': '1' } : {}) }, t.name + (t.team ? ' (team)' : '') + (t.id === gthemes.def && t.id !== 'default' ? ' (default)' : '')));
+  const opts = (cur) => allThemes().map((t) => h('option', { value: t.id, selected: t.id === cur, ...(t.team ? { 'data-team': '1' } : {}) }, t.name + (t.id === gthemes.def && t.id !== 'default' ? ' (default)' : '')));
   sel.replaceChildren(...opts(curTheme().id), h('option', { value: '__edit' }, 'Edit styles…'));
   const hs = $('#hdrStyle');
   if (hs) {
     hs.replaceChildren(...opts(curTheme().id), h('option', { value: '__edit' }, 'Edit styles…'));
     const cur = curTheme().id;
+    const anyShared = [...hs.options].some((o) => o.dataset.team);
     // The header and the export preview share one style menu design; each drives its own (hidden) select
     for (const [nameId, menuId, sel2] of [['#styleName', '#styleMenu', hs], ['#expStyleName', '#expStyleMenu', sel]]) {
       $(nameId).textContent = curTheme().name;
-      $(menuId).replaceChildren(...[...hs.options].flatMap((o, oi, all) => [o.dataset.team && !(all[oi - 1] && all[oi - 1].dataset.team) ? h('div', { class: 'menulab', role: 'presentation' }, 'Team styles (read only)') : null, h('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(o.value === cur), class: o.value === '__edit' ? 'sep-top' : '', onclick: () => { sel2.value = o.value; sel2.dispatchEvent(new Event('change')); } }, (o.value === cur ? '\u2713 ' : '\u2003') + o.textContent)].filter(Boolean)));
+      $(menuId).replaceChildren(...[...hs.options].flatMap((o, oi, all) => [anyShared && oi === 0 ? h('div', { class: 'menulab', role: 'presentation' }, 'My styles') : null, o.dataset.team && !(all[oi - 1] && all[oi - 1].dataset.team) ? h('div', { class: 'menulab', role: 'presentation' }, 'Shared styles') : null, h('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(o.value === cur), class: o.value === '__edit' ? 'sep-top' : '', onclick: () => { sel2.value = o.value; sel2.dispatchEvent(new Event('change')); } }, (o.value === cur ? '\u2713 ' : '\u2003') + o.textContent)].filter(Boolean)));
     }
   }
   def.replaceChildren(...allThemes().map((t) => h('option', { value: t.id, selected: t.id === gthemes.def }, t.name)));
@@ -2976,9 +2977,9 @@ const gtSet = (id, v) => { $(id).value = v; };
 function gtFill() {
   const t = gtEdit, lock = t.builtin;
   const known = allThemes();
-  $('#gtList').replaceChildren(...(known.some((x) => x.id === t.id) ? known : [...known, t]).map((x) => h('option', { value: x.id, selected: x.id === t.id }, (x.id === t.id ? t.name : x.name) + (x.team ? ' (team)' : ''))));
+  $('#gtList').replaceChildren(...(known.some((x) => x.id === t.id) ? known : [...known, t]).map((x) => h('option', { value: x.id, selected: x.id === t.id }, (x.id === t.id ? t.name : x.name) + (x.team ? ' (shared)' : ''))));
   $('#gtLock').classList.toggle('off', !lock); $('#gtForm').classList.toggle('locked', lock);
-  $('#gtLock').textContent = t.team ? 'This is a team style, so it is read only. Choose Duplicate to make your own copy to edit.' : 'The Standard style can\'t be changed. Duplicate it to edit.';
+  $('#gtLock').textContent = t.team ? 'This is a shared style, so it is read only. Choose Duplicate to make your own copy to edit.' : 'The Standard style can\'t be changed. Duplicate it to edit.';
   $('#gtDel').disabled = lock; $('#gtSave').disabled = lock; $('#gtExport').disabled = false;
   gtSet('#gtName', t.name); $('#gtName').disabled = lock;
   for (const [id, key] of GT_SEGS) for (const b of $(id).querySelectorAll('button')) { const on = b.dataset.k === t[key]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
@@ -5102,7 +5103,7 @@ $('#tplNew').addEventListener('click', async () => {
 const gdMsg = (m) => { $('#gdTplMsg').textContent = m; };
 function fillGdTpl() {
   const el = $('#gdTplSel');
-  const tplOpts = () => [...gtpl.map((t) => h('option', { value: t.id }, t.name)), ...(team.templates.length ? [h('optgroup', { label: 'Team templates (read only)' }, ...team.templates.map((t) => h('option', { value: t.id }, t.name)))] : [])];
+  const tplOpts = () => (team.templates.length ? [h('optgroup', { label: 'My templates' }, ...gtpl.map((t) => h('option', { value: t.id }, t.name))), h('optgroup', { label: 'Shared templates' }, ...team.templates.map((t) => h('option', { value: t.id }, t.name)))] : gtpl.map((t) => h('option', { value: t.id }, t.name)));
   el.replaceChildren(h('option', { value: '' }, allTpls().length ? 'Apply a template\u2026' : 'No templates yet'), ...tplOpts());
   el.value = ''; el.disabled = !allTpls().length;
   const o = $('#tplOfferSel');
@@ -5932,7 +5933,7 @@ function hideFolderUi() {
 }
 
 
-// ----- team folder: read-only styles and templates shared by others -----
+// ----- shared folder: read-only styles and templates published by others (code and ids still say team) -----
 function teamPaint() {
   const on = team.isConnected();
   const el = $('#tmName'); if (!el) return;
@@ -5953,12 +5954,12 @@ function teamNote() {
   const id = session && session.themeId;
   if (!id || !team.isTeamId(id) || themeById(id)) return;
   const key = `${session.id}:${id}`; if (teamNoted === key) return; teamNoted = key;
-  setStatus(team.isConnected() ? 'This guide uses a team style that was not found in the team folder. The standard style is shown, and the guide keeps its choice.' : 'This guide uses a team style, but no team folder is chosen on this computer. The standard style is shown, and the guide keeps its choice. Choose the team folder in Settings.');
+  setStatus(team.isConnected() ? 'This guide uses a shared style that was not found in the shared folder. The standard style is shown, and the guide keeps its choice.' : 'This guide uses a shared style, but no shared folder is chosen on this computer. The standard style is shown, and the guide keeps its choice. Choose the shared folder in Settings.');
 }
 $('#tmChoose').addEventListener('click', async () => {
   const name = await team.connect();
   teamChanged();
-  if (name) setStatus(`Team folder chosen: ${name}.`);
+  if (name) setStatus(`Shared folder chosen: ${name}.`);
 });
 $('#tmRefresh').addEventListener('click', async () => { await team.refresh(true); teamChanged(); });
 $('#tmOff').addEventListener('click', async () => { await team.disconnect(); teamChanged(); });
@@ -5968,11 +5969,11 @@ function openPublish() {
   if (!mine.length && !tp.length) { $('#tmStatus').textContent = 'You have no styles or templates of your own to publish yet.'; return; }
   const rows = [];
   const row = (kind, t) => { const cb = h('input', { type: 'checkbox', checked: true }); rows.push({ kind, t, cb }); return h('label', { class: 'chk reprow' }, cb, ` ${t.name}`); };
-  const dlg = h('dialog', { class: 'startdlg', 'aria-label': 'Publish to the team folder' });
+  const dlg = h('dialog', { class: 'startdlg', 'aria-label': 'Publish to a shared folder' });
   const close = () => { dlg.close(); dlg.remove(); };
   const note = h('p', { class: 'hint', role: 'status' });
-  dlg.append(h('h3', {}, 'Publish to the team folder'),
-    h('p', { class: 'hint' }, 'Writes the ticked items to a folder you choose, ready for others to read. Choose the team\u2019s settings folder, or the folder that contains it. Publishing again updates the same files.'),
+  dlg.append(h('h3', {}, 'Publish to a shared folder'),
+    h('p', { class: 'hint' }, 'Writes the ticked items to a folder you choose, ready for others to read. Choose the shared settings folder, or the folder that contains it. Publishing again updates the same files.'),
     mine.length ? h('div', {}, h('b', {}, 'Styles'), h('div', { class: 'replist' }, ...mine.map((t) => row('style', t)))) : null,
     tp.length ? h('div', {}, h('b', {}, 'Templates'), h('div', { class: 'replist' }, ...tp.map((t) => row('tpl', t)))) : null,
     note,
@@ -6259,7 +6260,7 @@ function openTour() {
     ['Check before you share', 'Nothing is hidden for you. Look at every screenshot and black out anything private (names, emails, IDs, tokens). Black box is the safest tool. A reminder appears before each export.'],
     ['Bring in screenshots', 'Drop screenshots onto the page, or press Ctrl/Cmd+V to paste one from your clipboard (CleanShot X works). Each becomes a step. Use Mark click to box the control, and drop one onto an existing screenshot to replace it.'],
     ['Share it', 'Export opens a preview where you pick a web page, PDF, Word, video or text, with a style if you want one. You can reopen this tour from Settings, then Quick tour.'],
-    ...(canPickFolder && !libsync.isConnected() ? [['Keep your guides in a folder', 'Choose a folder, such as one in OneDrive or SharePoint, and your guides are saved there automatically. It is a backup, and it lets you open them on another computer. Your guides stay on this computer either way. Your styles, templates and options can be kept there too: turn that on under Settings > Sync folder. If your team shares styles and templates, add their folder under Settings > Team styles and templates.']] : []),
+    ...(canPickFolder && !libsync.isConnected() ? [['Keep your guides in a folder', 'Choose a folder, such as one in OneDrive or SharePoint, and your guides are saved there automatically. It is a backup, and it lets you open them on another computer. Your guides stay on this computer either way. Your styles, templates and options can be kept there too: turn that on under Settings > Sync folder. If your organisation shares styles and templates, add their folder under Settings > Shared styles and templates.']] : []),
   ];
   const last = () => i === tips.length - 1;
   const folderStep = () => last() && tips[i][0].startsWith('Keep your guides');

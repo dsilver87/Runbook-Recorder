@@ -24,11 +24,11 @@ Automated tests run in headless Chrome only. Please check these in real Edge (an
 - [ ] Start from a template (empty screen and palette).
 - [ ] Versions: save two, Compare any two.
 
-## Team folder (Edge)
-- [ ] Publish to a team folder writes `_settings/styles` and `_settings/templates` into the folder you pick.
-- [ ] On another profile or computer, Choose folder (team) reads them. Team items show under Team in the Style menu and template list.
-- [ ] Team items are locked; Duplicate makes an editable copy.
-- [ ] After restarting Edge, team items still show. Refresh asks for folder access again.
+## Shared folder (Edge)
+- [ ] Publish to a shared folder writes `_settings/styles` and `_settings/templates` into the folder you pick.
+- [ ] On another profile or computer, Choose folder (Shared styles and templates) reads them. Shared items show under Shared styles and Shared templates; yours under My styles and My templates.
+- [ ] Shared items are locked; Duplicate makes an editable copy.
+- [ ] After restarting Edge, shared items still show. Refresh asks for folder access again.
 - [ ] With the folder read-only in SharePoint or OneDrive, nothing tries to write to it.
 
 ## Run mode (Edge)
