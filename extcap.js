@@ -96,7 +96,8 @@ async function capture(pickNew) {
       counting = false;
       if (cancelCount) { say('Cancelled.'); busy = false; paint(); return; }
     }
-    const blob = await frameBlob(track(), stream);
+    let mx = 2560; try { const { extMax } = await chrome.storage.local.get('extMax'); if ([0, 1920, 2560].includes(extMax)) mx = extMax; } catch (err) { /* default */ }
+    const blob = await frameBlob(track(), stream, mx);
     const bmp = await createImageBitmap(blob); const vw = bmp.width, vh = bmp.height; bmp.close();
     await db.setMeta('extShot', blob);
     const r = await chrome.runtime.sendMessage({ type: 'ext-step', title: label, vw, vh });

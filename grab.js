@@ -1,5 +1,5 @@
 // Grab one frame from a live screen or window share and return it as a PNG Blob (capped at 3840px wide).
-export async function frameBlob(track, stream) {
+export async function frameBlob(track, stream, maxWidth) {
   let bmp = null;
   if (window.ImageCapture) { try { bmp = await new ImageCapture(track).grabFrame(); } catch (e) { bmp = null; } }
   if (!bmp) {
@@ -10,7 +10,7 @@ export async function frameBlob(track, stream) {
     bmp = await createImageBitmap(v);
     v.srcObject = null;
   }
-  const maxW = 3840;
+  const maxW = maxWidth > 0 ? Math.min(maxWidth, 3840) : 3840;
   const k = Math.min(1, maxW / bmp.width);
   const cv = document.createElement('canvas');
   cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);

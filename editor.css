@@ -1237,3 +1237,9 @@ dialog.palette::backdrop { background: rgba(0,0,0,.35); }
 
 .srcchip { display: inline-block; margin: 2px 0 4px; padding: 1px 8px; border: 1px solid var(--border2); border-radius: 999px; font-size: var(--fs-sm, 11px); color: var(--text2); }
 .srcchip.need { border-color: #d99a00; color: #b37400; background: rgba(217,154,0,.10); }
+
+.srcrow { display: flex; align-items: center; gap: 8px; margin: 2px 0 4px; }
+.srcrow .srcchip { margin: 0; }
+.srccrop { padding: 1px 10px; border: 1px solid var(--border2); border-radius: 999px; background: none; color: var(--text2); font: inherit; font-size: var(--fs-sm, 11px); cursor: pointer; }
+.srccrop:hover { background: var(--hover); }
+#inspImg:not(:empty) { display: block; margin-top: 2px; }

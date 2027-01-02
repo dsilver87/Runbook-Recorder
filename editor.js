@@ -798,7 +798,7 @@ function buildCardInner(step) {
   card.addEventListener('marked', () => { setStatus('Marked. Type the name of the control.'); if (ta.value.includes('**label**')) selectLabel(); });
   const showStarters = () => { starters.hidden = !(step.image && step.kind === 'manual' && !ta.value.trim()); };
   ta.addEventListener('input', showStarters); showStarters();
-  card.append(head, secRow, ...[V2.sharedChip(step), step.source === 'app' ? h('div', { class: 'srcchip' + (stepHasText(step) ? '' : ' need'), title: stepHasText(step) ? 'Captured from an app outside the browser while recording' : 'Captured from an app outside the browser. It has no instruction yet: say what to do in this screenshot.' }, stepHasText(step) ? 'Other app' : 'Other app \u00b7 add an instruction') : null].filter(Boolean), titleRow, taRow, starters, chips, narrBox);
+  card.append(head, secRow, ...[V2.sharedChip(step), step.source === 'app' ? h('div', { class: 'srcrow' }, h('span', { class: 'srcchip' + (stepHasText(step) ? '' : ' need'), title: stepHasText(step) ? 'Captured from an app outside the browser while recording' : 'Captured from an app outside the browser. It has no instruction yet: say what to do in this screenshot.' }, stepHasText(step) ? 'Other app' : 'Other app \u00b7 add an instruction'), h('button', { type: 'button', class: 'srccrop', title: 'Crop this screenshot to the part that matters', onclick: () => { card.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); setTimeout(() => { const b = document.querySelector('#annDyn button[aria-label="Crop"]'); if (b) b.click(); }, 60); } }, 'Crop\u2026')) : null].filter(Boolean), titleRow, taRow, starters, chips, narrBox);
   autosizeSoon(ta);
 
   if (step.image) buildImageUi(card, step);
@@ -857,6 +857,7 @@ function inspectCard(card) {
   const st = whoStep(card);
   $('#inspWho').textContent = st ? stepLabel(st) : 'Step settings';
   $('#inspTitle').textContent = st && st.title ? String(st.title).slice(0, 60) : '';
+  imageInfo(st);
   $('#inspEmpty').hidden = true;
   body.replaceChildren(...card.__insp.nodes);
   body.querySelectorAll('textarea').forEach(autosize); // the panel is narrower than the card, so wrapped text needs more rows
@@ -943,7 +944,7 @@ function buildImageUi(card, step) {
   let selBox = null;
   let handles = [];
   let raf = 0;
-  let sizeSel, textIn, fillCb, delBtn, colorBtn, undoBtn, redoBtn, labelBtn, resetCropBtn, textWrap, fillLab, cropWrap, cropW, opIn, opWrap, opVal, layersBtn, zoomLab;
+  let sizeSel, textIn, fillCb, delBtn, colorBtn, undoBtn, redoBtn, labelBtn, resetCropBtn, repCropBtn, textWrap, fillLab, cropWrap, cropW, opIn, opWrap, opVal, layersBtn, zoomLab;
 
   let repBtn = null, blurWrap = null, blurSel = null, selR = null, opLab = null;
   const getRed = () => (!ui.sel && selR && step.redactions.includes(selR) ? selR : null);
@@ -1017,6 +1018,7 @@ function buildImageUi(card, step) {
         h('button', { class: 'x', title: 'Remove', onclick: () => { step.redactions.splice(ri, 1); persistData(); commit(); } }, '×')));
     });
     if (resetCropBtn) resetCropBtn.hidden = !step.crop;
+    if (repCropBtn) repCropBtn.hidden = !step.crop;
     if (step.crop) dataLayer.append(h('div', { class: 'cropbox', style: pos(step.crop) }, h('span', { class: 'croplabel' }, `Crop ${cropPx(step.crop).join(' × ')}`)));
     if (cropWrap) {
       cropWrap.hidden = !step.crop;
@@ -1562,6 +1564,7 @@ function buildImageUi(card, step) {
   const draw = (t) => toolBtn(T[t], t, t === 'select' ? 'Select, move and resize annotations' : `Draw: ${T[t]}`);
   const sep = () => h('span', { class: 'tsep', 'aria-hidden': 'true' });
   resetCropBtn = h('button', { hidden: !step.crop, title: 'Remove the crop and show the whole screenshot', onclick: () => { step.crop = null; persistData(); commit(); } }, 'Reset crop');
+  repCropBtn = h('button', { hidden: !step.crop, title: 'Apply this crop, in the same place, to other steps', onclick: () => V2.repeatCrop(step) }, 'Crop other steps\u2026');
   const cropClickBtn = h('button', { class: 'icon', 'aria-label': 'Crop around click', hidden: !(step.point && step.vw && step.vh), title: 'Crop around click: crop the screenshot to the area around the click', onclick: () => { const c = clickCrop(step); if (!c) return; step.crop = c; persistData(); commit(); } });
   setSvg(cropClickBtn, ICONS.cropclick);
   // ----- crop width (pixels), opacity, zoom and the layers list -----
@@ -1754,6 +1757,7 @@ function buildImageUi(card, step) {
     toolBtn('Crop', 'crop', 'Drag to choose the area to keep'),
     cropClickBtn,
     resetCropBtn,
+    repCropBtn,
     cropWrap,
   );
   textWrap = h('label', { class: 'fld-inline' }, 'Label text', textIn);
@@ -4855,6 +4859,7 @@ async function openAppSettings(tab) {
   setSettingsTab(tab);
   if (!$('#appDlg').open) $('#appDlg').showModal();
 }
+$('#extMax').addEventListener('change', () => chrome.storage.local.set({ extMax: Number($('#extMax').value) }));
 $('#extApps').addEventListener('change', () => chrome.storage.local.set({ extApps: $('#extApps').value }));
 $('#setTabs').addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button[data-t]'); if (b) setSettingsTab(b.dataset.t); });
 $('#eoSettings').addEventListener('click', (e) => { e.preventDefault(); openAppSettings('export'); });
@@ -4974,6 +4979,7 @@ async function fillAppSettings() {
   $('#expPdfSave').checked = !!exp.pdf;
   $('#expNoUrls').checked = !!exp.noUrls;
   $('#expRemind').checked = exp.remind !== false;
+  chrome.storage.local.get('extMax').then(({ extMax }) => { $('#extMax').value = [0, 1920, 2560].includes(extMax) ? String(extMax) : '2560'; });
   chrome.storage.local.get('extApps').then(({ extApps }) => { $('#extApps').value = extApps === 'window' || extApps === 'screen' ? extApps : 'off'; });
   $('#capDelay').value = String(exp.capDelay ?? 3); $('#trashDays').value = String(exp.trashDays || 0); $('#shotQ').value = exp.shot || 'png'; $('#dateFmt').value = exp.dateFmt || 'iso'; $('#defOwner').value = exp.author || '';
   $('#clickCrop').checked = !!(await db.getMeta('clickCrop'));
@@ -5596,6 +5602,12 @@ function gotoNextEmpty() {
   const next = steps.slice(i + 1).find((s) => list.includes(s)) || list[0];
   const card = stepsRoot().querySelector(`.card[data-id="${next.id}"]`);
   if (card) { card.scrollIntoView({ block: 'start' }); const t = card.querySelector('textarea, [contenteditable]'); if (t) t.focus({ preventScroll: true }); }
+}
+async function imageInfo(st) {
+  const el = $('#inspImg'); if (!el) return;
+  el.textContent = '';
+  if (!st || !st.image) return;
+  try { const b = await createImageBitmap(st.image); const w = b.width, hh = b.height; b.close(); if ($('#inspImg') && whoStep(inspCard) === st) el.textContent = `Screenshot ${w} \u00d7 ${hh} px \u00b7 ${st.image.size >= 1048576 ? (st.image.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(st.image.size / 1024)) + ' KB'}`; } catch (e) { /* not an image */ }
 }
 function paletteItems() {
   const out = [];

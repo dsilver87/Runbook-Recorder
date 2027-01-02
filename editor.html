@@ -126,7 +126,7 @@
   <div id="bar" hidden><span id="barText"></span> <button id="barBtn" type="button"></button></div>
   <main>
     <div id="steps"></div>
-    <aside id="insp" aria-label="Step settings"><div class="insp-head"><b id="inspWho">Step settings</b><span id="inspTitle" class="hint"></span></div><div id="inspBody"></div><div id="inspLayers"></div><p id="inspEmpty" class="hint">Select a step to edit its callout, time, decision and page address here.</p></aside>
+    <aside id="insp" aria-label="Step settings"><div class="insp-head"><b id="inspWho">Step settings</b><span id="inspTitle" class="hint"></span><span id="inspImg" class="hint"></span></div><div id="inspBody"></div><div id="inspLayers"></div><p id="inspEmpty" class="hint">Select a step to edit its callout, time, decision and page address here.</p></aside>
     <aside id="mdPane" hidden><pre id="md"></pre></aside>
   </main>
   </div>
@@ -539,6 +539,7 @@
       <section class="grp">
       <h4>Screen capture</h4>
         <div class="srow2"><div class="st"><b>Other apps while recording</b><span class="hint" id="extNote">Adds steps from apps outside the browser while you record. Window: pick each app's window as you capture. Screen: share your screen once. Browser clicks are still recorded automatically.</span></div><select id="extApps" aria-label="Capture other apps while recording"><option value="off">Off</option><option value="window">Window</option><option value="screen">Screen</option></select></div>
+        <div class="srow2"><div class="st"><b>Size of other-app captures</b><span class="hint">Shrinks big screen shots when they are taken, to keep the guide light. The original is not kept.</span></div><select id="extMax" aria-label="Largest width of an other-app capture"><option value="2560">Up to 2560 px wide</option><option value="1920">Up to 1920 px wide</option><option value="0">Original size</option></select></div>
         <div class="srow2"><div class="st"><b>Delay before capturing</b><span class="hint">After you pick a window, this gives you time to switch to it. Captured pictures stay on this computer.</span></div><select id="capDelay" aria-label="Delay before capturing"><option value="0">None</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div>
         <div class="srow2"><div class="st"><b>Test screen capture</b><span class="hint">Checks whether this browser lets you capture a window. If your organisation blocks it, the capture options are greyed out until a test works.</span><span class="hint" id="capOut" role="status"></span></div><button type="button" id="capTest">Test</button></div>
       </section>

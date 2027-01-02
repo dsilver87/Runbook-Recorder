@@ -493,3 +493,25 @@ export function repeatRedaction(red, fromStep) {
       C.setStatus(`Added to ${picked.length} step${picked.length === 1 ? '' : 's'}. Undo removes them all.`);
     }, 'primary'))]);
 }
+
+// Apply one step's crop, in the same place, to other steps (for shots of the same window or screen).
+export function repeatCrop(fromStep) {
+  const crop = fromStep.crop; if (!crop) return;
+  const all = C.getSteps();
+  const steps = all.filter((s) => s !== fromStep && s.image);
+  if (!steps.length) { C.setStatus('There are no other steps with a screenshot.'); return; }
+  const checks = steps.map((s) => ({ s, cb: C.h('input', { type: 'checkbox', checked: !!fromStep.source && s.source === fromStep.source }) }));
+  const rows = checks.map(({ s, cb }) => C.h('label', { class: 'chk reprow' }, cb, ` Step ${all.indexOf(s) + 1}${s.title ? ': ' + s.title : ''}${s.crop ? ' (replaces its crop)' : ''}`));
+  const note = C.h('p', { class: 'hint', role: 'status' });
+  const d = openDlg('repdlg', [C.h('h3', {}, 'Crop other steps the same way'),
+    C.h('p', { class: 'hint' }, 'Uses the same area of the screenshot. It suits shots of the same window or screen at the same size. Check each step afterwards.'),
+    C.h('div', { class: 'menurow' }, btn('All', () => checks.forEach((c) => (c.cb.checked = true))), btn('None', () => checks.forEach((c) => (c.cb.checked = false)))),
+    C.h('div', { class: 'replist' }, ...rows), note,
+    C.h('menu', { class: 'dlgbtns' }, btn('Cancel', () => d.close()), btn('Crop ticked steps', () => {
+      const picked = checks.filter((c) => c.cb.checked).map((c) => c.s);
+      if (!picked.length) { note.textContent = 'Tick at least one step.'; return; }
+      for (const s of picked) s.crop = { ...crop };
+      d.close(); C.renderAll(); C.commit('Crop other steps');
+      C.setStatus(`Cropped ${picked.length} step${picked.length === 1 ? '' : 's'}. Undo reverses them all.`);
+    }, 'primary'))]);
+}
