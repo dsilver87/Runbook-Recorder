@@ -19,6 +19,9 @@ button.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(
 .ecmeta { align-items: center; justify-content: space-between; flex-wrap: nowrap; }
 .ecdelay { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); }
 .ecdelay select { padding: 3px 4px; border: 1px solid var(--border2); border-radius: 6px; background: var(--surface2); color: var(--text); font: inherit; }
-.ecthumb { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+.ecthumb { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
 .ecthumb[hidden] { display: none; }
-.ecthumb img { width: 54px; height: 34px; object-fit: cover; border: 1px solid var(--border2); border-radius: 4px; }
+.ecpick { position: relative; cursor: crosshair; line-height: 0; }
+.ecpick img { width: 100%; height: auto; border: 1px solid var(--border2); border-radius: 4px; display: block; }
+.ecring { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 3px solid #ff3d3d; border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 1px #fff; }
+.ecring[hidden] { display: none; }

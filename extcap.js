@@ -57,12 +57,15 @@ function build(doc) {
   const dsel = mk('select', { id: 'ecDelay', 'aria-label': 'Wait before capturing', onchange: () => { delay = Number(dsel.value) || 0; chrome.storage.local.set({ extDelay: delay }); } },
     ...DELAYS.map((n) => { const o = mk('option', { value: String(n) }, n ? `${n} seconds` : 'No delay'); if (n === delay) o.selected = true; return o; }));
   const dlab = mk('label', { class: 'ecdelay', title: 'Wait before the capture, so you can open a menu or tooltip first' }, 'Wait ', dsel);
-  const thumb = mk('div', { class: 'ecthumb', id: 'ecThumb', hidden: '' }, mk('img', { alt: 'Last capture' }), mk('span', {}, 'Last capture'));
+  const ring = mk('span', { class: 'ecring', hidden: '' });
+  const img = mk('img', { alt: 'Last capture. Click where you clicked to mark it on the step.' });
+  const thumb = mk('div', { class: 'ecthumb', id: 'ecThumb', hidden: '' }, mk('span', { class: 'echint' }, 'Last capture. Click it where you clicked, to mark the step (optional).'),
+    mk('div', { class: 'ecpick', id: 'ecPick', title: 'Click where you clicked in that app', onclick: (ev) => markAt(ev) }, img, ring));
   const stop = mk('button', { type: 'button', class: 'ecbtn', id: 'ecStop', onclick: stopRecording }, 'Stop & edit');
   const root = mk('main', { class: 'ecroot', id: 'ecRoot' },
     mk('h1', {}, dot, status), shared, msg,
-    mk('div', { class: 'ecrow' }, cap, other), mk('div', { class: 'ecrow ecmeta' }, dlab, thumb), mk('div', { class: 'ecrow' }, undo, pause, stop));
-  el = { root, dot, status, shared, msg, cap, other, pause, stop, undo, thumb };
+    mk('div', { class: 'ecrow' }, cap, other), mk('div', { class: 'ecrow ecmeta' }, dlab), mk('div', { class: 'ecrow' }, undo, pause, stop), thumb);
+  el = { root, dot, status, shared, msg, cap, other, pause, stop, undo, thumb, ring, img };
   return root;
 }
 
@@ -101,14 +104,27 @@ async function capture(pickNew) {
     const bmp = await createImageBitmap(blob); const vw = bmp.width, vh = bmp.height; bmp.close();
     await db.setMeta('extShot', blob);
     const r = await chrome.runtime.sendMessage({ type: 'ext-step', title: label, vw, vh });
-    if (r && r.ok) { if (thumbUrl) URL.revokeObjectURL(thumbUrl); thumbUrl = URL.createObjectURL(blob); setThumb(); say('Added a step.'); } else say('Not added. Is the recording paused or stopped?', true);
+    if (r && r.ok) { if (thumbUrl) URL.revokeObjectURL(thumbUrl); thumbUrl = URL.createObjectURL(blob); setThumb(); if (el.ring) el.ring.hidden = true; growWindow(true); say('Added a step. Click where you clicked on the picture to mark it, or just carry on.'); } else say('Not added. Is the recording paused or stopped?', true);
   } catch (e) { counting = false; say(errText(e), true); }
   busy = false; paint(); refreshCount();
 }
-function setThumb() { const i = el.thumb && el.thumb.querySelector('img'); if (i && thumbUrl) i.src = thumbUrl; }
+function setThumb() { if (el.img && thumbUrl) el.img.src = thumbUrl; }
+const BASE_H = 250, PICK_H = 430;
+function growWindow(open) { try { if (pip && pip.resizeTo) pip.resizeTo(300, open ? PICK_H : BASE_H); } catch (e) { /* needs a fresh click; the picture still works at its current size */ } }
+async function markAt(ev) {
+  const box = el.img.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  const fx = Math.min(1, Math.max(0, (ev.clientX - box.left) / box.width)), fy = Math.min(1, Math.max(0, (ev.clientY - box.top) / box.height));
+  const r = await chrome.runtime.sendMessage({ type: 'ext-mark', fx, fy });
+  if (r && r.ok) {
+    el.ring.hidden = false; el.ring.style.left = `${fx * 100}%`; el.ring.style.top = `${fy * 100}%`;
+    say('Marked. Click again to move it.');
+  } else say(r && r.reason === 'not-last' ? 'That picture is no longer the last step. Use Mark click in the editor.' : 'Could not mark that step.', true);
+}
 async function undoLast() {
   await chrome.runtime.sendMessage({ type: 'undo' });
   if (thumbUrl) { URL.revokeObjectURL(thumbUrl); thumbUrl = null; }
+  growWindow(false);
   say('Removed the last step.'); await refreshCount();
 }
 

@@ -5,6 +5,8 @@ Automated tests run in headless Chrome only. Please check these in real Edge (an
 ## Recording other apps (Edge)
 - [ ] Pop-up: set Other apps to Window, press Start recording. A small window opens with a Start button.
 - [ ] Press Start. A floating control appears and stays on top of other windows (Document Picture-in-Picture).
+- [ ] After a capture the floating control grows to show the picture (if Edge refuses the resize it stays small but still works). Click it where you clicked: a red ring appears and the step gets a marker in the editor. Undo shrinks it again. Try it on the ultrawide with two windows side by side.
+- [ ] Editor: **Mark click** on an other-app step arms the mark tool and disappears once marked.
 - [ ] Capture opens the window picker. Choose AD Users and Computers. A step is added with the window title.
 - [ ] Capture again: the same window is reused without the picker. Different window... asks again.
 - [ ] Wait 3 s: the countdown shows, and Cancel works.

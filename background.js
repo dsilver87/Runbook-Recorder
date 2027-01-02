@@ -129,6 +129,19 @@ async function extStep(msg) {
   return { ok: true };
 }
 
+// The floating control lets you tap where you clicked on the last other-app capture: that becomes the step's click marker.
+async function extMark(msg) {
+  const rec = await getRec();
+  if (!rec.active || !rec.sessionId) return { ok: false };
+  const st = await db.lastStep(rec.sessionId);
+  if (!st || st.source !== 'app' || !st.vw || !st.vh) return { ok: false, reason: 'not-last' };
+  const fx = Number(msg.fx), fy = Number(msg.fy);
+  if (!(fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1)) return { ok: false };
+  await db.patchStep(st.id, { point: { x: Math.round(fx * st.vw), y: Math.round(fy * st.vh) }, rect: null, showMarker: true, rev: Date.now() });
+  await bump();
+  return { ok: true };
+}
+
 // Which tabs a recording listens to. scope 'tab' follows the tab it started in, plus tabs that tab opens
 // (an SSO pop-up, a link that opens in a new tab). Anything else, including recordings started by an
 // older version (no scope), records everywhere.
@@ -516,6 +529,7 @@ async function handle(msg, sender) {
     case 'manual': return manualCapture(msg.delay);
     case 'fullpage': return fullPageCapture(msg.delay);
     case 'undo': return undoLast();
+    case 'ext-mark': return extMark(msg);
     case 'open-editor': return openEditor(msg.id);
     case 'mask-relay': { if (sender.tab) chrome.tabs.sendMessage(sender.tab.id, { type: msg.op === 'clear' ? 'mask-clear' : 'mask-stop' }).catch(() => {}); return undefined; }
     case 'status': { const r = await getRec(); return { ...r, count: r.sessionId ? await recordedCount(r) : 0 }; }
