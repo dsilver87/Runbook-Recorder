@@ -8,7 +8,7 @@ h1 { margin: 0 0 4px; font-size: 15px; display: flex; align-items: center; gap: 
 .hint { color: var(--muted); font-size: 11px; margin: 4px 0; }
 .ecmsg { min-height: 16px; margin: 4px 0 6px; font-size: 12px; }
 .ecmsg.err { color: #ff8a80; }
-.ecrow { display: flex; gap: 6px; flex-wrap: wrap; }
+.ecrow { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
 button { padding: 6px 12px; border: 1px solid var(--border2); border-radius: var(--btn-radius, 6px); background: var(--surface2); color: inherit; font: inherit; cursor: pointer; }
 button:hover:not(:disabled) { background: var(--hover); }
 button:disabled { opacity: .5; cursor: default; }
